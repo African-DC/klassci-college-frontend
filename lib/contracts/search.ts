@@ -20,3 +20,8 @@ export const SearchPreviewSchema = SearchResultSchema.pick({ type: true, id: tru
   })).max(4),
 })
 export type SearchPreview = z.infer<typeof SearchPreviewSchema>
+
+export const SpotlightSuggestionsSchema = z.object({
+  enrollment_review_count: z.number().int().nonnegative().safe().nullable(),
+})
+export type SpotlightSuggestions = z.infer<typeof SpotlightSuggestionsSchema>

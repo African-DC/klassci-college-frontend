@@ -19,3 +19,7 @@ export function spotlightSuggestions(permissions: readonly string[] | undefined,
   return [...permitted.filter(current), ...permitted.filter(item => !current(item))]
     .slice(0, 4).map(({ id, label, description, href }) => ({ id, label, description, href }))
 }
+
+export function reviewCountLabel(count: number): string {
+  return `${count.toLocaleString("fr-FR")} dossier${count === 1 ? "" : "s"} actif${count === 1 ? "" : "s"} · année courante`
+}

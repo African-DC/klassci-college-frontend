@@ -11,7 +11,8 @@ import { useSession } from "next-auth/react"
 import { SpotlightPreview } from "./SpotlightPreview"
 import { canUseIntent, intentLabel, intentRoute, parseIntent } from "@/lib/spotlight/intents"
 import { SpotlightPreferences } from "./SpotlightPreferences"
-import { spotlightSuggestions } from "@/lib/spotlight/suggestions"
+import { spotlightSuggestions, reviewCountLabel } from "@/lib/spotlight/suggestions"
+import { useSpotlightSuggestions } from "@/lib/hooks/useSpotlightSuggestions"
 import { useSpotlightPreferences } from "@/lib/hooks/useSpotlightPreferences"
 import { changeFavorite, preferenceKey, recordShortcut, resolveShortcuts, shortcutCatalog } from "@/lib/spotlight/preferences"
 import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
@@ -56,6 +57,7 @@ function SpotlightNavigationContent() {
   const { prefs, update, writable } = useSpotlightPreferences(key, catalog, accessReady)
   const home = !query.trim()
   const suggestions = spotlightSuggestions(accessReady ? permissions : undefined, pathname, query)
+  const { reviewCount } = useSpotlightSuggestions({ open: open && home && !customizing, ready: accessReady, permissions, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const favorites = home ? resolveShortcuts(prefs.favorites, catalog) : []
   const recent = home ? resolveShortcuts(prefs.recent.filter(id => !prefs.favorites.includes(id)), catalog) : []
   const shown = new Set([...favorites, ...recent].map(item => item.id))
@@ -179,7 +181,7 @@ function SpotlightNavigationContent() {
                       <Zap className="h-4 w-4 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{item.label}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{item.description}{item.id === "suggest:enrollment-review" && reviewCount !== null ? ` · ${reviewCountLabel(reviewCount)}` : ""}</span>
                       </span>
                       <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </CommandItem>

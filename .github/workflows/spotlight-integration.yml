@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: bcc2d91f4fbe8b6f51ea71542b28161b5180fa4b
+          ref: c99e01f913b16f431088ccef927d5e7c856c9b25
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -160,6 +160,11 @@ jobs:
           INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
           INSERT INTO classes (id, name, level_id, max_students)
           SELECT 910001, '6ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          UPDATE academic_years SET is_current = 0;
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT 910001, 910001, id, 'prospect' FROM academic_years WHERE name = '2098-2099';
           SQL
           mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
           INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
@@ -167,6 +172,11 @@ jobs:
           INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
           INSERT INTO classes (id, name, level_id, max_students)
           SELECT 910001, '5ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          UPDATE academic_years SET is_current = 0;
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT 910001, 910001, id, 'valide' FROM academic_years WHERE name = '2098-2099';
           SQL
 
       - name: Start BE (FastAPI)

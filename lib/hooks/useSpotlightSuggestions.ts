@@ -1,0 +1,38 @@
+"use client"
+
+import { useQuery } from "@tanstack/react-query"
+import { searchApi } from "@/lib/api/search"
+
+export function useSpotlightSuggestions({ open, ready, permissions, userId, role, tenantId, accessToken }: {
+  open: boolean
+  ready: boolean
+  permissions: readonly string[]
+  userId?: string
+  role?: string
+  tenantId?: string
+  accessToken?: string
+}) {
+  const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true"
+    && open && ready && Boolean(tenantId && userId && role && accessToken)
+    && permissions.includes("enrollments:read") && permissions.includes("enrollments:validate")
+  const result = useQuery({
+    queryKey: ["spotlight-suggestions", tenantId ?? "", userId ?? "", role ?? "", enabled],
+    queryFn: ({ signal }) => {
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
+      return searchApi.suggestions(signal, accessToken)
+    },
+    enabled,
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: 60_000,
+    placeholderData: undefined,
+  })
+  // Never expose stale data during refresh, errors or an identity/scope change.
+  return {
+    reviewCount: enabled && !result.isFetching && !result.isError
+      ? result.data?.enrollment_review_count ?? null : null,
+  }
+}

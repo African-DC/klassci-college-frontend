@@ -97,3 +97,12 @@ et ordonnés selon le module courant. Aucun compteur, aucune affirmation de
 tâche réelle, aucune requête additionnelle, aucun cache de tableau de bord ou
 de notifications. Les droits sont revérifiés à la sélection. V2 : agrégats
 métier réels uniquement avec cache cloisonné et fraîcheur contrôlée.
+
+V2 inscriptions : une lecture GET /admin/search/suggestions uniquement sur
+palette ouverte et vide, flag distant actif et double droit lecture/validation.
+Clé tenant/compte/rôle, token explicite, annulation, cache évacué à la fermeture,
+rafraîchissement toutes les 60 s tant que la palette reste ouverte. Le nombre
+concerne les prospects et en_validation actifs de l’année courante, pas les
+seuls dossiers prêts à valider. Null/erreur/chargement : raccourci sans chiffre.
+Recette intégrée épinglée à c99e01f913b16f431088ccef927d5e7c856c9b25 : deux tenants, 1 et 0 dossier actif,
+refus élève et affichage du chiffre. Aucune autre catégorie dynamique.
