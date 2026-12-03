@@ -12,10 +12,12 @@ interface PortalShellProps {
    *  bottom-nav. The sidebar component must apply its own `hidden md:flex`
    *  to stay invisible on mobile. */
   sidebar?: React.ReactNode
+  /** Optional portal-specific navigation palette, visible on every viewport. */
+  spotlight?: React.ReactNode
   children: React.ReactNode
 }
 
-export function PortalShell({ label, nav, sidebar, children }: PortalShellProps) {
+export function PortalShell({ label, nav, sidebar, spotlight, children }: PortalShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
       {sidebar}
@@ -46,6 +48,12 @@ export function PortalShell({ label, nav, sidebar, children }: PortalShellProps)
             <WhatsNewModal />
           </div>
         </header>
+
+        {spotlight && (
+          <div className="sticky top-14 z-30 border-b bg-card px-4 py-2 md:top-0 md:px-8">
+            {spotlight}
+          </div>
+        )}
 
         <main className="flex-1 px-4 py-4 pb-24 md:px-8 md:py-6 md:pb-8">
           {children}

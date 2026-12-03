@@ -50,6 +50,8 @@ const ROLE_REEL = /(?:^|[^\w.])role\s*(?:===|!==)\s*["'`]/
  */
 const TOLERES = {
   "middleware.ts": "le rôle choisit le portail — c'est la seule chose qu'il décide",
+  "lib/spotlight/teacher.ts": "catalogue de routes du seul portail enseignant, aucun droit métier",
+  "components/spotlight/TeacherSpotlight.tsx": "sépare le portail et la session, pas les droits métier",
   "auth.ts": "la session porte le rôle : c'est ici qu'il est établi",
   "components/shared/Navbar.tsx": "choisit le portail d'accueil, pas un accès",
   "components/shared/profile/ProfileInfoCard.tsx": "choisit un libellé, « Spécialité » ou « Poste »",
