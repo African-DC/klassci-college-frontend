@@ -34,3 +34,8 @@ Quick Actions : raccourcis locaux filtrés par permissions, aucun POST métier.
 Depuis un aperçu confirmé : formulaire inscription prérempli, présences de la
 classe sélectionnée (validée dans la liste autorisée), onglet paiements de
 l'inscription. Le serveur des workflows existants reste seul décisionnaire.
+
+Le cache des permissions est désormais indexé par tenant, compte et rôle.
+Le préfixe d’invalidation auth/permissions reste inchangé. Les requêtes liées
+à une session utilisent son jeton explicite, sont annulables et ne réutilisent
+pas les droits d’une autre identité. Une erreur de session ferme les accès.

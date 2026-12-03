@@ -238,10 +238,19 @@ export async function apiFetchBlob(path: string, options: BlobRequestOptions = {
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { schema, ...fetchOptions } = options
-  const headers = { ...(await authHeaders()), ...fetchOptions.headers }
+  // A session-scoped caller already owns the token. Do not consult a cached
+  // session that might belong to the previous account or school.
+  const explicitAuth = fetchOptions.headers?.Authorization
+  const headers = {
+    ...(explicitAuth ? { "Content-Type": "application/json" } : await authHeaders()),
+    ...fetchOptions.headers,
+  }
   const hadToken = "Authorization" in headers
+  fetchOptions.signal?.throwIfAborted()
   const res = await fetch(`${getBaseUrl()}${path}`, { ...fetchOptions, headers })
 
+  // An abandoned request must not sign out the replacement session on 401.
+  fetchOptions.signal?.throwIfAborted()
   throwIfSessionExpired(res, hadToken)
 
   if (!res.ok) {
