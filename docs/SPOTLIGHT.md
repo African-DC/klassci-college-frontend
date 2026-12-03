@@ -29,3 +29,8 @@ Quick Preview : sélectionner un dossier déclenche un POST /admin/search/previe
 (type/id uniquement, lecture seule), recontrôlé par le backend. Les champs sont
 minimaux, sans contacts, notes, photos ni finances. Retour conserve la recherche.
 Une réponse non correspondante, refusée ou obsolète ne montre aucune donnée.
+
+Quick Actions : raccourcis locaux filtrés par permissions, aucun POST métier.
+Depuis un aperçu confirmé : formulaire inscription prérempli, présences de la
+classe sélectionnée (validée dans la liste autorisée), onglet paiements de
+l'inscription. Le serveur des workflows existants reste seul décisionnaire.

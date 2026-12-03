@@ -23,16 +23,18 @@ function formatSlotLabel(slot: TimetableSlot): string {
   return `${slot.subject_name} — ${slot.day} ${slot.start_time}-${slot.end_time}`
 }
 
-export function AttendancePageClient() {
-  const [classId, setClassId] = useState<number | undefined>(undefined)
+export function AttendancePageClient({ initialClassId }: { initialClassId?: number } = {}) {
+  const [pickedClassId, setClassId] = useState<number | undefined>(initialClassId)
   const [slotId, setSlotId] = useState<number | undefined>(undefined)
   const [date, setDate] = useState(() => {
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
   })
 
-  const { data: classesData } = useClasses()
+  const { data: classesData } = useClasses({ size: 100 })
   const classes = classesData?.items ?? []
+  // Never query a class from the URL until it is present in the authorized list.
+  const classId = classes.some(c => c.id === pickedClassId) ? pickedClassId : undefined
 
   // Créneaux de la classe sélectionnée
   const { data: slots } = useTimetable(classId!)

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import { ArrowLeft, ArrowUpRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import type { SpotlightAction } from "@/lib/spotlight/actions"
 import type { SearchPreview, SearchResult } from "@/lib/contracts/search"
 
 const LABELS = {
@@ -13,11 +14,13 @@ const LABELS = {
   enrollment: "Inscription",
 } as const
 
-export function SpotlightPreview({ item, data, pending, failed, onBack, onRetry, onOpen }: {
+export function SpotlightPreview({ item, data, pending, failed, actions = [], onAction, onBack, onRetry, onOpen }: {
   item: SearchResult
   data?: SearchPreview
   pending: boolean
   failed: boolean
+  actions?: readonly SpotlightAction[]
+  onAction?: (action: SpotlightAction) => void
   onBack: () => void
   onRetry: () => void
   onOpen: () => void
@@ -51,6 +54,19 @@ export function SpotlightPreview({ item, data, pending, failed, onBack, onRetry,
               ))}
             </dl>
           ) : <p className="text-sm text-muted-foreground">Consultez la fiche pour plus de détails.</p>}
+          {onAction && actions.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Actions rapides</p>
+              {actions.map(action => (
+                <Button key={action.id} variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left" onClick={() => onAction(action)}>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{action.label}</span>
+                    <span className="block text-xs text-muted-foreground">{action.description}</span>
+                  </span>
+                </Button>
+              ))}
+            </div>
+          )}
           <Button className="mt-auto min-h-11 w-full gap-2" onClick={onOpen}>
             Ouvrir la fiche <ArrowUpRight className="h-4 w-4" />
           </Button>

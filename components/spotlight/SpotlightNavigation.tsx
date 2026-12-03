@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList } from "lucide-react"
+import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
@@ -13,6 +13,7 @@ import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
 import { useSpotlightSearch } from "@/lib/hooks/useSpotlightSearch"
 import { visibleSearchResults, searchResultRoute } from "@/lib/spotlight/remote"
 import { usePermissions } from "@/lib/hooks/usePermissions"
+import { contextualActions, spotlightActions } from "@/lib/spotlight/actions"
 import { spotlightPages } from "@/lib/spotlight/navigation"
 import { NAV_ICONS, type NavIconName } from "@/lib/navigation/icons"
 
@@ -41,7 +42,9 @@ function SpotlightNavigationContent() {
   const [selection, setSelection] = useState<Pick<SearchResult, "type" | "id"> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const ready = status === "authenticated" && !session?.error && !isLoading
-  const pages = spotlightPages(ready ? permissions : undefined, query)
+  const accessReady = ready && !isFetching
+  const pages = spotlightPages(accessReady ? permissions : undefined, query)
+  const actions = spotlightActions(accessReady ? permissions : undefined, query)
   const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const results = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
@@ -87,6 +90,14 @@ function SpotlightNavigationContent() {
           <SpotlightPreview
             item={selected}
             data={preview.enabled && !preview.isFetching && !preview.isError ? preview.data : undefined}
+            actions={accessReady ? contextualActions(selected, permissions) : []}
+            onAction={action => {
+              if (!accessReady || !preview.enabled || !preview.data || preview.isError || preview.isFetching) return
+              const permitted = contextualActions(selected, permissions).find(candidate => candidate.id === action.id && candidate.href === action.href)
+              if (!permitted) return
+              changeOpen(false)
+              router.push(permitted.href)
+            }}
             pending={preview.isFetching}
             failed={preview.isError}
             onBack={() => { setSelection(null); requestAnimationFrame(() => inputRef.current?.focus()) }}
@@ -103,7 +114,7 @@ function SpotlightNavigationContent() {
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
-                {!pending && !failed && results.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {!pending && !failed && results.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
                 {SEARCH_GROUPS.map(({ type, label, icon: Icon }) => {
                   const items = results.filter(item => item.type === type)
                   if (!items.length) return null
@@ -129,6 +140,22 @@ function SpotlightNavigationContent() {
                     </CommandGroup>
                   )
                 })}
+                {actions.length > 0 && <CommandGroup heading="Actions rapides">
+                  {actions.map(action => (
+                    <CommandItem key={action.id} value={`action-${action.id}`} className="min-h-12 gap-3 px-3" onSelect={() => {
+                      if (!accessReady || !spotlightActions(permissions, query).some(candidate => candidate.id === action.id)) return
+                      changeOpen(false)
+                      router.push(action.href)
+                    }}>
+                      <Zap className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{action.label}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{action.description}</span>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>}
                 <CommandGroup heading="Pages">
                   {pages.map(page => {
                     const Icon = NAV_ICONS[page.iconName as NavIconName]
