@@ -12,11 +12,13 @@ export function useSpotlightSuggestions({ open, ready, permissions, userId, role
   tenantId?: string
   accessToken?: string
 }) {
+  const canReview = permissions.includes("enrollments:read") && permissions.includes("enrollments:validate")
+  const canReadAbsences = permissions.includes("attendance:read") && permissions.includes("admin:students:read")
   const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true"
     && open && ready && Boolean(tenantId && userId && role && accessToken)
-    && permissions.includes("enrollments:read") && permissions.includes("enrollments:validate")
+    && (canReview || canReadAbsences)
   const result = useQuery({
-    queryKey: ["spotlight-suggestions", tenantId ?? "", userId ?? "", role ?? "", enabled],
+    queryKey: ["spotlight-suggestions", tenantId ?? "", userId ?? "", role ?? "", canReview, canReadAbsences, enabled],
     queryFn: ({ signal }) => {
       if (!enabled || !accessToken) throw new Error("Session indisponible")
       return searchApi.suggestions(signal, accessToken)
@@ -32,7 +34,9 @@ export function useSpotlightSuggestions({ open, ready, permissions, userId, role
   })
   // Never expose stale data during refresh, errors or an identity/scope change.
   return {
-    reviewCount: enabled && !result.isFetching && !result.isError
+    reviewCount: enabled && canReview && !result.isFetching && !result.isError
       ? result.data?.enrollment_review_count ?? null : null,
+    absenceCount: enabled && canReadAbsences && !result.isFetching && !result.isError
+      ? result.data?.attendance_absent_count ?? null : null,
   }
 }

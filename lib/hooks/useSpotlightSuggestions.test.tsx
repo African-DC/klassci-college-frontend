@@ -40,6 +40,23 @@ describe("Spotlight dynamic suggestions", () => {
     unmount()
     client.clear()
   })
+  it("isolates the two aggregate scopes and hides revoked counts immediately", async () => {
+    const permissions = [...base.permissions, "attendance:read", "admin:students:read"]
+    suggestions.mockResolvedValueOnce({ enrollment_review_count: 12, attendance_absent_count: 3 })
+    suggestions.mockResolvedValueOnce({ enrollment_review_count: null, attendance_absent_count: 0 })
+    const { result, rerender, unmount, client } = setup({ ...base, permissions })
+    await waitFor(() => expect(result.current.absenceCount).toBe(3))
+    expect(result.current.reviewCount).toBe(12)
+    rerender({ ...base, permissions: ["attendance:read", "admin:students:read"] })
+    expect(result.current.reviewCount).toBeNull()
+    expect(result.current.absenceCount).toBeNull()
+    await waitFor(() => expect(result.current.absenceCount).toBe(0))
+    rerender({ ...base, permissions: ["attendance:read"] })
+    expect(result.current.absenceCount).toBeNull()
+    expect(suggestions).toHaveBeenCalledTimes(2)
+    unmount()
+    client.clear()
+  })
   it("hides failures rather than inventing zero", async () => {
     suggestions.mockRejectedValue(new Error("offline"))
     const { result, unmount, client } = setup(base)

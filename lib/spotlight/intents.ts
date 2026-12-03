@@ -44,6 +44,7 @@ const REQUIRED: Record<IntentKind, readonly string[]> = {
 
 export function canUseIntent(intent: SpotlightIntent, permissions: readonly string[]): boolean {
   return REQUIRED[intent.kind].every(p => permissions.includes(p))
+    && (!intent.absentToday || permissions.includes("admin:students:read"))
     && (!intent.classQuery || permissions.includes("admin:classes:read"))
     && (!(intent.classQuery && intent.kind === "attendance") || permissions.includes("timetable:read"))
 }

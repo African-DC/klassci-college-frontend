@@ -26,7 +26,7 @@ import type { AttendanceStatus, AttendanceHistoryParams } from "@/lib/contracts/
 // Formater une date avec guard contre les valeurs invalides
 function formatDate(raw: string): string {
   const d = new Date(raw)
-  return Number.isNaN(d.getTime()) ? "Date inconnue" : d.toLocaleDateString("fr-FR")
+  return Number.isNaN(d.getTime()) ? "Date inconnue" : d.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })
 }
 
 interface AttendanceHistoryProps {
@@ -51,13 +51,14 @@ export function AttendanceHistory({ classId, absentToday = false }: AttendanceHi
     ...(statusFilter && { status: statusFilter }),
   }
 
-  const { data, isLoading, isError, refetch, scrollInfini } = useInfiniteAttendanceHistory(params)
+  const { data, isLoading, isError, forbidden, refetch, scrollInfini } = useInfiniteAttendanceHistory(params)
 
   const sentinelle = useScrollSentinel({
-    actif: scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
+    actif: !forbidden && !isLoading && scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
     onApproche: scrollInfini.chargerSuite,
   })
   const records = data?.items ?? []
+  if (forbidden) return <p role="alert" className="py-12 text-center text-sm text-muted-foreground">Vous n’avez pas accès à l’historique administratif des présences.</p>
 
   return (
     <div className="space-y-4">

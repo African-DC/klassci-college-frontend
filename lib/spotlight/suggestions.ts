@@ -6,7 +6,7 @@ type Suggestion = Shortcut & { required: readonly string[]; module: string }
 const SUGGESTIONS: readonly Suggestion[] = [
   { id: "suggest:enrollment-review", label: "Dossiers d’inscription à traiter", description: "Ouvrir la file À valider", href: "/admin/enrollments?status=a_valider" as Route, required: ["enrollments:read", "enrollments:validate"], module: "/admin/enrollments" },
   { id: "suggest:grades-todo", label: "Évaluations à compléter", description: "Choisir une classe dans le filtre À saisir", href: "/admin/grades?tab=todo" as Route, required: ["grades:read", "grades:write"], module: "/admin/grades" },
-  { id: "suggest:attendance-today", label: "Vérifier les absences du jour", description: "Consulter les absences enregistrées aujourd’hui", href: "/admin/attendance?view=absences-today" as Route, required: ["attendance:read"], module: "/admin/attendance" },
+  { id: "suggest:attendance-today", label: "Vérifier les absences du jour", description: "Consulter les absences enregistrées aujourd’hui", href: "/admin/attendance?view=absences-today" as Route, required: ["attendance:read", "admin:students:read"], module: "/admin/attendance" },
   { id: "suggest:balances", label: "Suivre le recouvrement", description: "Consulter les impayés par catégorie", href: "/admin/payments/soldes?etat=impayes" as Route, required: ["payments:read", "payments:read:all"], module: "/admin/payments" },
 ]
 
@@ -22,4 +22,8 @@ export function spotlightSuggestions(permissions: readonly string[] | undefined,
 
 export function reviewCountLabel(count: number): string {
   return `${count.toLocaleString("fr-FR")} dossier${count === 1 ? "" : "s"} actif${count === 1 ? "" : "s"} · année courante`
+}
+
+export function absenceCountLabel(count: number): string {
+  return `${count.toLocaleString("fr-FR")} absence${count === 1 ? "" : "s"} enregistrée${count === 1 ? "" : "s"} aujourd’hui`
 }

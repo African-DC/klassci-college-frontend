@@ -121,3 +121,14 @@ et absence de résultat, et cloisonne le cache infini par tenant/compte/rôle.
 Recette intégrée : 1 absence fictive contre 0, refus élève et ligne réelle
 après intention. Sélecteur aperçu élève par valeur stable student-910001.
 Pin BE b55fb68cb79c83d05c18fdb39f33539c709c85b3. P95 SQL préfixe à 20k : 20,67 → 4,50 ms ; HTTP à retester.
+
+Lot 22 : 5/5 E2E intégrés et 500/500 HTTP sur run 47127725883. P95 préfixe
+423,91 → 243,44 ms, autres scénarios 233,53/371,78/339,29/321,42 ms.
+Aucun scénario ≤ 200 ms sur ce runner. Compteur absences dans le même GET,
+sans requête frontend supplémentaire quand le compteur inscriptions est actif.
+Double droit attendance:read + admin:students:read pour historique global,
+intention absents aujourd’hui et compteur ; enseignant ordinaire refusé.
+Clé de cache des agrégats avec scopes, masquage lors de révocation, zéro confirmé
+vs null inconnu. Les absences sont des enregistrements de classe (pas des
+élèves uniques), même périmètre que l’historique du jour Abidjan. Le compteur
+ne garantit pas que tous les appels ont été réalisés. Pin BE e8d2a75cbc66dd0a26c9f699c485246b1ec01094.

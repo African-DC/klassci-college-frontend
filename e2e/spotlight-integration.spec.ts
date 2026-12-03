@@ -104,7 +104,7 @@ test("review aggregate is tenant-scoped and hidden from student portals", async 
     const response = await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${access}` } })
     expect(response.status()).toBe(200)
     expect(response.headers()["cache-control"]).toContain("no-store")
-    expect(await response.json()).toEqual({ enrollment_review_count: expected })
+    expect(await response.json()).toEqual({ enrollment_review_count: expected, attendance_absent_count: expected })
   }
   const student = await token(request, "klasscie2e", TEST_USERS.student)
   expect((await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${student}` } })).status()).toBe(403)
@@ -131,11 +131,16 @@ test("absence shortcut loads real history and isolates tenants", async ({ page, 
     expect(body.total).toBe(expected)
     if (expected) expect(body.items[0]).toMatchObject({ student_id: 910001, status: "absent", attendance_date: today })
   }
-  const student = await token(request, "klasscie2e", TEST_USERS.student)
-  expect((await request.get(`${api}/attendance/history?${query}`, { headers: { Authorization: `Bearer ${student}` } })).status()).toBe(403)
+  for (const user of [TEST_USERS.student, TEST_USERS.teacher]) {
+    const access = await token(request, "klasscie2e", user)
+    const headers = { Authorization: `Bearer ${access}` }
+    expect((await request.get(`${api}/attendance/history?${query}`, { headers })).status()).toBe(403)
+    expect((await request.get(`${api}/admin/search/suggestions`, { headers })).status()).toBe(403)
+  }
   await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
   await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
   const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  await expect(dialog.getByRole("option").filter({ hasText: "Vérifier les absences du jour" })).toContainText("1 absence enregistrée aujourd’hui")
   await dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" }).fill("absents aujourd’hui")
   await dialog.getByRole("option").filter({ hasText: "Absences enregistrées aujourd’hui" }).click()
   await expect(page.getByRole("row").filter({ hasText: "#910001" })).toBeVisible()

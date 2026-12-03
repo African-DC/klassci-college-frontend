@@ -29,7 +29,8 @@ describe("deterministic school intents", () => {
     expect(intentRoute(intent, [...perms, "payments:read:all"], cls)).toBe("/admin/payments/soldes?classe=7&etat=impayes")
   })
   it("routes exact local intent to preselected view", () => {
-    expect(intentRoute(parseIntent("absents aujourd'hui")!, ["attendance:read"])).toBe("/admin/attendance?view=absences-today")
+    expect(intentRoute(parseIntent("absents aujourd'hui")!, ["attendance:read"])).toBeNull()
+    expect(intentRoute(parseIntent("absents aujourd'hui")!, ["attendance:read", "admin:students:read"])).toBe("/admin/attendance?view=absences-today")
     expect(intentRoute(parseIntent("notes à saisir")!, ["grades:read", "grades:write"])).toBe("/admin/grades?tab=todo")
   })
   it("rejects invalid query IDs", () => {
