@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { SpotlightNavigation } from "@/components/spotlight/SpotlightNavigation"
 import { NotificationBell } from "@/components/shared/NotificationBell"
 import { WhatsNewModal } from "@/components/shared/WhatsNewModal"
 import { AcademicYearBadge } from "@/components/shared/AcademicYearBadge"
@@ -57,8 +58,9 @@ export function Navbar({ onMenuClick }: NavbarProps) {
         <Menu className="h-5 w-5" />
       </Button>
 
-      {/* Page title area — will be filled by pages later */}
-      <div className="flex-1" />
+      <div className="min-w-0 flex-1 pr-2">
+        <SpotlightNavigation />
+      </div>
 
       {/* Right side actions */}
       <div className="flex items-center gap-2">
