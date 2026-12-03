@@ -173,3 +173,11 @@ profils métier pendant l'authentification JWT par une projection minimale
 fraîche du compte actif, sans changement des permissions ni du chemin PAT.
 Rejouer les sept mêmes scénarios, sans modifier les seuils ni les fixtures.
 La CI backend et le gain HTTP restent à vérifier.
+
+Lot 28 : lot 27, 6/6 E2E et 700/700 HTTP, P95 94,23 / 105,55 / 307,59 /
+78,67 / 161,51 / 349,80 / 121,11 ms (47222877843). Cinq scénarios sur sept
+sous 200 ms. CI frontend : 11 workflows distincts réussis, un doublon hygiène
+annulé ; CI backend : test de révocation bloqué par le simulateur SQL.
+Pin backend a7560cdcfa4a9c5f1d3d71865c92b373c684d2ad : simulateur adapté sans affaiblir la révocation,
+réutilisation des noms normalisés au classement et construction différée de
+la requête fuzzy ; mêmes scores, limites et droits. Rejouer les sept scénarios.
