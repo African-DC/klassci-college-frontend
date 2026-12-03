@@ -9,8 +9,10 @@ const PERMISSIONS = {
   enrollment: "enrollments:read",
 } as const
 
-export function searchScopes(permissions: readonly string[]) {
-  return Object.values(PERMISSIONS).filter(permission => permissions.includes(permission))
+export function searchScopes(permissions: readonly string[], types?: readonly SearchResult["type"][]) {
+  return Object.entries(PERMISSIONS)
+    .filter(([type, permission]) => permissions.includes(permission) && (!types || types.includes(type as SearchResult["type"])))
+    .map(([, permission]) => permission)
 }
 
 export function normalizedSearch(query: string) {

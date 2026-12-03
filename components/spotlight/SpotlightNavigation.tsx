@@ -61,7 +61,7 @@ function SpotlightNavigationContent() {
   const intent = parseIntent(query)
   const intentAllowed = !!intent && accessReady && canUseIntent(intent, permissions)
   const classIntent = intentAllowed && !!intent?.classQuery
-  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : undefined, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const remoteResults = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const intentClasses = classIntent ? remoteResults.filter(item => item.type === "class") : []
   const results = intent ? [] : remoteResults

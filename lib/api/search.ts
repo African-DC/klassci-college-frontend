@@ -2,12 +2,12 @@ import { apiFetch, safeValidate } from "./client"
 import { SearchResponseSchema, SearchPreviewSchema, type SearchResponse, type SearchPreview, type SearchResult } from "@/lib/contracts/search"
 
 export const searchApi = {
-  async find(query: string, signal: AbortSignal, accessToken: string): Promise<SearchResponse> {
+  async find(query: string, signal: AbortSignal, accessToken: string, types?: readonly SearchResult["type"][]): Promise<SearchResponse> {
     // Explicitly bind this request to the session that owns the query key,
     // not a possibly stale token from the shared client's short session cache.
     const data = await apiFetch<unknown>("/admin/search", {
       method: "POST",
-      body: JSON.stringify({ q: query }),
+      body: JSON.stringify({ q: query, ...(types ? { types } : {}) }),
       headers: { Authorization: `Bearer ${accessToken}` },
       signal,
       cache: "no-store",

@@ -55,3 +55,8 @@ classe, jamais le premier résultat automatiquement. Les intentions locales
 jour des absences est calculé en Africa/Abidjan. Le point des impayés ouvre
 la vue par catégorie et exige payments:read:all. Les intentions avec classe
 nécessitent le flag distant. Aucun texte d'intention n'est enregistré.
+
+Les intentions de classe envoient types: ["class"] au moteur pour éviter les
+lectures inutiles des autres catégories. Le cache inclut ce périmètre. Les
+tests de hook couvrent le flag, le debounce et l’annulation. Les tests E2E
+locaux vérifient les filtres réellement affichés pour absences et notes.
