@@ -18,3 +18,9 @@ sont limitées à l’année courante du serveur. Les enseignants et parents uti
 les index de la migration backend 0092 ; déployer les migrations sur tous les tenants
 avant activation. Le rappel des noms composés et accents dépend de la collation
 MySQL pour ces deux catégories et doit être vérifié sur les données de recette.
+
+Sur smartphone, la barre de recherche reste visible sur une deuxième ligne de la
+Navbar ; la palette occupe le viewport dynamique et seule la liste défile.
+Les tests Playwright vérifient ouverture, navigation, fermeture et débordement
+aux largeurs 320, 375 et 1440 px. La recherche distante reste désactivée au build
+standard : ces tests valident le parcours local, pas le backend distant.

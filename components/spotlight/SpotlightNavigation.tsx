@@ -63,18 +63,18 @@ function SpotlightNavigationContent() {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-10 max-w-full gap-2 px-2.5 md:w-64 md:justify-start md:px-3" aria-label="Rechercher dans KLASSCI">
+        <Button variant="outline" className="h-11 w-full max-w-72 justify-start gap-2 px-3" aria-label="Rechercher dans KLASSCI">
           <Search className="h-4 w-4 shrink-0" />
-          <span className="hidden truncate md:inline">Rechercher dans KLASSCI…</span>
-          <kbd className="ml-auto hidden rounded border px-1 text-xs text-muted-foreground lg:inline">Ctrl / ⌘ K</kbd>
+          <span className="min-w-0 flex-1 truncate text-left">Rechercher dans KLASSCI…</span>
+          <kbd className="ml-auto hidden shrink-0 rounded border px-1 text-xs text-muted-foreground xl:inline">Ctrl / ⌘ K</kbd>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-xl gap-3 p-4 sm:p-6">
-        <DialogTitle>Spotlight</DialogTitle>
-        <DialogDescription>Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
-        <Command shouldFilter={false} className="border">
-          <CommandInput value={query} onValueChange={setQuery} maxLength={100} placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
-          <CommandList className="max-h-[45dvh]">
+      <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
+        <DialogTitle className="pr-12">Spotlight</DialogTitle>
+        <DialogDescription className="pr-12">Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
+        <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
+          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
+          <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
                 {!pending && !failed && results.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
@@ -127,7 +127,7 @@ function SpotlightNavigationContent() {
           </CommandList>
         </Command>
         {pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
-        {failed && <div role="status" className="flex items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
+        {failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
         <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Ouvrir · Échap Fermer</p>
       </DialogContent>
     </Dialog>
