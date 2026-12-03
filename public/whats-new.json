@@ -1,11 +1,18 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-11-17T22:47:34Z",
+  "generated_at": "2026-12-03T10:53:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 385,
+  "total": 386,
   "sections": {
     "Added": [
+      {
+        "text": "Spotlight : trouvez vos pages autorisées depuis la barre de navigation, au clavier ou sur mobile, même sans accents",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": 588
+      },
       {
         "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
         "audience": [
@@ -37,14 +44,6 @@
       },
       {
         "text": "Recherche des enseignants : noms dans tous les ordres, accents, espaces et petites erreurs de frappe, avec recherche sur l'ensemble des enseignants du tenant",
-        "audience": [
-          "direction",
-          "secrétariat"
-        ],
-        "pull_request": null
-      },
-      {
-        "text": "Emploi du temps : enseignant et salle de la classe proposés dès la saisie, raccourci de modification de l'affectation, fermeture automatique du dialogue, heures configurées et détection des dépassements par matière",
         "audience": [
           "direction",
           "secrétariat"

@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-11-17T22:47:34Z",
+  "generated_at": "2026-12-03T10:53:00Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,13 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Spotlight : trouvez vos pages autorisées depuis la barre de navigation, au clavier ou sur mobile, même sans accents",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
           {
             "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
             "audience": [
