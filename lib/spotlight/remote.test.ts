@@ -21,6 +21,15 @@ describe("remote spotlight", () => {
   it("uses only verified detail routes", () => {
     expect(searchResultRoute(student)).toBe("/admin/students/42")
     expect(searchResultRoute(classroom)).toBe("/admin/classes/3")
+    expect(searchResultRoute({ ...student, type: "teacher" })).toBe("/admin/teachers/42")
+    expect(searchResultRoute({ ...student, type: "parent" })).toBe("/admin/parents/42")
+    expect(searchResultRoute({ ...student, type: "enrollment" })).toBe("/admin/enrollments/42")
+  })
+  it("does not confuse enrollment and directory permissions", () => {
+    const enrollment = { ...student, type: "enrollment" as const }
+    const parent = { ...student, type: "parent" as const }
+    expect(visibleSearchResults([student, enrollment, parent], ["enrollments:read"])).toEqual([enrollment])
+    expect(visibleSearchResults([student, enrollment, parent], ["admin:parents:read"])).toEqual([parent])
   })
   it("rejects invalid or unbounded responses", () => {
     expect(SearchResponseSchema.safeParse({ results: [student, classroom] }).success).toBe(true)

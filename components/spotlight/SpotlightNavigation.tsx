@@ -2,16 +2,25 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Search, ArrowUpRight, GraduationCap, School } from "lucide-react"
+import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
+import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
 import { useSpotlightSearch } from "@/lib/hooks/useSpotlightSearch"
 import { visibleSearchResults, searchResultRoute } from "@/lib/spotlight/remote"
 import { usePermissions } from "@/lib/hooks/usePermissions"
 import { spotlightPages } from "@/lib/spotlight/navigation"
 import { NAV_ICONS, type NavIconName } from "@/lib/navigation/icons"
+
+const SEARCH_GROUPS = [
+  { type: "student", label: "Élèves", icon: GraduationCap },
+  { type: "class", label: "Classes", icon: School },
+  { type: "teacher", label: "Enseignants", icon: UserCheck },
+  { type: "parent", label: "Parents", icon: Users },
+  { type: "enrollment", label: "Inscriptions de l’année courante", icon: ClipboardList },
+] as const satisfies readonly { type: SearchResult["type"]; label: string; icon: typeof School }[]
 
 export function SpotlightNavigation() {
   const { data: session, status } = useSession()
@@ -62,35 +71,39 @@ function SpotlightNavigationContent() {
       </DialogTrigger>
       <DialogContent className="max-w-xl gap-3 p-4 sm:p-6">
         <DialogTitle>Spotlight</DialogTitle>
-        <DialogDescription>Retrouvez vos pages et, lorsque disponible, les élèves et classes autorisés.</DialogDescription>
+        <DialogDescription>Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
         <Command shouldFilter={false} className="border">
           <CommandInput value={query} onValueChange={setQuery} maxLength={100} placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
           <CommandList className="max-h-[45dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
                 {!pending && !failed && results.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
-                {results.filter(item => item.type === "student").length > 0 && (
-                  <CommandGroup heading="Élèves">
-                    {results.filter(item => item.type === "student").map(item => (
-                      <CommandItem key={`student-${item.id}`} value={`student-${item.id}`} className="min-h-12 gap-3 px-3" onSelect={() => { changeOpen(false); router.push(searchResultRoute(item)) }}>
-                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{item.label}</span>{item.subtitle && <span className="block truncate text-xs text-muted-foreground">{item.subtitle}</span>}</span>
-                        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
-                {results.filter(item => item.type === "class").length > 0 && (
-                  <CommandGroup heading="Classes">
-                    {results.filter(item => item.type === "class").map(item => (
-                      <CommandItem key={`class-${item.id}`} value={`class-${item.id}`} className="min-h-12 gap-3 px-3" onSelect={() => { changeOpen(false); router.push(searchResultRoute(item)) }}>
-                        <School className="h-4 w-4 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 truncate font-medium">{item.label}</span>
-                        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
+                {SEARCH_GROUPS.map(({ type, label, icon: Icon }) => {
+                  const items = results.filter(item => item.type === type)
+                  if (!items.length) return null
+                  return (
+                    <CommandGroup key={type} heading={label}>
+                      {items.map(item => (
+                        <CommandItem
+                          key={`${type}-${item.id}`}
+                          value={`${type}-${item.id}`}
+                          className="min-h-12 gap-3 px-3"
+                          onSelect={() => {
+                            changeOpen(false)
+                            router.push(searchResultRoute(item))
+                          }}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{item.label}</span>
+                            {item.subtitle && <span className="block truncate text-xs text-muted-foreground">{item.subtitle}</span>}
+                          </span>
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )
+                })}
                 <CommandGroup heading="Pages">
                   {pages.map(page => {
                     const Icon = NAV_ICONS[page.iconName as NavIconName]

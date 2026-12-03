@@ -4,6 +4,9 @@ import type { SearchResult } from "@/lib/contracts/search"
 const PERMISSIONS = {
   student: "admin:students:read",
   class: "admin:classes:read",
+  teacher: "admin:teachers:read",
+  parent: "admin:parents:read",
+  enrollment: "enrollments:read",
 } as const
 
 export function searchScopes(permissions: readonly string[]) {
@@ -22,8 +25,16 @@ export function visibleSearchResults(results: readonly SearchResult[], permissio
   return results.filter(item => permissions.includes(PERMISSIONS[item.type]))
 }
 
+// All five destinations exist under app/(admin)/admin/{resource}/[id]/page.tsx.
+const DETAIL_RESOURCES = {
+  student: "students",
+  class: "classes",
+  teacher: "teachers",
+  parent: "parents",
+  enrollment: "enrollments",
+} as const
+
 export function searchResultRoute(item: SearchResult): Route {
-  // Routes verified against app/(admin)/admin/{students,classes}/[id]/page.tsx.
-  // Next typed routes require an explicit assertion for validated dynamic IDs.
-  return (item.type === "student" ? `/admin/students/${item.id}` : `/admin/classes/${item.id}`) as Route
+  // Only a fixed resource and a Zod-validated positive integer enter this path.
+  return `/admin/${DETAIL_RESOURCES[item.type]}/${item.id}` as Route
 }

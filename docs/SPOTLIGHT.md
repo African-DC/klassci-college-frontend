@@ -12,3 +12,9 @@ dans les URL d'accès. Le cache est cloisonné par tenant, compte, rôle et perm
 Ne pas activer globalement avant cette recette. Un échec distant ne masque pas
 les pages locales. La recherche est bornée, annulable, sans persistance volontaire
 et le cache de recherche inactif est immédiatement éligible à la collecte.
+
+Cinq catégories, quatre résultats maximum par catégorie (20 au total). Les inscriptions
+sont limitées à l’année courante du serveur. Les enseignants et parents utilisent
+les index de la migration backend 0092 ; déployer les migrations sur tous les tenants
+avant activation. Le rappel des noms composés et accents dépend de la collation
+MySQL pour ces deux catégories et doit être vérifié sur les données de recette.
