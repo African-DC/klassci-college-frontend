@@ -91,6 +91,8 @@ async def main():
         ("frequent_prefix", {"q": "Zzhttp", "types": ["student"]}, "student", None),
         ("class_only", {"q": "6e Z9", "types": ["class"]}, "class", None),
         ("all_providers", {"q": "6e Z9"}, "class", None),
+        ("mixed_providers", {"q": "SPOTALPHA01"}, "student", "SPOTALPHA01"),
+        ("suggestions", None, None, None),
     ]
     failures = 0
     try:
@@ -107,10 +109,22 @@ async def main():
                 async def sample():
                     start = perf_counter()
                     try:
-                        response = await client.post("/admin/search", json=payload, headers=headers)
+                        if name == "suggestions":
+                            response = await client.get("/admin/search/suggestions", headers=headers)
+                        else:
+                            response = await client.post("/admin/search", json=payload, headers=headers)
                         elapsed = (perf_counter() - start) * 1000
                         if response.status_code != 200:
                             return elapsed, f"http_{response.status_code}", 0
+                        if name == "suggestions":
+                            expected = {
+                                "enrollment_review_count": 1,
+                                "attendance_absent_count": 1,
+                                "pending_evaluation_count": 2,
+                                "unpaid_fee_line_count": 2,
+                            }
+                            error = None if response.json() == expected else "wrong_suggestions"
+                            return elapsed, error, len(response.content)
                         results = response.json()["results"]
                         cap = 4 if "types" in payload else 20
                         if not 0 < len(results) <= cap:
@@ -119,6 +133,11 @@ async def main():
                             return elapsed, "wrong_type", len(response.content)
                         if expected_number and results[0].get("subtitle") != expected_number:
                             return elapsed, "wrong_rank", len(response.content)
+                        if name == "mixed_providers" and not any(
+                            row["type"] == "enrollment" and row["label"] == "Spotalpha Fictif"
+                            for row in results
+                        ):
+                            return elapsed, "missing_enrollment", len(response.content)
                         if expected_type == "class" and not any(
                             row["type"] == "class" and row["id"] == 910001 for row in results
                         ):

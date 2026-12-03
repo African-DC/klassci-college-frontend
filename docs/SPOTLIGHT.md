@@ -151,3 +151,16 @@ par catégorie. Ce ne sont ni des élèves uniques, ni des montants, ni des
 échéances dépassées. Null si année inconnue ou droits absents ; aucun accès
 financier en cache après révocation. Recette A=2/B=0 avec statuts payés, exonérés
 et en nature exclus. Pin backend 2ee3786fe056341c017a78f1dab70e04ed3c76de.
+
+Lot 26 : la recette 47213596100 valide 6/6 E2E et 500/500 requêtes HTTP.
+P95 (ms) : matricule 169,88 ; faute 288,26 ; préfixe 299,36 ; classe 144,15 ;
+toutes catégories 360,86. Deux scénarios sur cinq atteignent la cible.
+Le backend 35242b7641150db81c0afd631f06a5f00aa6ecf5 (9/9 workflows, 2364 tests réussis, 3 ignorés)
+ne diffère du pin précédent que par le format d’un test. La recette est
+réépinglée sur ce SHA exact. Le benchmark conserve les cinq séries historiques
+et ajoute deux séries de 100 requêtes : recherche globale avec résultat élève
+et inscription réels de la fixture, puis GET suggestions avec les quatre
+compteurs (1/1/2/2). Cela distingue le coût des agrégats de celui de la recherche.
+700 mesures au total, même concurrence et garde localhost. Le seuil de latence
+reste observationnel ; erreurs HTTP, classement et compteurs incorrects bloquent
+la recette. Ne pas interpréter une CI verte comme une validation du P95.
