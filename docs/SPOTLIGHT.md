@@ -69,3 +69,7 @@ contradictoire et parcours mobile jusqu'à l'onglet élèves d'une classe.
 Le workflow de recette n'active pas le flag dans les images de production.
 Après fusion backend, remplacer la référence temporaire par develop et
 rendre cette recette permanente dans la CI, sans restriction à la branche.
+
+L’intention « notes à saisir » affiche désormais le filtre sélectionné même
+avant le choix de la classe. Les compteurs restent indéterminés (—) tant
+qu’une classe autorisée n’est pas sélectionnée ; aucune évaluation chargée.
