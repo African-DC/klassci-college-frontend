@@ -1,5 +1,5 @@
 import { apiFetch, safeValidate } from "./client"
-import { SearchResponseSchema, type SearchResponse } from "@/lib/contracts/search"
+import { SearchResponseSchema, SearchPreviewSchema, type SearchResponse, type SearchPreview, type SearchResult } from "@/lib/contracts/search"
 
 export const searchApi = {
   async find(query: string, signal: AbortSignal, accessToken: string): Promise<SearchResponse> {
@@ -13,5 +13,17 @@ export const searchApi = {
       cache: "no-store",
     })
     return safeValidate(SearchResponseSchema, data, "POST /admin/search")
+  },
+  async preview(item: Pick<SearchResult, "type" | "id">, signal: AbortSignal, accessToken: string): Promise<SearchPreview> {
+    const data = await apiFetch<unknown>("/admin/search/preview", {
+      method: "POST",
+      body: JSON.stringify({ type: item.type, id: item.id }),
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal,
+      cache: "no-store",
+    })
+    const result = safeValidate(SearchPreviewSchema, data, "POST /admin/search/preview")
+    if (result.type !== item.type || result.id !== item.id) throw new Error("Aperçu inattendu")
+    return result
   },
 }

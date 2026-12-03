@@ -11,3 +11,12 @@ export const SearchResponseSchema = z.object({
 })
 export type SearchResult = z.infer<typeof SearchResultSchema>
 export type SearchResponse = z.infer<typeof SearchResponseSchema>
+
+
+export const SearchPreviewSchema = SearchResultSchema.pick({ type: true, id: true, label: true }).extend({
+  fields: z.array(z.object({
+    label: z.string().min(1).max(80),
+    value: z.string().min(1).max(300),
+  })).max(4),
+})
+export type SearchPreview = z.infer<typeof SearchPreviewSchema>

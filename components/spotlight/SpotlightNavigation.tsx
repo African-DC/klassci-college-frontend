@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
 import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
+import { SpotlightPreview } from "./SpotlightPreview"
+import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
 import { useSpotlightSearch } from "@/lib/hooks/useSpotlightSearch"
 import { visibleSearchResults, searchResultRoute } from "@/lib/spotlight/remote"
 import { usePermissions } from "@/lib/hooks/usePermissions"
@@ -36,16 +38,24 @@ function SpotlightNavigationContent() {
   const { data: session, status } = useSession()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [selection, setSelection] = useState<Pick<SearchResult, "type" | "id"> | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const ready = status === "authenticated" && !session?.error && !isLoading
   const pages = spotlightPages(ready ? permissions : undefined, query)
   const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const results = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
+  const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
+  const preview = useSpotlightPreview({
+    item: selected || null, open, ready: ready && !isFetching,
+    permissions, userId: session?.user.id, role: session?.user.role,
+    tenantId: session?.tenantId, accessToken: session?.accessToken,
+  })
   const remoteEnabled = remote.enabled
   const pending = remote.waiting || (remoteEnabled && remote.isFetching)
   const failed = remoteEnabled && remote.isError
   const changeOpen = (next: boolean) => {
     setOpen(next)
-    if (!next) setQuery("")
+    if (!next) { setQuery(""); setSelection(null) }
   }
 
   useEffect(() => {
@@ -55,6 +65,7 @@ function SpotlightNavigationContent() {
       event.preventDefault()
       setOpen(value => !value)
       setQuery("")
+      setSelection(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -69,11 +80,26 @@ function SpotlightNavigationContent() {
           <kbd className="ml-auto hidden shrink-0 rounded border px-1 text-xs text-muted-foreground xl:inline">Ctrl / ⌘ K</kbd>
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
+      <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:!inset-0 max-sm:!left-0 max-sm:!top-0 max-sm:data-[state=open]:!animate-none max-sm:data-[state=closed]:!animate-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
         <DialogTitle className="pr-12">Spotlight</DialogTitle>
         <DialogDescription className="pr-12">Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
+        {selected ? (
+          <SpotlightPreview
+            item={selected}
+            data={preview.enabled && !preview.isFetching && !preview.isError ? preview.data : undefined}
+            pending={preview.isFetching}
+            failed={preview.isError}
+            onBack={() => { setSelection(null); requestAnimationFrame(() => inputRef.current?.focus()) }}
+            onRetry={() => { if (preview.enabled) void preview.refetch() }}
+            onOpen={() => {
+              if (!preview.enabled || !preview.data || preview.isError || preview.isFetching) return
+              changeOpen(false)
+              router.push(searchResultRoute(selected))
+            }}
+          />
+        ) : (
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
+          <CommandInput ref={inputRef} value={query} onValueChange={value => { setQuery(value); setSelection(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
@@ -89,8 +115,7 @@ function SpotlightNavigationContent() {
                           value={`${type}-${item.id}`}
                           className="min-h-12 gap-3 px-3"
                           onSelect={() => {
-                            changeOpen(false)
-                            router.push(searchResultRoute(item))
+                            setSelection({ type: item.type, id: item.id })
                           }}
                         >
                           <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -98,7 +123,7 @@ function SpotlightNavigationContent() {
                             <span className="block truncate font-medium">{item.label}</span>
                             {item.subtitle && <span className="block truncate text-xs text-muted-foreground">{item.subtitle}</span>}
                           </span>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <span className="shrink-0 text-xs text-muted-foreground">Aperçu</span>
                         </CommandItem>
                       ))}
                     </CommandGroup>
@@ -126,9 +151,10 @@ function SpotlightNavigationContent() {
             )}
           </CommandList>
         </Command>
-        {pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
-        {failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
-        <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Ouvrir · Échap Fermer</p>
+        )}
+        {!selected && pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
+        {!selected && failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
+        {!selected && <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Sélectionner · Échap Fermer</p>}
       </DialogContent>
     </Dialog>
   )

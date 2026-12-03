@@ -24,3 +24,8 @@ Navbar ; la palette occupe le viewport dynamique et seule la liste défile.
 Les tests Playwright vérifient ouverture, navigation, fermeture et débordement
 aux largeurs 320, 375 et 1440 px. La recherche distante reste désactivée au build
 standard : ces tests valident le parcours local, pas le backend distant.
+
+Quick Preview : sélectionner un dossier déclenche un POST /admin/search/preview
+(type/id uniquement, lecture seule), recontrôlé par le backend. Les champs sont
+minimaux, sans contacts, notes, photos ni finances. Retour conserve la recherche.
+Une réponse non correspondante, refusée ou obsolète ne montre aucune donnée.

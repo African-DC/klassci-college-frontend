@@ -9,7 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
-- Spotlight : recherchez vos pages et dossiers scolaires autorisés, avec un accès visible et une interface plein écran sur smartphone *(administration)* (#588)
+- Spotlight : recherchez vos pages et dossiers autorisés, prévisualisez les fiches et naviguez depuis une interface adaptée aux smartphones *(administration)* (#588)
 - La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur *(administration)*
 - Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié *(administration)* (#568)
 - Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique *(admin et support KLASSCI)*
