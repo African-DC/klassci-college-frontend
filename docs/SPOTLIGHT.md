@@ -63,7 +63,7 @@ locaux vérifient les filtres réellement affichés pour absences et notes.
 
 Recette intégrée dédiée : Spotlight Integration E2E conserve la CI standard
 avec backend develop et ajoute un job sur la branche Spotlight, backend #577
-épinglé à 5500a66362be23b241976c4b71a801a46ba510ec. Deux bases MySQL fictives, mêmes IDs et données différentes,
+épinglé à e0c5ae273978c278a9293ce46e2eeb8e05a83897. Deux bases MySQL fictives, mêmes IDs et données différentes,
 vérifient recherche, aperçu, refus du portail élève, isolation malgré en-tête
 contradictoire et parcours mobile jusqu'à l'onglet élèves d'une classe.
 Le workflow de recette n'active pas le flag dans les images de production.
@@ -84,3 +84,9 @@ Le rapport JSON spotlight-http-benchmark est publié dans la CI. Le seuil p95
 les erreurs HTTP et de pertinence font échouer le test. Garde stricte localhost,
 base de recette uniquement et nettoyage des données fictives. Pas de test
 réseau mobile ni de capacité de production déduite de ce runner.
+
+La recette HTTP de référence (run 47114971018) a réussi 500/500 requêtes ;
+P95 en ms : matricule 161,78, faute 303,60, préfixe 298,04, classe 149,26,
+toutes catégories 364,74. La recette est réépinglée au backend e0c5ae273978c278a9293ce46e2eeb8e05a83897
+pour vérifier la résolution groupée des permissions avec les mêmes scénarios.
+Ne pas confondre la référence mesurée et les gains attendus.
