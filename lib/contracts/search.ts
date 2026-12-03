@@ -25,5 +25,6 @@ export const SpotlightSuggestionsSchema = z.object({
   enrollment_review_count: z.number().int().nonnegative().safe().nullable(),
   attendance_absent_count: z.number().int().nonnegative().safe().nullable().default(null),
   pending_evaluation_count: z.number().int().nonnegative().safe().nullable().default(null),
+  unpaid_fee_line_count: z.number().int().nonnegative().safe().nullable().default(null),
 })
 export type SpotlightSuggestions = z.infer<typeof SpotlightSuggestionsSchema>

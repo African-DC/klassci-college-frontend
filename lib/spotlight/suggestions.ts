@@ -31,3 +31,7 @@ export function absenceCountLabel(count: number): string {
 export function pendingEvaluationCountLabel(count: number): string {
   return `${count.toLocaleString("fr-FR")} évaluation${count === 1 ? "" : "s"} avec notes en attente · année courante`
 }
+
+export function unpaidFeeLineCountLabel(count: number): string {
+  return `${count.toLocaleString("fr-FR")} ligne${count === 1 ? "" : "s"} de frais impayée${count === 1 ? "" : "s"} · année courante`
+}

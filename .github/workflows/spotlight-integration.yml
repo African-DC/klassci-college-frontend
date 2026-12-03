@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: c8d61f5aa03b0234238242fe1ab76f27ef1cb0b5
+          ref: 2ee3786fe056341c017a78f1dab70e04ed3c76de
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -188,6 +188,17 @@ jobs:
           VALUES (910001, 910001, 'pending', NULL),
                  (910002, 910001, 'absent', 0),
                  (910003, 910001, 'retake_allowed', NULL);
+          INSERT INTO fee_categories (id, name, is_mandatory) VALUES
+            (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
+          INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
+          SELECT fc.id, fc.id, ay.id, 10000 FROM fee_categories fc
+          CROSS JOIN academic_years ay WHERE fc.id BETWEEN 910001 AND 910003 AND ay.name = '2098-2099';
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910001, 910001, 10000, 'pending' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910002, 910002, 10000, 'partial' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910003, 910003, 10000, 'paid' FROM enrollments e WHERE e.student_id = 910001;
           SQL
           mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
           INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
@@ -218,6 +229,17 @@ jobs:
           VALUES (910001, 910001, 'entered', 12),
                  (910002, 910001, 'absent', 0),
                  (910003, 910001, 'entered', 12);
+          INSERT INTO fee_categories (id, name, is_mandatory) VALUES
+            (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
+          INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
+          SELECT fc.id, fc.id, ay.id, 10000 FROM fee_categories fc
+          CROSS JOIN academic_years ay WHERE fc.id BETWEEN 910001 AND 910003 AND ay.name = '2098-2099';
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910001, 910001, 10000, 'paid' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910002, 910002, 10000, 'waived' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910003, 910003, 10000, 'in_kind' FROM enrollments e WHERE e.student_id = 910001;
           SQL
 
       - name: Start BE (FastAPI)

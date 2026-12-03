@@ -104,7 +104,7 @@ test("review aggregate is tenant-scoped and hidden from student portals", async 
     const response = await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${access}` } })
     expect(response.status()).toBe(200)
     expect(response.headers()["cache-control"]).toContain("no-store")
-    expect(await response.json()).toEqual({ enrollment_review_count: expected, attendance_absent_count: expected, pending_evaluation_count: expected * 2 })
+    expect(await response.json()).toEqual({ enrollment_review_count: expected, attendance_absent_count: expected, pending_evaluation_count: expected * 2, unpaid_fee_line_count: expected * 2 })
   }
   const student = await token(request, "klasscie2e", TEST_USERS.student)
   expect((await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${student}` } })).status()).toBe(403)
@@ -113,6 +113,7 @@ test("review aggregate is tenant-scoped and hidden from student portals", async 
   const dialog = page.getByRole("dialog", { name: "Spotlight" })
   await expect(dialog.getByRole("option").filter({ hasText: "Dossiers d’inscription à traiter" })).toContainText("1 dossier actif")
   await expect(dialog.getByRole("option").filter({ hasText: "Évaluations à compléter" })).toContainText("2 évaluations avec notes en attente")
+  await expect(dialog.getByRole("option").filter({ hasText: "Suivre le recouvrement" })).toContainText("2 lignes de frais impayées")
   await dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" }).fill("élèves")
   await expect(dialog.getByText("1 dossier actif", { exact: false })).toHaveCount(0)
 })

@@ -15,11 +15,12 @@ export function useSpotlightSuggestions({ open, ready, permissions, userId, role
   const canReview = permissions.includes("enrollments:read") && permissions.includes("enrollments:validate")
   const canReadAbsences = permissions.includes("attendance:read") && permissions.includes("admin:students:read")
   const canReadGrades = permissions.includes("grades:read") && permissions.includes("grades:write") && permissions.includes("admin:students:read")
+  const canReadFinance = permissions.includes("payments:read") && permissions.includes("payments:read:all")
   const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true"
     && open && ready && Boolean(tenantId && userId && role && accessToken)
-    && (canReview || canReadAbsences || canReadGrades)
+    && (canReview || canReadAbsences || canReadGrades || canReadFinance)
   const result = useQuery({
-    queryKey: ["spotlight-suggestions", tenantId ?? "", userId ?? "", role ?? "", canReview, canReadAbsences, canReadGrades, enabled],
+    queryKey: ["spotlight-suggestions", tenantId ?? "", userId ?? "", role ?? "", canReview, canReadAbsences, canReadGrades, canReadFinance, enabled],
     queryFn: ({ signal }) => {
       if (!enabled || !accessToken) throw new Error("Session indisponible")
       return searchApi.suggestions(signal, accessToken)
@@ -39,6 +40,8 @@ export function useSpotlightSuggestions({ open, ready, permissions, userId, role
       ? result.data?.enrollment_review_count ?? null : null,
     pendingEvaluationCount: enabled && canReadGrades && !result.isFetching && !result.isError
       ? result.data?.pending_evaluation_count ?? null : null,
+    unpaidFeeLineCount: enabled && canReadFinance && !result.isFetching && !result.isError
+      ? result.data?.unpaid_fee_line_count ?? null : null,
     absenceCount: enabled && canReadAbsences && !result.isFetching && !result.isError
       ? result.data?.attendance_absent_count ?? null : null,
   }

@@ -70,6 +70,17 @@ describe("Spotlight dynamic suggestions", () => {
     unmount()
     client.clear()
   })
+  it("requires both financial rights and clears the count on revocation", async () => {
+    const permissions = ["payments:read", "payments:read:all"]
+    suggestions.mockResolvedValueOnce({ unpaid_fee_line_count: 2 })
+    const { result, rerender, unmount, client } = setup({ ...base, permissions })
+    await waitFor(() => expect(result.current.unpaidFeeLineCount).toBe(2))
+    rerender({ ...base, permissions: ["payments:read"] })
+    expect(result.current.unpaidFeeLineCount).toBeNull()
+    expect(suggestions).toHaveBeenCalledTimes(1)
+    unmount()
+    client.clear()
+  })
   it("hides failures rather than inventing zero", async () => {
     suggestions.mockRejectedValue(new Error("offline"))
     const { result, unmount, client } = setup(base)

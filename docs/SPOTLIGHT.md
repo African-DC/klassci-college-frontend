@@ -143,3 +143,11 @@ Recette 2/0 sur deux tenants, statuts pending/retake/absent/entered, refus
 enseignant/élève, clé de cache avec scope et révocation testée. Pin c8d61f5aa03b0234238242fe1ab76f27ef1cb0b5.
 Dernière mesure HTTP précédente : préfixe 165,59 ms (objectif atteint),
 matricule 162,70 ; faute 252,04 ; classe 233,89 ; toutes catégories 219,81 ms.
+
+Lot 25 : compteur financier unpaid_fee_line_count dans le même GET, sous
+payments:read et payments:read:all. Lignes de frais pending/partial des
+inscriptions non clôturées de l’année courante, selon le seau impayes du point
+par catégorie. Ce ne sont ni des élèves uniques, ni des montants, ni des
+échéances dépassées. Null si année inconnue ou droits absents ; aucun accès
+financier en cache après révocation. Recette A=2/B=0 avec statuts payés, exonérés
+et en nature exclus. Pin backend 2ee3786fe056341c017a78f1dab70e04ed3c76de.
