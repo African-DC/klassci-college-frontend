@@ -48,6 +48,10 @@ const StudentStatsSchema = z.object({
   attendance_rate: z.number(),
 })
 
+const AttendanceHistoryResponseSchema = StudentAttendanceResponseSchema.extend({
+  items: z.array(AttendanceRecordResponseSchema.extend({ attendance_date: z.string() })),
+})
+
 const ClassAttendanceStatsSchema = z.object({
   class_id: z.number(),
   total_sessions: z.number(),
@@ -133,7 +137,8 @@ export const attendanceApi = {
   // Historique de présence (paginé, filtrable)
   getHistory: async (
     params: Record<string, string | number | undefined>,
-  ): Promise<StudentAttendanceResponse> => {
+    accessToken?: string,
+  ): Promise<z.infer<typeof AttendanceHistoryResponseSchema>> => {
     const query = new URLSearchParams()
     for (const [key, val] of Object.entries(params)) {
       if (val !== undefined && val !== "") query.set(key, String(val))
@@ -141,8 +146,9 @@ export const attendanceApi = {
     const qs = query.toString()
     const json = await apiFetch<StudentAttendanceResponse>(
       `/attendance/history${qs ? `?${qs}` : ""}`,
+      { cache: "no-store", ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}) },
     )
-    return safeValidate(StudentAttendanceResponseSchema, json, "GET /attendance/history")
+    return safeValidate(AttendanceHistoryResponseSchema, json, "GET /attendance/history")
   },
 
   // Enregistrer un batch de présences (crée ou met à jour)

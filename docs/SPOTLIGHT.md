@@ -113,3 +113,11 @@ apparaît légitimement dans deux groupes. Le test sélectionne désormais la fi
 élève par son libellé exact incluant le matricule, et vérifie les deux résultats.
 Nouvelle référence backend 38ae85de81b6ca733987d61afd5f508829a1c909 : migration d’index composée et chemin
 élève préfixe borné. Rejouer les mêmes 500 mesures HTTP avant conclusion.
+
+Lot 21 : GET /attendance/history est désormais implémenté côté backend,
+avec filtres date de séance, classe, statut et pagination. Exclut les examens
+et élèves archivés. Le frontend affiche la date de pointage, distingue erreur
+et absence de résultat, et cloisonne le cache infini par tenant/compte/rôle.
+Recette intégrée : 1 absence fictive contre 0, refus élève et ligne réelle
+après intention. Sélecteur aperçu élève par valeur stable student-910001.
+Pin BE b55fb68cb79c83d05c18fdb39f33539c709c85b3. P95 SQL préfixe à 20k : 20,67 → 4,50 ms ; HTTP à retester.

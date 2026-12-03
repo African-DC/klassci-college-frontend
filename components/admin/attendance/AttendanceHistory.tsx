@@ -51,7 +51,7 @@ export function AttendanceHistory({ classId, absentToday = false }: AttendanceHi
     ...(statusFilter && { status: statusFilter }),
   }
 
-  const { data, isLoading, scrollInfini } = useInfiniteAttendanceHistory(params)
+  const { data, isLoading, isError, refetch, scrollInfini } = useInfiniteAttendanceHistory(params)
 
   const sentinelle = useScrollSentinel({
     actif: scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
@@ -107,6 +107,11 @@ export function AttendanceHistory({ classId, absentToday = false }: AttendanceHi
             <Skeleton key={i} className="h-12" />
           ))}
         </div>
+      ) : isError ? (
+        <div role="alert" className="py-12 text-center text-sm text-muted-foreground">
+          <p>Impossible de charger l’historique des présences.</p>
+          <button type="button" className="mt-2 min-h-11 underline" onClick={() => void refetch()}>Réessayer</button>
+        </div>
       ) : records.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted-foreground">
           Aucun enregistrement trouvé pour les filtres sélectionnés.
@@ -126,7 +131,7 @@ export function AttendanceHistory({ classId, absentToday = false }: AttendanceHi
               {records.map((record) => (
                 <TableRow key={record.id}>
                   <TableCell className="font-medium">#{record.student_id}</TableCell>
-                  <TableCell>{formatDate(record.created_at)}</TableCell>
+                  <TableCell>{formatDate(record.attendance_date)}</TableCell>
                   <TableCell>
                     <AttendanceStatusBadge status={record.status} />
                   </TableCell>

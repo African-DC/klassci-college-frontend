@@ -1,5 +1,7 @@
 "use client"
 
+import { useSession } from "next-auth/react"
+import { usePermissions } from "./usePermissions"
 import { useListeInfinie } from "./useListeInfinie"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -110,5 +112,14 @@ export function useAttendanceHistory(params: AttendanceHistoryParams) {
 
 /** useAttendanceHistory, chargé au fil du défilement. */
 export function useInfiniteAttendanceHistory(params: AttendanceHistoryParams) {
-  return useListeInfinie(attendanceKeys.history(params), (page) => attendanceApi.getHistory({ ...params, page } as Record<string, string | number | undefined>))
+  const { data: session, status } = useSession()
+  const { has, isLoading, isFetching } = usePermissions()
+  const enabled = status === "authenticated" && !session?.error && !isLoading && !isFetching
+    && has("attendance:read") && !!session?.tenantId && !!session?.user.id && !!session?.accessToken
+  const result = useListeInfinie(
+    [...attendanceKeys.history(params), session?.tenantId ?? "", session?.user.id ?? "", session?.user.role ?? "", enabled],
+    (page) => attendanceApi.getHistory({ ...params, page }, session?.accessToken),
+    { enabled, staleTime: 0 },
+  )
+  return { ...result, data: enabled && !result.isError ? result.data : undefined, isLoading: isLoading || result.isLoading }
 }

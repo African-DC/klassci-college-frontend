@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: 38ae85de81b6ca733987d61afd5f508829a1c909
+          ref: b55fb68cb79c83d05c18fdb39f33539c709c85b3
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -165,6 +165,11 @@ jobs:
           VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
           INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
           SELECT 910001, 910001, id, 'prospect' FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO attendance_contexts (entity_type, context_id, date, academic_year_id)
+          SELECT 'class', 910001, UTC_DATE(), id FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO attendance_records (context_id, student_id, status, source)
+          SELECT id, 910001, 'absent', 'manual' FROM attendance_contexts
+          WHERE context_id = 910001 AND date = UTC_DATE() AND entity_type = 'class';
           SQL
           mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
           INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
