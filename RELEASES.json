@@ -11,6 +11,13 @@
       "sections": {
         "Added": [
           {
+            "text": "Spotlight enseignant : accédez rapidement à vos notes, appels, classes et emplois du temps depuis une recherche locale sur ordinateur ou mobile",
+            "audience": [
+              "enseignants"
+            ],
+            "pull_request": null
+          },
+          {
             "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
             "audience": [
               "administration"
