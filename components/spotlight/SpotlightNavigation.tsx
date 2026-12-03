@@ -14,6 +14,14 @@ import { spotlightPages } from "@/lib/spotlight/navigation"
 import { NAV_ICONS, type NavIconName } from "@/lib/navigation/icons"
 
 export function SpotlightNavigation() {
+  const { data: session, status } = useSession()
+  const identity = status === "authenticated" && !session?.error
+    ? JSON.stringify([session?.tenantId, session?.user.id, session?.user.role])
+    : "anonymous"
+  return <SpotlightNavigationContent key={identity} />
+}
+
+function SpotlightNavigationContent() {
   const router = useRouter()
   const { permissions, isLoading, isFetching } = usePermissions()
   const { data: session, status } = useSession()
@@ -21,7 +29,7 @@ export function SpotlightNavigation() {
   const [query, setQuery] = useState("")
   const ready = status === "authenticated" && !session?.error && !isLoading
   const pages = spotlightPages(ready ? permissions : undefined, query)
-  const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching, userId: session?.user.id, role: session?.user.role })
+  const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const results = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const remoteEnabled = remote.enabled
   const pending = remote.waiting || (remoteEnabled && remote.isFetching)
