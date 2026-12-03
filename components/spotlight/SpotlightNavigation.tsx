@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap, Star, History, Settings2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -11,6 +11,7 @@ import { useSession } from "next-auth/react"
 import { SpotlightPreview } from "./SpotlightPreview"
 import { canUseIntent, intentLabel, intentRoute, parseIntent } from "@/lib/spotlight/intents"
 import { SpotlightPreferences } from "./SpotlightPreferences"
+import { spotlightSuggestions } from "@/lib/spotlight/suggestions"
 import { useSpotlightPreferences } from "@/lib/hooks/useSpotlightPreferences"
 import { changeFavorite, preferenceKey, recordShortcut, resolveShortcuts, shortcutCatalog } from "@/lib/spotlight/preferences"
 import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
@@ -39,6 +40,7 @@ export function SpotlightNavigation() {
 
 function SpotlightNavigationContent() {
   const router = useRouter()
+  const pathname = usePathname()
   const { permissions, isLoading, isFetching } = usePermissions()
   const { data: session, status } = useSession()
   const [open, setOpen] = useState(false)
@@ -53,6 +55,7 @@ function SpotlightNavigationContent() {
     ? preferenceKey(session?.tenantId ?? "", session?.user?.id ?? "", session?.user?.role ?? "") : null
   const { prefs, update, writable } = useSpotlightPreferences(key, catalog, accessReady)
   const home = !query.trim()
+  const suggestions = spotlightSuggestions(accessReady ? permissions : undefined, pathname, query)
   const favorites = home ? resolveShortcuts(prefs.favorites, catalog) : []
   const recent = home ? resolveShortcuts(prefs.recent.filter(id => !prefs.favorites.includes(id)), catalog) : []
   const shown = new Set([...favorites, ...recent].map(item => item.id))
@@ -149,7 +152,7 @@ function SpotlightNavigationContent() {
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
-                {!pending && !failed && !intent && results.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {!pending && !failed && !intent && results.length === 0 && suggestions.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
                 {([{ label: "Mes favoris", items: favorites, icon: Star }, { label: "Récents", items: recent, icon: History }]).map(({ label, items, icon: Icon }) =>
                   items.length > 0 && <CommandGroup key={label} heading={label}>
                     {items.map(item => (
@@ -164,6 +167,24 @@ function SpotlightNavigationContent() {
                     ))}
                   </CommandGroup>
                 )}
+                {suggestions.length > 0 && <CommandGroup heading="À portée de main">
+                  {suggestions.map(item => (
+                    <CommandItem key={item.id} value={item.id} className="min-h-12 gap-3 px-3" onSelect={() => {
+                      if (!accessReady) return
+                      const permitted = spotlightSuggestions(permissions, pathname, query).find(candidate => candidate.id === item.id)
+                      if (!permitted) return
+                      changeOpen(false)
+                      router.push(permitted.href)
+                    }}>
+                      <Zap className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{item.label}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>}
                 {intent && intentAllowed && <CommandGroup heading="Action suggérée">
                   {localIntentRoute && <CommandItem value="intent-local" className="min-h-12 gap-3 px-3" onSelect={() => {
                     const href = accessReady ? intentRoute(intent, permissions) : null

@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest"
+import { spotlightSuggestions } from "./suggestions"
+
+describe("Spotlight local suggestions", () => {
+  const all = ["enrollments:read", "enrollments:validate", "grades:read", "grades:write", "attendance:read", "payments:read", "payments:read:all"]
+  it("requires the full permission for each workflow", () => {
+    expect(spotlightSuggestions(undefined, "/admin", "")).toEqual([])
+    expect(spotlightSuggestions([], "/admin", "")).toEqual([])
+    expect(spotlightSuggestions(["enrollments:read", "grades:read", "payments:read"], "/admin", "")).toEqual([])
+    expect(spotlightSuggestions(["attendance:read"], "/admin", "").map(s => s.href)).toEqual(["/admin/attendance?view=absences-today"])
+    expect(spotlightSuggestions(all, "/admin", "")).toHaveLength(4)
+  })
+  it("prioritizes the current module without interpreting a dossier ID", () => {
+    const items = spotlightSuggestions(all, "/admin/grades/123", "")
+    expect(items[0]?.href).toBe("/admin/grades?tab=todo")
+    expect(items.every(item => !item.href.includes("123"))).toBe(true)
+    expect(spotlightSuggestions(all, "/admin/grades-other", "")[0]?.id).toBe("suggest:enrollment-review")
+  })
+  it("only suggests when the query is empty", () => {
+    expect(spotlightSuggestions(all, "/admin", "Kouassi")).toEqual([])
+    expect(spotlightSuggestions(all, "/admin", "   ")).toHaveLength(4)
+  })
+})

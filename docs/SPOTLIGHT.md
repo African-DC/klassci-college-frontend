@@ -63,7 +63,7 @@ locaux vérifient les filtres réellement affichés pour absences et notes.
 
 Recette intégrée dédiée : Spotlight Integration E2E conserve la CI standard
 avec backend develop et ajoute un job sur la branche Spotlight, backend #577
-épinglé à e0c5ae273978c278a9293ce46e2eeb8e05a83897. Deux bases MySQL fictives, mêmes IDs et données différentes,
+épinglé à bcc2d91f4fbe8b6f51ea71542b28161b5180fa4b. Deux bases MySQL fictives, mêmes IDs et données différentes,
 vérifient recherche, aperçu, refus du portail élève, isolation malgré en-tête
 contradictoire et parcours mobile jusqu'à l'onglet élèves d'une classe.
 Le workflow de recette n'active pas le flag dans les images de production.
@@ -90,3 +90,10 @@ P95 en ms : matricule 161,78, faute 303,60, préfixe 298,04, classe 149,26,
 toutes catégories 364,74. La recette est réépinglée au backend e0c5ae273978c278a9293ce46e2eeb8e05a83897
 pour vérifier la résolution groupée des permissions avec les mêmes scénarios.
 Ne pas confondre la référence mesurée et les gains attendus.
+
+Suggestions V1 : groupe « À portée de main » sur la recherche vide, après les
+favoris et récents. Quatre parcours statiques, filtrés selon les permissions
+et ordonnés selon le module courant. Aucun compteur, aucune affirmation de
+tâche réelle, aucune requête additionnelle, aucun cache de tableau de bord ou
+de notifications. Les droits sont revérifiés à la sélection. V2 : agrégats
+métier réels uniquement avec cache cloisonné et fraîcheur contrôlée.
