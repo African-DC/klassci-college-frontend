@@ -164,3 +164,12 @@ compteurs (1/1/2/2). Cela distingue le coût des agrégats de celui de la recher
 700 mesures au total, même concurrence et garde localhost. Le seuil de latence
 reste observationnel ; erreurs HTTP, classement et compteurs incorrects bloquent
 la recette. Ne pas interpréter une CI verte comme une validation du P95.
+
+Lot 27 : le lot 26 a validé 12/12 exécutions frontend, 6/6 E2E intégrés
+et 700/700 requêtes HTTP (47216742621). Compteur financier validé.
+P95 : 162,20 / 285,64 / 271,77 / 142,19 / 219,34 / 315,74 / 302,45 ms.
+La nouvelle référence backend 63cf1476b07deb9837b17455f0928f92ea7e5712 remplace le chargement des quatre
+profils métier pendant l'authentification JWT par une projection minimale
+fraîche du compte actif, sans changement des permissions ni du chemin PAT.
+Rejouer les sept mêmes scénarios, sans modifier les seuils ni les fixtures.
+La CI backend et le gain HTTP restent à vérifier.
