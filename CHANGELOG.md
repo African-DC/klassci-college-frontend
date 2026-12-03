@@ -9,7 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
-- Spotlight : recherchez et prévisualisez vos dossiers, ouvrez les parcours métier autorisés et retrouvez vos favoris et raccourcis récents *(administration)* (#588)
+- Spotlight : retrouvez vos dossiers, favoris et raccourcis, ou formulez une demande métier pour accéder aux écrans filtrés selon vos droits *(administration)* (#588)
 - La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur *(administration)*
 - Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié *(administration)* (#568)
 - Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique *(admin et support KLASSCI)*

@@ -23,7 +23,7 @@ function formatSlotLabel(slot: TimetableSlot): string {
   return `${slot.subject_name} — ${slot.day} ${slot.start_time}-${slot.end_time}`
 }
 
-export function AttendancePageClient({ initialClassId }: { initialClassId?: number } = {}) {
+export function AttendancePageClient({ initialClassId, absentToday = false }: { initialClassId?: number; absentToday?: boolean } = {}) {
   const [pickedClassId, setClassId] = useState<number | undefined>(initialClassId)
   const [slotId, setSlotId] = useState<number | undefined>(undefined)
   const [date, setDate] = useState(() => {
@@ -156,7 +156,7 @@ export function AttendancePageClient({ initialClassId }: { initialClassId?: numb
       </div>
 
       {/* Onglets */}
-      <Tabs defaultValue="pointage">
+      <Tabs defaultValue={absentToday ? "historique" : "pointage"}>
         <TabsList>
           <TabsTrigger value="pointage">
             <ClipboardList aria-hidden="true" className="mr-2 h-4 w-4" />
@@ -186,7 +186,7 @@ export function AttendancePageClient({ initialClassId }: { initialClassId?: numb
         </TabsContent>
 
         <TabsContent value="historique">
-          <AttendanceHistory classId={classId} />
+          <AttendanceHistory classId={classId} absentToday={absentToday} />
         </TabsContent>
 
         <TabsContent value="statistiques">

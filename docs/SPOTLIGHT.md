@@ -46,3 +46,12 @@ du catalogue statique des pages et actions sont enregistrés ; aucune recherche,
 aucun dossier ni identifiant d’élève. Les droits sont revérifiés à la lecture
 et à l’ouverture. Pas de synchronisation entre appareils. Effacement explicite
 des récents et retrait des favoris depuis Personnaliser Spotlight.
+
+Intentions V1 : grammaire française fermée, sans IA ni mutation. Les demandes
+élèves/EDT/présences/notes à saisir/impayés + classe complète proposent les
+classes retournées par la recherche autorisée ; l'utilisateur choisit la
+classe, jamais le premier résultat automatiquement. Les intentions locales
+« notes à saisir » et « absents aujourd'hui » ouvrent les vues filtrées ; le
+jour des absences est calculé en Africa/Abidjan. Le point des impayés ouvre
+la vue par catégorie et exige payments:read:all. Les intentions avec classe
+nécessitent le flag distant. Aucun texte d'intention n'est enregistré.

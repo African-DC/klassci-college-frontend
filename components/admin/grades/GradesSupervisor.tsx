@@ -42,14 +42,15 @@ import { GradesFilters } from "./GradesFilters"
 import { GradesTable } from "./GradesTable"
 import { TAB_LABELS, isDone, isOverdue, type FilterTab } from "./grades-helpers"
 
-export function GradesSupervisor() {
+export function GradesSupervisor({ initialClassId, initialTab = "all" }: { initialClassId?: number; initialTab?: FilterTab } = {}) {
   const { data: classesData } = useClasses({ size: 100 })
   const classes = classesData?.items ?? []
 
-  const [classId, setClassId] = useState<number | null>(null)
+  const [pickedClassId, setClassId] = useState<number | null>(initialClassId ?? null)
+  const classId = classes.some(c => c.id === pickedClassId) ? pickedClassId : null
   const [subjectId, setSubjectId] = useState<number | null>(null)
   const [trimester, setTrimester] = useState<number | null>(null)
-  const [tab, setTab] = useState<FilterTab>("all")
+  const [tab, setTab] = useState<FilterTab>(initialTab)
   const [createOpen, setCreateOpen] = useState(false)
   const [downloadingReport, setDownloadingReport] = useState(false)
   const [downloadingSheet, setDownloadingSheet] = useState(false)

@@ -9,6 +9,7 @@ import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandG
 import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
 import { SpotlightPreview } from "./SpotlightPreview"
+import { canUseIntent, intentLabel, intentRoute, parseIntent } from "@/lib/spotlight/intents"
 import { SpotlightPreferences } from "./SpotlightPreferences"
 import { useSpotlightPreferences } from "@/lib/hooks/useSpotlightPreferences"
 import { changeFavorite, preferenceKey, recordShortcut, resolveShortcuts, shortcutCatalog } from "@/lib/spotlight/preferences"
@@ -57,8 +58,14 @@ function SpotlightNavigationContent() {
   const shown = new Set([...favorites, ...recent].map(item => item.id))
   const pages = spotlightPages(accessReady ? permissions : undefined, query).filter(page => !shown.has(`page:${page.href}`))
   const actions = spotlightActions(accessReady ? permissions : undefined, query).filter(action => !shown.has(`action:${action.id}`))
-  const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
-  const results = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
+  const intent = parseIntent(query)
+  const intentAllowed = !!intent && accessReady && canUseIntent(intent, permissions)
+  const classIntent = intentAllowed && !!intent?.classQuery
+  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const remoteResults = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
+  const intentClasses = classIntent ? remoteResults.filter(item => item.type === "class") : []
+  const results = intent ? [] : remoteResults
+  const localIntentRoute = intentAllowed && intent ? intentRoute(intent, permissions) : null
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
   const preview = useSpotlightPreview({
     item: selected || null, open, ready: ready && !isFetching,
@@ -142,7 +149,7 @@ function SpotlightNavigationContent() {
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
-                {!pending && !failed && results.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {!pending && !failed && !intent && results.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
                 {([{ label: "Mes favoris", items: favorites, icon: Star }, { label: "Récents", items: recent, icon: History }]).map(({ label, items, icon: Icon }) =>
                   items.length > 0 && <CommandGroup key={label} heading={label}>
                     {items.map(item => (
@@ -157,6 +164,30 @@ function SpotlightNavigationContent() {
                     ))}
                   </CommandGroup>
                 )}
+                {intent && intentAllowed && <CommandGroup heading="Action suggérée">
+                  {localIntentRoute && <CommandItem value="intent-local" className="min-h-12 gap-3 px-3" onSelect={() => {
+                    const href = accessReady ? intentRoute(intent, permissions) : null
+                    if (href) { changeOpen(false); router.push(href) }
+                  }}>
+                    <Zap className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 font-medium">{intentLabel(intent)}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
+                  </CommandItem>}
+                  {intentClasses.map(item => <CommandItem key={item.id} value={`intent-class-${item.id}`} className="min-h-12 gap-3 px-3" onSelect={() => {
+                    const href = accessReady && intentClasses.some(candidate => candidate.id === item.id) ? intentRoute(intent, permissions, item) : null
+                    if (href) { changeOpen(false); router.push(href) }
+                  }}>
+                    <School className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{intentLabel(intent)}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{item.label}</span>
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
+                  </CommandItem>)}
+                </CommandGroup>}
+                {intent && intentAllowed && classIntent && !pending && !failed && intentClasses.length === 0 &&
+                  <p role="status" className="p-3 text-sm text-muted-foreground">Aucune classe trouvée ou recherche des dossiers désactivée. Choisissez une page ci-dessous ou reformulez.</p>}
+                {intent && !intentAllowed && <p role="status" className="p-3 text-sm text-muted-foreground">Aucune action disponible pour cette recherche.</p>}
                 {SEARCH_GROUPS.map(({ type, label, icon: Icon }) => {
                   const items = results.filter(item => item.type === type)
                   if (!items.length) return null

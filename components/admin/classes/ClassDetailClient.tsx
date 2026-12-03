@@ -39,9 +39,10 @@ import { deriveSubjects, deriveTeachers } from "./detail/class-helpers"
 
 interface ClassDetailClientProps {
   classId: number
+  initialTab?: "overview" | "students" | "timetable"
 }
 
-export function ClassDetailClient({ classId }: ClassDetailClientProps) {
+export function ClassDetailClient({ classId, initialTab = "overview" }: ClassDetailClientProps) {
   const router = useRouter()
   const { data: classData, isLoading, isError, error, refetch } = useClass(classId)
   // Les slots EDT alimentent les KPIs du hero + l'onglet Aperçu (matières / profs).
@@ -145,7 +146,7 @@ export function ClassDetailClient({ classId }: ClassDetailClientProps) {
         kpis={kpis}
       />
 
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue={initialTab} className="space-y-4">
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <TabsList className="inline-flex h-auto w-max max-w-none gap-1 p-1">
             <TabsTrigger value="overview" className="h-9 whitespace-nowrap">

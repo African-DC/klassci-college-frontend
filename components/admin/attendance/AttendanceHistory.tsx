@@ -31,12 +31,18 @@ function formatDate(raw: string): string {
 
 interface AttendanceHistoryProps {
   classId?: number
+  absentToday?: boolean
 }
 
-export function AttendanceHistory({ classId }: AttendanceHistoryProps) {
-  const [dateFrom, setDateFrom] = useState("")
-  const [dateTo, setDateTo] = useState("")
-  const [statusFilter, setStatusFilter] = useState<AttendanceStatus | undefined>(undefined)
+export function AttendanceHistory({ classId, absentToday = false }: AttendanceHistoryProps) {
+  // The school timezone is Côte d’Ivoire, independent of the workstation.
+  const [today] = useState(() => {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Abidjan", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date())
+    return ["year", "month", "day"].map(type => parts.find(p => p.type === type)?.value).join("-")
+  })
+  const [dateFrom, setDateFrom] = useState(absentToday ? today : "")
+  const [dateTo, setDateTo] = useState(absentToday ? today : "")
+  const [statusFilter, setStatusFilter] = useState<AttendanceStatus | undefined>(absentToday ? "absent" : undefined)
 
   const params: AttendanceHistoryParams = {
     ...(classId && { class_id: classId }),
