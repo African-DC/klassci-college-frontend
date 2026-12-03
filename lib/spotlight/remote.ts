@@ -23,5 +23,7 @@ export function visibleSearchResults(results: readonly SearchResult[], permissio
 }
 
 export function searchResultRoute(item: SearchResult): Route {
-  return item.type === "student" ? `/admin/students/${item.id}` : `/admin/classes/${item.id}`
+  // Routes verified against app/(admin)/admin/{students,classes}/[id]/page.tsx.
+  // Next typed routes require an explicit assertion for validated dynamic IDs.
+  return (item.type === "student" ? `/admin/students/${item.id}` : `/admin/classes/${item.id}`) as Route
 }
