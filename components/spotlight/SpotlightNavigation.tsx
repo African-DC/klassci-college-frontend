@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap } from "lucide-react"
+import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap, Star, History, Settings2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
 import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
 import { SpotlightPreview } from "./SpotlightPreview"
+import { SpotlightPreferences } from "./SpotlightPreferences"
+import { useSpotlightPreferences } from "@/lib/hooks/useSpotlightPreferences"
+import { changeFavorite, preferenceKey, recordShortcut, resolveShortcuts, shortcutCatalog } from "@/lib/spotlight/preferences"
 import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
 import { useSpotlightSearch } from "@/lib/hooks/useSpotlightSearch"
 import { visibleSearchResults, searchResultRoute } from "@/lib/spotlight/remote"
@@ -39,13 +42,22 @@ function SpotlightNavigationContent() {
   const { data: session, status } = useSession()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [customizing, setCustomizing] = useState(false)
   const [selection, setSelection] = useState<Pick<SearchResult, "type" | "id"> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const ready = status === "authenticated" && !session?.error && !isLoading
   const accessReady = ready && !isFetching
-  const pages = spotlightPages(accessReady ? permissions : undefined, query)
-  const actions = spotlightActions(accessReady ? permissions : undefined, query)
-  const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const catalog = shortcutCatalog(accessReady ? permissions : undefined)
+  const key = status === "authenticated" && !session?.error
+    ? preferenceKey(session?.tenantId ?? "", session?.user?.id ?? "", session?.user?.role ?? "") : null
+  const { prefs, update, writable } = useSpotlightPreferences(key, catalog, accessReady)
+  const home = !query.trim()
+  const favorites = home ? resolveShortcuts(prefs.favorites, catalog) : []
+  const recent = home ? resolveShortcuts(prefs.recent.filter(id => !prefs.favorites.includes(id)), catalog) : []
+  const shown = new Set([...favorites, ...recent].map(item => item.id))
+  const pages = spotlightPages(accessReady ? permissions : undefined, query).filter(page => !shown.has(`page:${page.href}`))
+  const actions = spotlightActions(accessReady ? permissions : undefined, query).filter(action => !shown.has(`action:${action.id}`))
+  const remote = useSpotlightSearch({ query, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const results = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
   const preview = useSpotlightPreview({
@@ -58,7 +70,16 @@ function SpotlightNavigationContent() {
   const failed = remoteEnabled && remote.isError
   const changeOpen = (next: boolean) => {
     setOpen(next)
-    if (!next) { setQuery(""); setSelection(null) }
+    if (!next) { setQuery(""); setSelection(null); setCustomizing(false) }
+  }
+
+  const openShortcut = (id: string) => {
+    if (!accessReady) return
+    const item = catalog.find(candidate => candidate.id === id)
+    if (!item) return
+    update(current => recordShortcut(current, id, catalog))
+    changeOpen(false)
+    router.push(item.href)
   }
 
   useEffect(() => {
@@ -69,6 +90,7 @@ function SpotlightNavigationContent() {
       setOpen(value => !value)
       setQuery("")
       setSelection(null)
+      setCustomizing(false)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -86,7 +108,13 @@ function SpotlightNavigationContent() {
       <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:!inset-0 max-sm:!left-0 max-sm:!top-0 max-sm:data-[state=open]:!animate-none max-sm:data-[state=closed]:!animate-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
         <DialogTitle className="pr-12">Spotlight</DialogTitle>
         <DialogDescription className="pr-12">Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
-        {selected ? (
+        {customizing && accessReady && writable ? (
+          <SpotlightPreferences catalog={catalog} prefs={prefs}
+            onToggle={id => update(current => changeFavorite(current, id, catalog))}
+            onClear={() => update(current => ({ ...current, recent: [] }))}
+            onBack={() => { setCustomizing(false); requestAnimationFrame(() => inputRef.current?.focus()) }}
+          />
+        ) : selected ? (
           <SpotlightPreview
             item={selected}
             data={preview.enabled && !preview.isFetching && !preview.isError ? preview.data : undefined}
@@ -114,7 +142,21 @@ function SpotlightNavigationContent() {
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
-                {!pending && !failed && results.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {!pending && !failed && results.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {([{ label: "Mes favoris", items: favorites, icon: Star }, { label: "Récents", items: recent, icon: History }]).map(({ label, items, icon: Icon }) =>
+                  items.length > 0 && <CommandGroup key={label} heading={label}>
+                    {items.map(item => (
+                      <CommandItem key={item.id} value={item.id} className="min-h-12 gap-3 px-3" onSelect={() => openShortcut(item.id)}>
+                        <Icon className="h-4 w-4 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{item.label}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
                 {SEARCH_GROUPS.map(({ type, label, icon: Icon }) => {
                   const items = results.filter(item => item.type === type)
                   if (!items.length) return null
@@ -144,8 +186,7 @@ function SpotlightNavigationContent() {
                   {actions.map(action => (
                     <CommandItem key={action.id} value={`action-${action.id}`} className="min-h-12 gap-3 px-3" onSelect={() => {
                       if (!accessReady || !spotlightActions(permissions, query).some(candidate => candidate.id === action.id)) return
-                      changeOpen(false)
-                      router.push(action.href)
+                      openShortcut(`action:${action.id}`)
                     }}>
                       <Zap className="h-4 w-4 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1">
@@ -161,8 +202,7 @@ function SpotlightNavigationContent() {
                     const Icon = NAV_ICONS[page.iconName as NavIconName]
                     return (
                       <CommandItem key={page.href} value={page.href} className="min-h-12 gap-3 px-3" onSelect={() => {
-                        changeOpen(false)
-                        router.push(page.href)
+                        openShortcut(`page:${page.href}`)
                       }}>
                         {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
                         <span className="min-w-0 flex-1">
@@ -179,9 +219,10 @@ function SpotlightNavigationContent() {
           </CommandList>
         </Command>
         )}
-        {!selected && pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
-        {!selected && failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
-        {!selected && <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Sélectionner · Échap Fermer</p>}
+        {!selected && !customizing && writable && <Button variant="ghost" className="min-h-11 shrink-0 self-start gap-2" onClick={() => setCustomizing(true)}><Settings2 /> Personnaliser Spotlight</Button>}
+        {!selected && !customizing && pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
+        {!selected && !customizing && failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
+        {!selected && !customizing && <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Sélectionner · Échap Fermer</p>}
       </DialogContent>
     </Dialog>
   )

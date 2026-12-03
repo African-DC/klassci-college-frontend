@@ -39,3 +39,10 @@ Le cache des permissions est désormais indexé par tenant, compte et rôle.
 Le préfixe d’invalidation auth/permissions reste inchangé. Les requêtes liées
 à une session utilisent son jeton explicite, sont annulables et ne réutilisent
 pas les droits d’une autre identité. Une erreur de session ferme les accès.
+
+Personnalisation V1 : jusqu’à huit favoris et cinq raccourcis récents dans
+sessionStorage (onglet courant, survit au rechargement). Seuls les identifiants
+du catalogue statique des pages et actions sont enregistrés ; aucune recherche,
+aucun dossier ni identifiant d’élève. Les droits sont revérifiés à la lecture
+et à l’ouverture. Pas de synchronisation entre appareils. Effacement explicite
+des récents et retrait des favoris depuis Personnaliser Spotlight.
