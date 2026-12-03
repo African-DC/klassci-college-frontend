@@ -1,0 +1,95 @@
+import { expect, test, type APIRequestContext } from "@playwright/test"
+import { TEST_USERS, loginAs } from "./helpers/auth"
+
+test.skip(process.env.E2E_SPOTLIGHT_REMOTE !== "true", "Requires the paired Spotlight backend and two synthetic tenants")
+const api = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
+const recordId = 910001
+
+async function token(request: APIRequestContext, tenant: string, user: { email: string; password: string } = TEST_USERS.admin) {
+  const response = await request.post(`${api}/auth/login`, {
+    headers: { "X-Tenant-Slug": tenant },
+    data: user,
+  })
+  expect(response.status()).toBe(200)
+  const body = await response.json()
+  expect(typeof body.access_token).toBe("string")
+  return body.access_token as string
+}
+
+test("search and preview isolate tenants even when entity IDs overlap", async ({ request }) => {
+  const a = await token(request, "klasscie2e")
+  const b = await token(request, "klasscie2e2")
+  const headers = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` })
+  for (const [access, own, other, label] of [
+    [a, "SPOTALPHA01", "SPOTBETA01", "Spotalpha Fictif"],
+    [b, "SPOTBETA01", "SPOTALPHA01", "Spotbeta Fictif"],
+  ]) {
+    const search = await request.post(`${api}/admin/search`, {
+      headers: headers(access), data: { q: own, types: ["student"] },
+    })
+    expect(search.status()).toBe(200)
+    expect(search.headers()["cache-control"]).toContain("no-store")
+    expect((await search.json()).results).toEqual([
+      expect.objectContaining({ type: "student", id: recordId }),
+    ])
+    const foreign = await request.post(`${api}/admin/search`, {
+      headers: headers(access), data: { q: other, types: ["student"] },
+    })
+    expect(foreign.status()).toBe(200)
+    expect((await foreign.json()).results).toEqual([])
+    const preview = await request.post(`${api}/admin/search/preview`, {
+      headers: headers(access), data: { type: "student", id: recordId },
+    })
+    expect(preview.status()).toBe(200)
+    expect(preview.headers()["cache-control"]).toContain("no-store")
+    expect(await preview.json()).toEqual({
+      type: "student", id: recordId, label,
+      fields: [{ label: "Matricule", value: own }],
+    })
+  }
+  // A conflicting header must not switch the authenticated user's database.
+  const conflicting = await request.post(`${api}/admin/search`, {
+    headers: { ...headers(a), "X-Tenant-Slug": "klasscie2e2" },
+    data: { q: "SPOTBETA01", types: ["student"] },
+  })
+  if (conflicting.status() === 200) expect((await conflicting.json()).results).toEqual([])
+  else expect([401, 403]).toContain(conflicting.status())
+})
+
+test("student portal cannot search or preview an administrative record", async ({ request }) => {
+  const access = await token(request, "klasscie2e", TEST_USERS.student)
+  const headers = { Authorization: `Bearer ${access}` }
+  const search = await request.post(`${api}/admin/search`, { headers, data: { q: "SPOTALPHA01", types: ["student"] } })
+  expect(search.status()).toBe(403)
+  const preview = await request.post(`${api}/admin/search/preview`, { headers, data: { type: "student", id: recordId } })
+  expect(preview.status()).toBe(403)
+})
+
+test("mobile search opens real preview and the filtered class tab", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  const trigger = page.getByRole("button", { name: "Rechercher dans KLASSCI" })
+  await trigger.click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  const input = dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" })
+  await input.fill("SPOTALPHA01")
+  await dialog.getByRole("option").filter({ hasText: "Spotalpha Fictif" }).click()
+  await expect(dialog.getByText("SPOTALPHA01", { exact: true })).toBeVisible()
+  await expect(dialog.getByRole("button", { name: "Ouvrir la fiche" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Retour aux résultats" }).click()
+  const classResponse = page.waitForResponse(response =>
+    response.url().endsWith("/admin/search") &&
+    response.request().method() === "POST" &&
+    response.request().postDataJSON()?.types?.includes("class")
+  )
+  await input.fill("élèves de 6e Z9")
+  const response = await classResponse
+  expect(response.status()).toBe(200)
+  expect(response.request().postDataJSON()).toEqual({ q: "6e z9", types: ["class"] })
+  expect((await response.json()).results).toEqual([
+    expect.objectContaining({ type: "class", id: recordId, label: "6ème Z9" }),
+  ])
+  await dialog.getByRole("option").filter({ hasText: "Élèves de la classe" }).filter({ hasText: "6ème Z9" }).click()
+  await expect(page).toHaveURL(/\/admin\/classes\/910001\?tab=students$/)
+  await expect(page.getByRole("tab", { name: "Élèves", exact: true })).toHaveAttribute("aria-selected", "true")
+})

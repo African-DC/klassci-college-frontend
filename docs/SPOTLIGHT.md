@@ -60,3 +60,12 @@ Les intentions de classe envoient types: ["class"] au moteur pour éviter les
 lectures inutiles des autres catégories. Le cache inclut ce périmètre. Les
 tests de hook couvrent le flag, le debounce et l’annulation. Les tests E2E
 locaux vérifient les filtres réellement affichés pour absences et notes.
+
+Recette intégrée dédiée : Spotlight Integration E2E conserve la CI standard
+avec backend develop et ajoute un job sur la branche Spotlight, backend #577
+épinglé à 5500a66362be23b241976c4b71a801a46ba510ec. Deux bases MySQL fictives, mêmes IDs et données différentes,
+vérifient recherche, aperçu, refus du portail élève, isolation malgré en-tête
+contradictoire et parcours mobile jusqu'à l'onglet élèves d'une classe.
+Le workflow de recette n'active pas le flag dans les images de production.
+Après fusion backend, remplacer la référence temporaire par develop et
+rendre cette recette permanente dans la CI, sans restriction à la branche.

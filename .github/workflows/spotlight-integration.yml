@@ -1,0 +1,246 @@
+name: Spotlight Integration E2E
+
+# Bootstraps a real BE (FastAPI + MySQL + Redis) alongside the FE so that
+# Playwright can drive the full login → portal flow. The previous version
+# only started Next.js on :3000 — NextAuth's authorize() call to
+# `${NEXT_PUBLIC_API_URL}/auth/login` then hit a closed port and every
+# test that needed an authenticated session timed out at the URL assertion.
+
+on:
+  pull_request:
+    branches: [develop, staging, main]
+
+# Une execution annulee est une execution payee pour rien : quand une nouvelle
+# poussee arrive sur la meme reference, la precedente n'apprend plus rien.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    # Temporary paired-PR gate; remove the branch restriction and use develop
+    # after backend #577 is merged. Never execute this cross-repo fixture on forks.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/587-spotlight-navigation'
+    timeout-minutes: 25
+    # Fixé et non `ubuntu-latest` : quand l'image est passée en 26.04, Playwright
+    # a refusé d'y installer Chromium et le job tombait avant le premier test.
+    # Relever cette version quand Playwright supportera la suivante.
+    runs-on: ubuntu-24.04
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: klasscie2e
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      # Browser-side base URL — Playwright drives http://localhost:3000.
+      E2E_BASE_URL: http://localhost:3000
+      E2E_NO_SERVER: 'true'
+      E2E_SPOTLIGHT_REMOTE: 'true'
+      NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH: 'true'
+      # FE → BE wiring. The Next.js webServer reads these at build time.
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: test-secret-only-for-ci
+      AUTH_TRUST_HOST: 'true'
+      # BE process env. `{tenant}` is interpolated by app.core.config.
+      DATABASE_URL: mysql+aiomysql://root:root@127.0.0.1:3306/{tenant}
+      REDIS_URL: redis://127.0.0.1:6379
+      SECRET_KEY: test-secret-key-for-ci-only-must-be-32-chars-or-more
+      APP_ENV: test
+      # `TENANT_ID` is read by the seed scripts to pick the target DB.
+      # `LOCAL_TENANT_ID` is read by the BE TenantMiddleware as the fallback
+      # when no JWT / X-Tenant-Slug / subdomain identifies a tenant. Without
+      # it, requests against http://127.0.0.1 land on `local` and crash on
+      # `Unknown database 'local'` since we only created klasscie2e.
+      TENANT_ID: klasscie2e
+      LOCAL_TENANT_ID: klasscie2e
+
+    steps:
+      # ─── Checkout FE + sibling BE ──────────────────────────────────────
+      - name: Checkout FE
+        uses: actions/checkout@v6
+
+      - name: Checkout BE (sibling clone)
+        uses: actions/checkout@v6
+        with:
+          repository: African-DC/klassci-college-backend
+          # Immutable reviewed backend revision for the paired PR.
+          ref: 5500a66362be23b241976c4b71a801a46ba510ec
+          path: be-repo
+
+      # ─── Toolchains ────────────────────────────────────────────────────
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: pnpm }
+
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12', cache: pip }
+
+      # ─── BE: install + migrate + seed + start ──────────────────────────
+      - name: Install BE dependencies
+        working-directory: be-repo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for MySQL service
+        run: |
+          for i in {1..20}; do
+            mysql -h 127.0.0.1 -uroot -proot -e "SELECT 1" && break
+            echo "MySQL not ready yet — retry $i"
+            sleep 2
+          done
+
+      - name: Run alembic migrations on klasscie2e
+        working-directory: be-repo
+        run: alembic upgrade head
+
+      - name: Seed permissions and roles for the test tenant
+        working-directory: be-repo
+        run: |
+          python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e',
+              school_name='KLASSCI E2E',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+
+      - name: Seed deterministic test users
+        working-directory: be-repo
+        run: python scripts/seed_test_users.py
+
+      - name: Create and migrate second isolated tenant
+        working-directory: be-repo
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE klasscie2e2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          TENANT_ID=klasscie2e2 alembic upgrade head
+          TENANT_ID=klasscie2e2 python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e2',
+              school_name='KLASSCI E2E second school',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+          TENANT_ID=klasscie2e2 python scripts/seed_test_users.py
+
+      - name: Seed disjoint Spotlight records with overlapping IDs
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot klasscie2e <<'SQL'
+          INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
+          VALUES (910001, 'Fictif', 'Spotalpha', 'fictif', 'spotalpha', 'SPOTALPHA01');
+          INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
+          INSERT INTO classes (id, name, level_id, max_students)
+          SELECT 910001, '6ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          SQL
+          mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
+          INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
+          VALUES (910001, 'Fictif', 'Spotbeta', 'fictif', 'spotbeta', 'SPOTBETA01');
+          INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
+          INSERT INTO classes (id, name, level_id, max_students)
+          SELECT 910001, '5ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          SQL
+
+      - name: Start BE (FastAPI)
+        working-directory: be-repo
+        run: |
+          nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 \
+            > be.log 2>&1 &
+          echo $! > be.pid
+
+      - name: Wait for BE healthy
+        # `wait-on http://...` defaults to HEAD probes; FastAPI's @app.get("/health")
+        # responds 405 to HEAD. Force GET via the http-get:// scheme.
+        run: npx wait-on http-get://127.0.0.1:8000/health -t 60000
+
+      # ─── FE: build + start + Playwright ────────────────────────────────
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build Next.js
+        run: pnpm build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Start FE
+        run: |
+          nohup pnpm start > fe.log 2>&1 &
+          echo $! > fe.pid
+        env:
+          PORT: 3000
+
+      - name: Wait for FE
+        # Same HEAD/GET caveat as the BE health probe — force GET semantics.
+        run: npx wait-on http-get://localhost:3000/login -t 90000
+
+      - name: Sanity-check /login renders the form
+        # Quick contract assertion : the live page must contain the email
+        # input label that Playwright will fill. If this fails, the test
+        # timeout that follows would be impossible to debug.
+        run: |
+          curl -fsS http://localhost:3000/login | grep -q "Adresse email" \
+            || (echo "FATAL — /login HTML missing 'Adresse email' label" && \
+                curl -fsS http://localhost:3000/login | head -200 && exit 1)
+
+      - name: Verify BE accepts test admin credentials
+        # Validates the seed_test_users.py + BE /auth/login contract before
+        # Playwright. If the BE rejects the credentials, no Playwright
+        # debugging will help — fail fast with the exact response body.
+        run: |
+          STATUS=$(curl -sS -o /tmp/login.json -w '%{http_code}' \
+            -X POST http://127.0.0.1:8000/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin@klassci.com","password":"Admin@2026"}')
+          echo "BE /auth/login admin → HTTP $STATUS"
+          [ "$STATUS" = "200" ] || exit 1
+
+      - name: Run paired Spotlight integration tests
+        run: pnpm exec playwright test e2e/spotlight-integration.spec.ts
+
+      # ─── Diagnostics on failure ────────────────────────────────────────
+      - name: Tail BE log
+        if: failure()
+        working-directory: be-repo
+        run: tail -200 be.log || true
+
+      - name: Tail FE log
+        if: failure()
+        run: tail -200 fe.log || true
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-integration-report
+          path: playwright-report/
+          retention-days: 14
