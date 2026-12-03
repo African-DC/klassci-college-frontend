@@ -73,7 +73,10 @@ test("mobile search opens real preview and the filtered class tab", async ({ pag
   const dialog = page.getByRole("dialog", { name: "Spotlight" })
   const input = dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" })
   await input.fill("SPOTALPHA01")
-  await dialog.getByRole("option").filter({ hasText: "Spotalpha Fictif" }).click()
+  // The same person legitimately appears in both student and enrollment groups.
+  const student = dialog.getByRole("option", { name: "Spotalpha Fictif SPOTALPHA01", exact: true })
+  await expect(dialog.getByRole("option").filter({ hasText: "Spotalpha Fictif" })).toHaveCount(2)
+  await student.click()
   await expect(dialog.getByText("SPOTALPHA01", { exact: true })).toBeVisible()
   await expect(dialog.getByRole("button", { name: "Ouvrir la fiche" })).toBeVisible()
   await dialog.getByRole("button", { name: "Retour aux résultats" }).click()

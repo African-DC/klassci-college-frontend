@@ -106,3 +106,10 @@ concerne les prospects et en_validation actifs de l’année courante, pas les
 seuls dossiers prêts à valider. Null/erreur/chargement : raccourci sans chiffre.
 Recette intégrée épinglée à c99e01f913b16f431088ccef927d5e7c856c9b25 : deux tenants, 1 et 0 dossier actif,
 refus élève et affichage du chiffre. Aucune autre catégorie dynamique.
+
+Lot 20 : compteur dynamique validé dans la recette 47123522651 (deux tenants,
+refus élève et affichage). Le test mobile a échoué car le nouveau dossier
+apparaît légitimement dans deux groupes. Le test sélectionne désormais la fiche
+élève par son libellé exact incluant le matricule, et vérifie les deux résultats.
+Nouvelle référence backend 38ae85de81b6ca733987d61afd5f508829a1c909 : migration d’index composée et chemin
+élève préfixe borné. Rejouer les mêmes 500 mesures HTTP avant conclusion.
