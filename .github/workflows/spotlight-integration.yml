@@ -227,6 +227,18 @@ jobs:
       - name: Run paired Spotlight integration tests
         run: pnpm exec playwright test e2e/spotlight-integration.spec.ts
 
+      - name: Measure authenticated Spotlight HTTP under concurrent load
+        run: python scripts/spotlight-http-benchmark.py
+
+      - name: Upload Spotlight HTTP benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-benchmark
+          path: spotlight-http-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       # ─── Diagnostics on failure ────────────────────────────────────────
       - name: Tail BE log
         if: failure()

@@ -73,3 +73,14 @@ rendre cette recette permanente dans la CI, sans restriction à la branche.
 L’intention « notes à saisir » affiche désormais le filtre sélectionné même
 avant le choix de la classe. Les compteurs restent indéterminés (—) tant
 qu’une classe autorisée n’est pas sélectionnée ; aucune évaluation chargée.
+
+Benchmark HTTP intégré : 20 000 élèves synthétiques supplémentaires, cinq
+scénarios, cinq vagues de vingt requêtes simultanées par scénario (500 mesures
+hors échauffement). Les vingt clients partagent un compte administrateur de
+recette ; ce n’est pas un test de vingt identités distinctes. Mesures p50/p95/p99,
+débit, taille des réponses, erreurs et pertinence du premier résultat.
+Le rapport JSON spotlight-http-benchmark est publié dans la CI. Le seuil p95
+200 ms est un objectif observé, pas encore une barrière de latence en CI ;
+les erreurs HTTP et de pertinence font échouer le test. Garde stricte localhost,
+base de recette uniquement et nettoyage des données fictives. Pas de test
+réseau mobile ni de capacité de production déduite de ce runner.
