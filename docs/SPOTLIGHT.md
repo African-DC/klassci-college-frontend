@@ -132,3 +132,14 @@ Clé de cache des agrégats avec scopes, masquage lors de révocation, zéro con
 vs null inconnu. Les absences sont des enregistrements de classe (pas des
 élèves uniques), même périmètre que l’historique du jour Abidjan. Le compteur
 ne garantit pas que tous les appels ont été réalisés. Pin BE e8d2a75cbc66dd0a26c9f699c485246b1ec01094.
+
+Lot 24 : compteur pending_evaluation_count dans le même GET suggestions,
+réservé aux droits grades:read + grades:write + admin:students:read. Compte
+une fois chaque évaluation de l’année courante ayant une note pending ou
+retake_allowed d’un élève actif. Les zéros d’absence définitifs et les notes
+saisies ne sont pas en attente. Le filtre À saisir existant est plus large et
+nécessite le choix d’une classe ; le compteur décrit explicitement son périmètre.
+Recette 2/0 sur deux tenants, statuts pending/retake/absent/entered, refus
+enseignant/élève, clé de cache avec scope et révocation testée. Pin c8d61f5aa03b0234238242fe1ab76f27ef1cb0b5.
+Dernière mesure HTTP précédente : préfixe 165,59 ms (objectif atteint),
+matricule 162,70 ; faute 252,04 ; classe 233,89 ; toutes catégories 219,81 ms.

@@ -57,6 +57,19 @@ describe("Spotlight dynamic suggestions", () => {
     unmount()
     client.clear()
   })
+  it("requires school-wide grade scope and hides revoked counts", async () => {
+    const permissions = ["grades:read", "grades:write", "admin:students:read"]
+    suggestions.mockResolvedValueOnce({ enrollment_review_count: null, attendance_absent_count: null, pending_evaluation_count: 2 })
+    const { result, rerender, unmount, client } = setup({ ...base, permissions })
+    await waitFor(() => expect(result.current.pendingEvaluationCount).toBe(2))
+    expect(result.current.reviewCount).toBeNull()
+    expect(result.current.absenceCount).toBeNull()
+    rerender({ ...base, permissions: ["grades:read", "grades:write"] })
+    expect(result.current.pendingEvaluationCount).toBeNull()
+    expect(suggestions).toHaveBeenCalledTimes(1)
+    unmount()
+    client.clear()
+  })
   it("hides failures rather than inventing zero", async () => {
     suggestions.mockRejectedValue(new Error("offline"))
     const { result, unmount, client } = setup(base)

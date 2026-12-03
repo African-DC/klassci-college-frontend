@@ -104,7 +104,7 @@ test("review aggregate is tenant-scoped and hidden from student portals", async 
     const response = await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${access}` } })
     expect(response.status()).toBe(200)
     expect(response.headers()["cache-control"]).toContain("no-store")
-    expect(await response.json()).toEqual({ enrollment_review_count: expected, attendance_absent_count: expected })
+    expect(await response.json()).toEqual({ enrollment_review_count: expected, attendance_absent_count: expected, pending_evaluation_count: expected * 2 })
   }
   const student = await token(request, "klasscie2e", TEST_USERS.student)
   expect((await request.get(`${api}/admin/search/suggestions`, { headers: { Authorization: `Bearer ${student}` } })).status()).toBe(403)
@@ -112,6 +112,7 @@ test("review aggregate is tenant-scoped and hidden from student portals", async 
   await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
   const dialog = page.getByRole("dialog", { name: "Spotlight" })
   await expect(dialog.getByRole("option").filter({ hasText: "Dossiers d’inscription à traiter" })).toContainText("1 dossier actif")
+  await expect(dialog.getByRole("option").filter({ hasText: "Évaluations à compléter" })).toContainText("2 évaluations avec notes en attente")
   await dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" }).fill("élèves")
   await expect(dialog.getByText("1 dossier actif", { exact: false })).toHaveCount(0)
 })
@@ -145,4 +146,16 @@ test("absence shortcut loads real history and isolates tenants", async ({ page, 
   await dialog.getByRole("option").filter({ hasText: "Absences enregistrées aujourd’hui" }).click()
   await expect(page.getByRole("row").filter({ hasText: "#910001" })).toBeVisible()
   await expect(page.getByRole("alert").filter({ hasText: "Impossible de charger l’historique" })).toHaveCount(0)
+})
+
+
+test("grade suggestion opens the existing supervision filter", async ({ page }) => {
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  const option = dialog.getByRole("option").filter({ hasText: "Évaluations à compléter" })
+  await expect(option).toContainText("2 évaluations avec notes en attente")
+  await option.click()
+  await expect(page).toHaveURL(/\/admin\/grades\?tab=todo$/)
+  await expect(page.getByRole("tab", { name: /^À saisir/ })).toHaveAttribute("aria-selected", "true")
 })
