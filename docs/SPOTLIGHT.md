@@ -330,3 +330,6 @@ journal existant, pas de PDF automatique ni ouverture directe du paiement.
 Les routes historiques détail/PDF doivent réappliquer le scope de caisse
 avant d'ajouter un parcours ciblé. Reçus familles et autres documents
 administratifs non traités. Tests SQL et recette inter-tenant ajoutés.
+
+Lot 40 complément : pin 51169ccec6bafe9b2df896557d1908ad151b2da3, correction exacte du formatage du test
+(47378184398), contrôles inchangés.
