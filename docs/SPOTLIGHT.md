@@ -354,3 +354,12 @@ no-store, annulation et cache par identité. Pas de PDF administratif ni
 montant ; contactez la caisse pour la pièce officielle. Reçus historiques,
 orphelins et annulés hors périmètre. E2E deux tenants avec IDs superposés.
 Historique par inscription et états de frais admin restent à auditer.
+
+Lot 43 : lot 42 poussé e6b99f0 / 4b8da63. Backend 8/9 (I001 dans 3 fichiers,
+47412843144), frontend 9/11. Recette 47413089854 bloquée au seed par
+AcademicYear.name VARCHAR(20) ; nom de fixture ramené à 2097-2098.
+E2E général 47413089708 bloqué par /health 500 : get_logger de la télémétrie
+FastAPI 0.162.0 incompatible avec OpenTelemetry API 1.46.0, là où le lot 41
+utilisait 1.45.3. Pin backend 3ecb462f5db2aeabbe3494118e36e5269e5080eb ; E2E général reste sur develop
+et contraint la même version à l'installation. Pas de suppression de test,
+ni de contournement du health check. Nouvelle CI requise.

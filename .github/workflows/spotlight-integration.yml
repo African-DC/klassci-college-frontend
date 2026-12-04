@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: e6b99f0110fe28bf1435ef1ca482e00263192649
+          ref: 3ecb462f5db2aeabbe3494118e36e5269e5080eb
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -198,11 +198,11 @@ jobs:
           INSERT INTO payments (id, amount, method, status, reference, received_by)
           SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-ALPHA', id FROM users WHERE email = 'admin@klassci.com';
           INSERT INTO academic_years (name, start_date, end_date, is_current)
-          VALUES ('2097-2098 Spotlight receipts', '2097-09-01', '2098-07-01', 0);
+          VALUES ('2097-2098', '2097-09-01', '2098-07-01', 0);
           INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
           SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
           CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
-          AND ay.name = '2097-2098 Spotlight receipts'
+          AND ay.name = '2097-2098'
           AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
           INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
           SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-ALPHA', cashier.id
@@ -260,11 +260,11 @@ jobs:
           INSERT INTO payments (id, amount, method, status, reference, received_by)
           SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-BETA', id FROM users WHERE email = 'admin@klassci.com';
           INSERT INTO academic_years (name, start_date, end_date, is_current)
-          VALUES ('2097-2098 Spotlight receipts', '2097-09-01', '2098-07-01', 0);
+          VALUES ('2097-2098', '2097-09-01', '2098-07-01', 0);
           INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
           SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
           CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
-          AND ay.name = '2097-2098 Spotlight receipts'
+          AND ay.name = '2097-2098'
           AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
           INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
           SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-BETA', cashier.id
