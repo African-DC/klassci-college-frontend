@@ -1,3 +1,4 @@
+import { FamilySpotlight } from "@/components/spotlight/FamilySpotlight"
 import { PortalShell } from "@/components/shared/PortalShell"
 import { ParentNav } from "@/components/shared/ParentNav"
 
@@ -10,7 +11,7 @@ export default function ParentLayout({
   children: React.ReactNode
 }) {
   return (
-    <PortalShell label="Parent" nav={<ParentNav />}>
+    <PortalShell label="Parent" nav={<ParentNav />} search={<FamilySpotlight role="parent" />}>
       {children}
     </PortalShell>
   )

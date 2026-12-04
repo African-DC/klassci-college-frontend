@@ -242,3 +242,13 @@ Navigation vers les écrans personnels existants. Cours planifiés aujourd'hui
 appel enregistré (pas un indicateur d'appel partiel), évaluations avec notes
 pending/retake_allowed datées au plus tard aujourd'hui. Tests inter-tenant
 et navigation ; pas de changement des sept scénarios HTTP administratifs.
+
+Lot 34 : ajout du filtre des événements récurrents bloquants aux suggestions
+enseignants (backend bde93ca77bb9e6689e152dd282ed33e7800d1568) ; pas de calendrier daté disponible dans
+ScheduleEvent. Démarrage parents/élèves V1 : palette locale strictement
+réservée au rôle et session, routes existantes, reset identité et fermeture,
+aucune recherche distante ni persistance. Le parent passe toujours par le
+sélecteur d'enfants déjà autorisé avant notes, frais, bulletins ou documents.
+Tests unitaires de séparation des rôles et E2E élève mobile ; recette parent
+réelle et recherche personnelle distante restent à réaliser. CI lot 33 encore
+en cours au lancement du lot 34, ne pas la déclarer validée prématurément.
