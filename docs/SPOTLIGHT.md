@@ -363,3 +363,6 @@ FastAPI 0.162.0 incompatible avec OpenTelemetry API 1.46.0, là où le lot 41
 utilisait 1.45.3. Pin backend 3ecb462f5db2aeabbe3494118e36e5269e5080eb ; E2E général reste sur develop
 et contraint la même version à l'installation. Pas de suppression de test,
 ni de contournement du health check. Nouvelle CI requise.
+
+Lot 43 complément : pin f0d46d304e5d839bc528041773a0cbe7400d8556, correctif exact du diff Ruff (47422131096).
+Installation OpenTelemetry 1.45.3 et lint réussis ; recette à confirmer.
