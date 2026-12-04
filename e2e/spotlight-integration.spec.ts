@@ -258,3 +258,35 @@ test("teacher suggestions are fresh, personal and hidden during a search", async
   await priority.click()
   await expect(page).toHaveURL(/\/teacher\/grades$/)
 })
+
+test("family search is restricted to linked children and personal evaluations", async ({ request, page }) => {
+  const parent = { email: "parent.kone@klassci.com", password: TEST_USERS.student.password }
+  const parentToken = await token(request, "klasscie2e", parent)
+  const studentToken = await token(request, "klasscie2e", TEST_USERS.student)
+  const otherStudent = await token(request, "klasscie2e2", TEST_USERS.student)
+  const find = async (access: string, portal: "parent" | "student", q: string) => {
+    const response = await request.post(`${api}/${portal}/search`, {
+      headers: { Authorization: `Bearer ${access}` }, data: { q },
+    })
+    expect(response.status()).toBe(200)
+    expect(response.headers()["cache-control"]).toContain("no-store")
+    return (await response.json()).results
+  }
+  const children = await find(parentToken, "parent", "E2E001")
+  expect(children).toHaveLength(1)
+  expect(children[0].type).toBe("child")
+  expect(await find(parentToken, "parent", "SPOTALPHA01")).toEqual([])
+  expect(await find(studentToken, "student", "Spotlight evaluation B")).toEqual([
+    expect.objectContaining({ type: "evaluation", id: 910002, label: "Spotlight evaluation B" }),
+  ])
+  expect(await find(studentToken, "student", "Spotlight evaluation A")).toEqual([])
+  expect(await find(otherStudent, "student", "Spotlight evaluation B")).toEqual([])
+  expect((await request.post(`${api}/student/search`, { headers: { Authorization: `Bearer ${parentToken}` }, data: { q: "Spotlight" } })).status()).toBe(403)
+  await loginAs(page, parent.email, parent.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace parent" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight parent" })
+  await dialog.getByRole("combobox").fill("E2E001")
+  await dialog.getByRole("option").filter({ hasText: "Ouvrir mon enfant" }).click()
+  await expect(page).toHaveURL(/\/parent\/children\?spotlightChild=\d+$/)
+  await expect(page.getByRole("button", { name: "Afficher tous mes enfants" })).toBeVisible()
+})

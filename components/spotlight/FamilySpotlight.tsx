@@ -3,23 +3,29 @@
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, Search } from "lucide-react"
+import { ArrowUpRight, Search, Users, ClipboardList, FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { familySpotlightPages, type FamilyRole } from "@/lib/spotlight/family-navigation"
+import { useFamilySpotlightSearch } from "@/lib/hooks/useFamilySpotlightSearch"
+import { familyRecordAction } from "@/lib/spotlight/family-record-action"
 
 export function FamilySpotlight({ role, label }: { role: FamilyRole; label: string }) {
   const { data: session, status } = useSession()
   if (status !== "authenticated" || session?.error || !session?.user?.id || !session.tenantId || session.user.role !== role) return null
-  return <FamilyPalette key={JSON.stringify([session.tenantId, session.user.id, role])} role={role} label={label} />
+  return <FamilyPalette key={JSON.stringify([session.tenantId, session.user.id, role])} role={role} label={label} tenantId={session.tenantId} userId={session.user.id} accessToken={session.accessToken} />
 }
 
-function FamilyPalette({ role, label }: { role: FamilyRole; label: string }) {
+function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: FamilyRole; label: string; tenantId: string; userId: string; accessToken?: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const pages = familySpotlightPages(role, role, query)
+  const remote = useFamilySpotlightSearch({ role, query, open, tenantId, userId, accessToken })
+  const pending = remote.waiting || (remote.enabled && remote.isFetching)
+  const failed = remote.enabled && remote.isError
+  const records = remote.enabled && !pending && !failed ? (remote.data?.results ?? []).filter(item => familyRecordAction(role, item)) : []
 
   function changeOpen(next: boolean) {
     setOpen(next)
@@ -53,7 +59,10 @@ function FamilyPalette({ role, label }: { role: FamilyRole; label: string }) {
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
           <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, bulletins, emploi du temps…" aria-label={`Rechercher dans mon espace ${label}`} />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
-            {pages.length === 0 ? <CommandEmpty>Aucun résultat.</CommandEmpty> : (
+            {pending && <p role="status" className="p-3 text-xs text-muted-foreground">Recherche dans mes dossiers…</p>}
+            {failed && <p role="alert" className="p-3 text-xs text-muted-foreground">Recherche indisponible. Vos raccourcis restent accessibles.</p>}
+            {!pending && !failed && !pages.length && !records.length && <CommandEmpty>Aucun résultat.</CommandEmpty>}
+            {pages.length > 0 && (
               <CommandGroup heading={query.trim() ? "Résultats" : "Mes raccourcis"}>
                 {pages.map(item => (
                   <CommandItem key={item.href} value={item.href} className="min-h-14 gap-3 px-3" onSelect={() => {
@@ -70,6 +79,37 @@ function FamilyPalette({ role, label }: { role: FamilyRole; label: string }) {
                 ))}
               </CommandGroup>
             )}
+            {([
+              { type: "child", title: "Mes enfants", icon: Users },
+              { type: "evaluation", title: "Mes évaluations", icon: ClipboardList },
+              { type: "bulletin", title: "Mes bulletins", icon: FileText },
+            ] as const).map(group => {
+              const items = records.filter(item => item.type === group.type)
+              const Icon = group.icon
+              if (!items.length) return null
+              return (
+                <CommandGroup key={group.type} heading={group.title}>
+                  {items.map(item => {
+                    const action = familyRecordAction(role, item)
+                    if (!action) return null
+                    return (
+                      <CommandItem key={`${item.type}-${item.id}`} value={`${item.type}-${item.id}`} className="min-h-14 gap-3 px-3" onSelect={() => {
+                        if (!remote.enabled || pending || failed) return
+                        changeOpen(false)
+                        router.push(action.href)
+                      }}>
+                        <Icon className="h-5 w-5 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{item.label}</span>
+                          <span className="block text-xs text-muted-foreground">{item.subtitle ? `${item.subtitle} · ` : ""}{action.label}</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      </CommandItem>
+                    )
+                  })}
+                </CommandGroup>
+              )
+            })}
           </CommandList>
         </Command>
       </DialogContent>

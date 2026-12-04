@@ -252,3 +252,14 @@ sélecteur d'enfants déjà autorisé avant notes, frais, bulletins ou documents
 Tests unitaires de séparation des rôles et E2E élève mobile ; recette parent
 réelle et recherche personnelle distante restent à réaliser. CI lot 33 encore
 en cours au lancement du lot 34, ne pas la déclarer validée prématurément.
+
+Lot 35 : lot 34 validé (11/11 workflows frontend et 9/9 backend distincts,
+2379 tests backend, 3 ignorés, 10/10 E2E, 700/700 HTTP). P95 95,69 / 206,68 /
+94,25 / 79,22 / 151,85 / 145,87 / 211,09 ms (47361710948), 5/7 objectifs.
+Pin 55a31553199e7dc32f0b3ce87c19b7a258a5f584 : recherche familiale distante sous flag, bornée au compte et
+tenant. Parent : enfants liés, sélection ouvre la liste personnelle filtrée.
+Élève : titre/matière des évaluations personnelles et métadonnées de bulletins
+publiés, ouverture des listes existantes, sans valeur/rang/montant/URL PDF.
+Debounce, annulation, validation du contrat, pas de persistance. SQL et recette
+parent réel + deux tenants, sans accès administratif. Les aperçus contextuels
+et liens ciblés vers les évaluations/bulletins restent à développer.

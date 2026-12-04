@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: bde93ca77bb9e6689e152dd282ed33e7800d1568
+          ref: 55a31553199e7dc32f0b3ce87c19b7a258a5f584
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -192,6 +192,9 @@ jobs:
           VALUES (910001, 910001, 'pending', NULL),
                  (910002, 910001, 'absent', 0),
                  (910003, 910001, 'retake_allowed', NULL);
+          INSERT INTO grades (evaluation_id, student_id, status, value)
+          SELECT 910002, s.id, 'entered', 12 FROM students s JOIN users u ON u.id = s.user_id
+          WHERE u.email = 'eleve@klassci.com';
           INSERT INTO fee_categories (id, name, is_mandatory) VALUES
             (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
           INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
