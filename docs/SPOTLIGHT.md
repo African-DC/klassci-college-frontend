@@ -291,3 +291,14 @@ arbitraire. Tests unitaires des IDs distincts et valeurs nulles, E2E du
 résultat exact et de l'ID arbitraire. Backend inchangé au pin fca739d ;
 formatage/typage et migrations verts, tests complets encore en cours au
 moment de l'audit. Suggestions familles non traitées dans ce lot.
+
+Lot 38 : lot 37 backend 2379 réussis, 1 échec fixture TeacherProfile.user_id,
+3 ignorés (47369144337). Pin 7d5b68f4946ffea68387fb10bcad17ffc4cc0e55 : fixture corrigée ; suggestions familles
+par rôle, année courante, identité et tenant. Parent : enfants absents du jour,
+bulletins publiés. Élève : cours du jour hors événements récurrents bloquants,
+évaluations à partir d'aujourd'hui avec ligne de note personnelle, bulletins
+publiés. Les compteurs ne promettent pas un téléchargement de bulletin et
+n'affichent pas de montant ni de note. Requête uniquement à l'ouverture sans
+texte, annulation via clé et signal, valeurs nulles/0 masquées, pas de stockage.
+Actions vers les pages existantes ; pas de date d'échéance financière déduite.
+Recette inter-tenant et visibilité des priorités en E2E. CI à confirmer.

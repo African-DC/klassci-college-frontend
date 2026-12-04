@@ -337,3 +337,37 @@ test("student Spotlight targets the evaluation ID in the owned grades response",
   await expect(page.getByText("Aucune évaluation correspondante dans votre espace.")).toBeVisible()
   await expect(page.getByRole("row").filter({ hasText: "Spotlight evaluation B" })).toHaveCount(0)
 })
+
+test("family priorities are scoped and hidden while searching", async ({ request, page }) => {
+  const parent = { email: "parent.kone@klassci.com", password: TEST_USERS.student.password }
+  const parentToken = await token(request, "klasscie2e", parent)
+  const first = await token(request, "klasscie2e", TEST_USERS.student)
+  const second = await token(request, "klasscie2e2", TEST_USERS.student)
+  const suggestions = async (access: string, portal: "parent" | "student") => {
+    const response = await request.get(`${api}/${portal}/search/suggestions`, {
+      headers: { Authorization: `Bearer ${access}` },
+    })
+    expect(response.status()).toBe(200)
+    expect(response.headers()["cache-control"]).toContain("no-store")
+    return await response.json()
+  }
+  expect(await suggestions(parentToken, "parent")).toEqual(expect.objectContaining({
+    today_course_count: null, upcoming_evaluation_count: null,
+  }))
+  const a = await suggestions(first, "student")
+  const b = await suggestions(second, "student")
+  expect(a.upcoming_evaluation_count).toBeGreaterThan(b.upcoming_evaluation_count)
+  expect(a.today_absence_count).toBeNull()
+  expect((await request.get(`${api}/student/search/suggestions`, { headers: { Authorization: `Bearer ${parentToken}` } })).status()).toBe(403)
+  await loginAs(page, TEST_USERS.student.email, TEST_USERS.student.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace élève" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight élève" })
+  const priority = dialog.getByRole("option").filter({ hasText: "Évaluations prévues à partir d’aujourd’hui" })
+  await expect(priority).toBeVisible()
+  await dialog.getByRole("combobox").fill("Spotlight evaluation B")
+  await expect(priority).toHaveCount(0)
+  await dialog.getByRole("combobox").fill("")
+  await expect(priority).toBeVisible()
+  await priority.click()
+  await expect(page).toHaveURL(/\/student\/grades$/)
+})

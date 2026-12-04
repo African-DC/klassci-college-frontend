@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, Search, Users, ClipboardList, FileText } from "lucide-react"
+import { ArrowUpRight, Search, Users, ClipboardList, FileText, CalendarDays, UserCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { familySpotlightPages, type FamilyRole } from "@/lib/spotlight/family-navigation"
-import { useFamilySpotlightSearch } from "@/lib/hooks/useFamilySpotlightSearch"
+import { useFamilySpotlightSearch, useFamilySpotlightSuggestions } from "@/lib/hooks/useFamilySpotlightSearch"
 import { familyRecordAction } from "@/lib/spotlight/family-record-action"
 
 export function FamilySpotlight({ role, label }: { role: FamilyRole; label: string }) {
@@ -25,6 +25,19 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
   const [previewKey, setPreviewKey] = useState<string | null>(null)
   const pages = familySpotlightPages(role, role, query)
   const remote = useFamilySpotlightSearch({ role, query, open, tenantId, userId, accessToken })
+  const suggestions = useFamilySpotlightSuggestions({ role, query, open, tenantId, userId, accessToken })
+  const summary = suggestions.enabled && !suggestions.isFetching && !suggestions.isError ? suggestions.data : undefined
+  const priorities = summary ? ({
+    parent: [
+      { key: "absences", label: "Enfants avec une absence aujourd’hui", count: summary.today_absence_count, href: "/parent/children" as const, icon: UserCheck },
+      { key: "bulletins", label: "Bulletins publiés de mes enfants", count: summary.published_bulletin_count, href: "/parent/children" as const, icon: FileText },
+    ],
+    student: [
+      { key: "courses", label: "Cours planifiés aujourd’hui", count: summary.today_course_count, href: "/student/timetable" as const, icon: CalendarDays },
+      { key: "evaluations", label: "Évaluations prévues à partir d’aujourd’hui", count: summary.upcoming_evaluation_count, href: "/student/grades" as const, icon: ClipboardList },
+      { key: "bulletins", label: "Mes bulletins publiés", count: summary.published_bulletin_count, href: "/student/bulletins" as const, icon: FileText },
+    ],
+  }[role]).filter(item => item.count !== null && item.count > 0) : []
   const pending = remote.waiting || (remote.enabled && remote.isFetching)
   const failed = remote.enabled && remote.isError
   const records = remote.enabled && !pending && !failed ? (remote.data?.results ?? []).filter(item => familyRecordAction(role, item)) : []
@@ -80,6 +93,24 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
             {pending && <p role="status" className="p-3 text-xs text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-xs text-muted-foreground">Recherche indisponible. Vos raccourcis restent accessibles.</p>}
             {!pending && !failed && !pages.length && !records.length && <CommandEmpty>Aucun résultat.</CommandEmpty>}
+            {suggestions.enabled && suggestions.isFetching && <p role="status" className="p-3 text-xs text-muted-foreground">Chargement de mes priorités…</p>}
+            {suggestions.enabled && suggestions.isError && <p className="p-3 text-xs text-muted-foreground">Priorités indisponibles. Vos raccourcis restent accessibles.</p>}
+            {priorities.length > 0 && (
+              <CommandGroup heading="Mes priorités">
+                {priorities.map(item => (
+                  <CommandItem key={item.key} value={`priority-${item.key}`} className="min-h-14 gap-3 px-3" onSelect={() => {
+                    if (!summary) return
+                    changeOpen(false)
+                    router.push(item.href)
+                  }}>
+                    <item.icon className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 font-medium">{item.label}</span>
+                    <span className="rounded-md bg-muted px-2 py-1 text-sm font-semibold tabular-nums">{item.count}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
             {pages.length > 0 && (
               <CommandGroup heading={query.trim() ? "Résultats" : "Mes raccourcis"}>
                 {pages.map(item => (

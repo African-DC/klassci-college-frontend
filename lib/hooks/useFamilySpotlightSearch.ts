@@ -51,3 +51,41 @@ export function useFamilySpotlightSearch({ role, query, open, tenantId, userId, 
   })
   return { ...result, enabled, waiting }
 }
+
+const FamilySuggestionsSchema = z.object({
+  published_bulletin_count: z.number().int().nonnegative().nullable(),
+  today_absence_count: z.number().int().nonnegative().nullable(),
+  today_course_count: z.number().int().nonnegative().nullable(),
+  upcoming_evaluation_count: z.number().int().nonnegative().nullable(),
+})
+
+export function useFamilySpotlightSuggestions({ role, query, open, tenantId, userId, accessToken }: {
+  role: FamilyRole
+  query: string
+  open: boolean
+  tenantId: string
+  userId: string
+  accessToken?: string
+}) {
+  const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true" && open && !query.trim() && Boolean(tenantId && userId && accessToken)
+  const result = useQuery({
+    queryKey: ["family-spotlight-suggestions", role, tenantId, userId, enabled],
+    queryFn: async ({ signal }) => {
+      if (!accessToken) throw new Error("Session indisponible")
+      const path = `/${role}/search/suggestions`
+      const data = await apiFetch<unknown>(path, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal,
+        cache: "no-store",
+      })
+      return safeValidate(FamilySuggestionsSchema, data, `GET ${path}`)
+    },
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  return { ...result, enabled }
+}
