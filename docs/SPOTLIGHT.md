@@ -305,3 +305,13 @@ Recette inter-tenant et visibilité des priorités en E2E. CI à confirmer.
 
 Lot 38 complément : pin d20a22ce8ee9414cb0ce26e6015af0815466cf15 après correction du lint d'import
 (47370784439) et du format des signatures ; périmètre métier inchangé.
+
+Lot 39 : lot 38 11/11 workflows frontend distincts, 15/15 E2E, 700/700 HTTP
+(47371245456), P95 151,49 / 294,94 / 164,23 / 111,34 / 225,91 / 403,56 /
+197,71 ms : 4/7 objectifs. Backend Ruff seul échec (47371139068), correction
+des signatures selon diff réel. Pin 6d63ad4f44e79e956c488912d6ca84c558553396. Première tranche documentaire :
+bulletins publiés des enfants liés et raccourcis certificat/attestation pour
+inscription courante validée ; aucune lecture de sceau/PDF, aucune promesse
+de délivrance, navigation via les écrans parent existants. Maximum 12 résultats
+parent, toujours 8 élève. Tests SQL, contrat/actions et E2E sans PDF automatique.
+Reçus, recherche documentaire administrative et index de contenu restent à traiter.

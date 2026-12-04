@@ -371,3 +371,30 @@ test("family priorities are scoped and hidden while searching", async ({ request
   await priority.click()
   await expect(page).toHaveURL(/\/student\/grades$/)
 })
+
+test("parent document search keeps official delivery checks in the existing portal", async ({ page, request }) => {
+  const parent = { email: "parent.kone@klassci.com", password: TEST_USERS.student.password }
+  const access = await token(request, "klasscie2e", parent)
+  const response = await request.post(`${api}/parent/search`, {
+    headers: { Authorization: `Bearer ${access}` }, data: { q: "documents" },
+  })
+  expect(response.status()).toBe(200)
+  const records = (await response.json()).results
+  // The fixture may not have a validated current-year enrollment.
+  for (const row of records) {
+    expect(["child", "certificate", "attendance_certificate"]).toContain(row.type)
+    expect(row).not.toHaveProperty("file_url")
+    expect(row).not.toHaveProperty("token")
+    expect(row).not.toHaveProperty("pdf_content")
+  }
+  await loginAs(page, parent.email, parent.password)
+  const pdfRequests: string[] = []
+  page.on("request", req => {
+    if (/\/documents\/.*\.pdf/.test(req.url())) pdfRequests.push(req.url())
+  })
+  await page.getByRole("button", { name: "Rechercher dans mon espace parent" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight parent" })
+  await dialog.getByRole("combobox").fill("documents")
+  await expect(dialog.getByRole("option").filter({ hasText: "Mes enfants" })).toBeVisible()
+  expect(pdfRequests).toEqual([])
+})

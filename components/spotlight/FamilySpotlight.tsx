@@ -132,6 +132,9 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
               { type: "child", title: "Mes enfants", icon: Users },
               { type: "evaluation", title: "Mes évaluations", icon: ClipboardList },
               { type: "bulletin", title: "Mes bulletins", icon: FileText },
+              { type: "child_bulletin", title: "Bulletins de mes enfants", icon: FileText },
+              { type: "certificate", title: "Certificats de scolarité", icon: FileText },
+              { type: "attendance_certificate", title: "Attestations de fréquentation", icon: FileText },
             ] as const).map(group => {
               const items = records.filter(item => item.type === group.type)
               const Icon = group.icon
@@ -170,7 +173,7 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
             <p className="text-xs font-medium text-muted-foreground">Aperçu rapide</p>
             <p className="break-words text-sm font-semibold">{preview.label}</p>
             {preview.subtitle && <p className="break-words text-xs text-muted-foreground">{preview.subtitle}</p>}
-            {preview.type === "bulletin" && <p className="text-xs text-muted-foreground">Consultez les conditions de disponibilité dans Mes bulletins.</p>}
+            {["bulletin", "child_bulletin", "certificate", "attendance_certificate"].includes(preview.type) && <p className="text-xs text-muted-foreground">Les conditions de délivrance sont vérifiées dans la page du document.</p>}
             <div className="flex flex-wrap gap-2">
               <Button className="min-h-11 flex-1" onClick={() => {
                 if (!remote.enabled || pending || failed) return

@@ -8,12 +8,13 @@ import type { FamilyRole } from "@/lib/spotlight/family-navigation"
 import { useDebounce } from "./useDebounce"
 
 const FamilyResultSchema = z.object({
-  type: z.enum(["child", "evaluation", "bulletin"]),
+  type: z.enum(["child", "evaluation", "bulletin", "child_bulletin", "certificate", "attendance_certificate"]),
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   label: z.string(),
   subtitle: z.string().nullish(),
+  child_id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullish(),
 })
-const FamilyResponseSchema = z.object({ results: z.array(FamilyResultSchema).max(8) })
+const FamilyResponseSchema = z.object({ results: z.array(FamilyResultSchema).max(12) })
 
 export function useFamilySpotlightSearch({ role, query, open, tenantId, userId, accessToken }: {
   role: FamilyRole
