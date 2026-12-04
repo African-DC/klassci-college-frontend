@@ -38,7 +38,7 @@ describe("remote spotlight", () => {
     expect(isReceiptQuery("Kouassi")).toBe(false)
     expect(visibleSearchResults([student, receipt], ["payments:read"])).toEqual([receipt])
     expect(searchScopes(["payments:read"], ["receipt"])).toEqual(["payments:read"])
-    expect(searchResultRoute(receipt)).toBe("/admin/payments")
+    expect(searchResultRoute(receipt)).toBe("/admin/payments/42")
   })
   it("rejects invalid or unbounded responses", () => {
     expect(SearchResponseSchema.safeParse({ results: [student, classroom] }).success).toBe(true)

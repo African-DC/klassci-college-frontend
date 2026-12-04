@@ -201,6 +201,8 @@ async function readApiError(res: Response, fallback: string): Promise<ApiError> 
 }
 
 interface BlobRequestOptions {
+  accessToken?: string
+  signal?: AbortSignal
   method?: string
   /** Corps JSON déjà sérialisé. Sa présence conserve le Content-Type. */
   body?: string
@@ -213,14 +215,19 @@ interface BlobRequestOptions {
  * la lecture du `detail` backend restent les mêmes.
  */
 export async function apiFetchBlob(path: string, options: BlobRequestOptions = {}): Promise<Blob> {
-  const headers = await authHeaders()
+  const headers: Record<string, string> = options.accessToken
+    ? { Authorization: `Bearer ${options.accessToken}`, "Content-Type": "application/json" }
+    : await authHeaders()
   if (options.body === undefined) delete headers["Content-Type"]
   const hadToken = "Authorization" in headers
   const res = await fetch(`${getBaseUrl()}${path}`, {
     method: options.method ?? "GET",
     body: options.body,
     headers,
+    signal: options.signal,
+    ...(options.accessToken ? { cache: "no-store" as const } : {}),
   })
+  options.signal?.throwIfAborted()
   throwIfSessionExpired(res, hadToken)
   if (!res.ok) {
     // Surface the BE detail when available so the caller can toast a useful

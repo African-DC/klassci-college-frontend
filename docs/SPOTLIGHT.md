@@ -333,3 +333,14 @@ administratifs non traités. Tests SQL et recette inter-tenant ajoutés.
 
 Lot 40 complément : pin 51169ccec6bafe9b2df896557d1908ad151b2da3, correction exacte du formatage du test
 (47378184398), contrôles inchangés.
+
+Lot 41 : lot 40 entièrement vert (9/9 backend, 11/11 frontend, 2382 tests,
+3 ignorés, 17/17 E2E, 700/700 HTTP). P95 91,40 / 222,64 / 100,63 / 74,52 /
+142,06 / 261,69 / 130,90 ms (47378657830), 5/7 objectifs. Pin 7608cefcf1509a735714d7b0896af640f5a78319.
+Détail et PDF paiement réappliquent cashier_scope dans la sélection SQL,
+no-store. Route ciblée /admin/payments/[paymentId] : aperçu frais revalidé
+par l'API Spotlight, aucun contenu PDF avant action explicite, téléchargement
+avec jeton de la session et signal d'annulation, pas de lien arbitraire ni
+mise en cache de document. Cache Spotlight inclut le droit global de caisse.
+Tests E2E navigation et ID arbitraire ; CI complète à confirmer. Historiques
+par inscription et reçus familles restent à auditer séparément.

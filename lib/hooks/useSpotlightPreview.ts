@@ -19,7 +19,7 @@ export function useSpotlightPreview({ item, open, ready, permissions, userId, ro
     && open && ready && Boolean(userId && tenantId && accessToken)
     && !!item && visibleSearchResults([item], permissions).length === 1
   const result = useQuery({
-    queryKey: ["spotlight-preview", tenantId ?? "", userId ?? "", role ?? "", searchScopes(permissions),
+    queryKey: ["spotlight-preview", tenantId ?? "", userId ?? "", role ?? "", searchScopes(permissions), permissions.includes("payments:read:all"),
       enabled ? item?.type : null, enabled ? item?.id : null],
     queryFn: ({ signal }) => {
       if (!item || !accessToken) throw new Error("Session indisponible")

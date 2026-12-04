@@ -39,7 +39,7 @@ const DETAIL_RESOURCES = {
 
 export function searchResultRoute(item: SearchResult): Route {
   // Only a fixed resource and a Zod-validated positive integer enter this path.
-  if (item.type === "receipt") return "/admin/payments"
+  if (item.type === "receipt") return `/admin/payments/${item.id}` as Route
   return `/admin/${DETAIL_RESOURCES[item.type]}/${item.id}` as Route
 }
 

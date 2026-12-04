@@ -69,7 +69,7 @@ export function SpotlightPreview({ item, data, pending, failed, actions = [], on
             </div>
           )}
           <Button className="mt-auto min-h-11 w-full gap-2" onClick={onOpen}>
-            {item.type === "receipt" ? "Ouvrir le journal des versements" : "Ouvrir la fiche"} <ArrowUpRight className="h-4 w-4" />
+            {item.type === "receipt" ? "Ouvrir le reçu" : "Ouvrir la fiche"} <ArrowUpRight className="h-4 w-4" />
           </Button>
         </>
       )}

@@ -26,7 +26,7 @@ export function useSpotlightSearch({ query, open, permissions, ready, userId, ro
   const waiting = eligible && normalized !== debounced
   const enabled = eligible && !waiting
   const result = useQuery({
-    queryKey: ["spotlight", tenantId ?? "", userId ?? "", role ?? "", scopes, types ?? null, enabled ? debounced : ""],
+    queryKey: ["spotlight", tenantId ?? "", userId ?? "", role ?? "", scopes, permissions.includes("payments:read:all"), types ?? null, enabled ? debounced : ""],
     queryFn: ({ signal }) => {
       if (!accessToken) throw new Error("Session indisponible")
       return searchApi.find(debounced, signal, accessToken, types)
