@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: 7608cefcf1509a735714d7b0896af640f5a78319
+          ref: e6b99f0110fe28bf1435ef1ca482e00263192649
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -197,6 +197,21 @@ jobs:
           WHERE u.email = 'eleve@klassci.com';
           INSERT INTO payments (id, amount, method, status, reference, received_by)
           SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-ALPHA', id FROM users WHERE email = 'admin@klassci.com';
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2097-2098 Spotlight receipts', '2097-09-01', '2098-07-01', 0);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
+          CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
+          AND ay.name = '2097-2098 Spotlight receipts'
+          AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
+          INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
+          SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-ALPHA', cashier.id
+          FROM enrollments e JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
+          JOIN academic_years ay ON ay.id = e.academic_year_id
+          CROSS JOIN users cashier
+          WHERE u.email = 'eleve@klassci.com' AND cashier.email = 'admin@klassci.com'
+          AND e.status NOT IN ('annule', 'rejete')
+          ORDER BY ay.is_current DESC, (ay.start_date <= UTC_DATE()) DESC, ay.start_date DESC, e.id DESC LIMIT 1;
           INSERT INTO fee_categories (id, name, is_mandatory) VALUES
             (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
           INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
@@ -244,6 +259,21 @@ jobs:
                  (910003, 910001, 'entered', 12);
           INSERT INTO payments (id, amount, method, status, reference, received_by)
           SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-BETA', id FROM users WHERE email = 'admin@klassci.com';
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2097-2098 Spotlight receipts', '2097-09-01', '2098-07-01', 0);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
+          CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
+          AND ay.name = '2097-2098 Spotlight receipts'
+          AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
+          INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
+          SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-BETA', cashier.id
+          FROM enrollments e JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
+          JOIN academic_years ay ON ay.id = e.academic_year_id
+          CROSS JOIN users cashier
+          WHERE u.email = 'eleve@klassci.com' AND cashier.email = 'admin@klassci.com'
+          AND e.status NOT IN ('annule', 'rejete')
+          ORDER BY ay.is_current DESC, (ay.start_date <= UTC_DATE()) DESC, ay.start_date DESC, e.id DESC LIMIT 1;
           INSERT INTO fee_categories (id, name, is_mandatory) VALUES
             (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
           INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)

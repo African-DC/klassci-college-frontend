@@ -435,3 +435,47 @@ test("receipt search and preview isolate tenant references without generating PD
   await expect(page.getByRole("button", { name: "Télécharger le reçu PDF" })).toHaveCount(0)
   expect(pdfs).toEqual([])
 })
+
+test("family receipts recheck ownership, exclude orphan receipts and never generate PDF", async ({ request, page }) => {
+  const parent = { email: "parent.kone@klassci.com", password: TEST_USERS.student.password }
+  const access = await token(request, "klasscie2e", parent)
+  const student = await token(request, "klasscie2e", TEST_USERS.student)
+  const other = await token(request, "klasscie2e2", TEST_USERS.student)
+  const find = async (tokenValue: string, portal: "parent" | "student", q: string) => {
+    const response = await request.post(`${api}/${portal}/search`, {
+      headers: { Authorization: `Bearer ${tokenValue}` }, data: { q },
+    })
+    expect(response.status()).toBe(200)
+    return (await response.json()).results
+  }
+  for (const [accessToken, portal] of [[access, "parent"], [student, "student"]] as const) {
+    expect(await find(accessToken, portal, "REC-FAMILY-ALPHA")).toEqual([
+      expect.objectContaining({ type: "receipt", id: 910002, label: "Reçu · REC-FAMILY-ALPHA" }),
+    ])
+    expect(await find(accessToken, portal, "REC-SPOT-ALPHA")).toEqual([])
+    const preview = await request.post(`${api}/${portal}/search/receipt`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, data: { id: 910002 },
+    })
+    expect(preview.status()).toBe(200)
+    expect(preview.headers()["cache-control"]).toContain("no-store")
+    expect(await preview.json()).not.toHaveProperty("amount")
+    const denied = await request.post(`${api}/${portal}/search/receipt`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, data: { id: 910001 },
+    })
+    expect(denied.status()).toBe(404)
+  }
+  expect(await find(other, "student", "REC-FAMILY-ALPHA")).toEqual([])
+  expect(await find(other, "student", "REC-FAMILY-BETA")).toHaveLength(1)
+  await loginAs(page, parent.email, parent.password)
+  const pdfs: string[] = []
+  page.on("request", req => { if (/\/payments\/\d+\/receipt/.test(req.url())) pdfs.push(req.url()) })
+  await page.getByRole("button", { name: "Rechercher dans mon espace parent" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight parent" })
+  await dialog.getByRole("combobox").fill("REC-FAMILY-ALPHA")
+  await dialog.getByRole("option").filter({ hasText: "Reçu · REC-FAMILY-ALPHA" }).click()
+  await expect(page).toHaveURL(/\/parent\/receipts\/910002$/)
+  await expect(page.getByText("Reçu · REC-FAMILY-ALPHA", { exact: true })).toBeVisible()
+  await page.goto("/parent/receipts/910001")
+  await expect(page.getByText("Reçu indisponible ou accès retiré.")).toBeVisible()
+  expect(pdfs).toEqual([])
+})

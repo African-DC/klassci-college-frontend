@@ -10,7 +10,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Added
 - Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles *(enseignant)* (#588)
-- Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires *(parent, élève)* (#588)
+- Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez aussi vos versements par référence *(parent, élève)* (#588)
 - Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur *(enseignant)* (#588)
 - Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits ; retrouvez aussi un reçu de versement par référence *(administration)* (#588)
 - La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur *(administration)*

@@ -344,3 +344,13 @@ avec jeton de la session et signal d'annulation, pas de lien arbitraire ni
 mise en cache de document. Cache Spotlight inclut le droit global de caisse.
 Tests E2E navigation et ID arbitraire ; CI complète à confirmer. Historiques
 par inscription et reçus familles restent à auditer séparément.
+
+Lot 42 : lot 41 vert 9/9 backend, 11/11 frontend, 2388 tests, 3 ignorés,
+17/17 E2E, 700/700 HTTP. P95 92,38 / 292,36 / 98,27 / 71,57 / 152,93 /
+391,43 / 123,53 ms (47384663414), 5/7 objectifs. Pin e6b99f0110fe28bf1435ef1ca482e00263192649.
+Reçus familles : référence ou « reçus », fiche personnelle ciblée, POST de
+métadonnées réautorisé par lien parent/élève et inscription en vigueur, JWT,
+no-store, annulation et cache par identité. Pas de PDF administratif ni
+montant ; contactez la caisse pour la pièce officielle. Reçus historiques,
+orphelins et annulés hors périmètre. E2E deux tenants avec IDs superposés.
+Historique par inscription et états de frais admin restent à auditer.

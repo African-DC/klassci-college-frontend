@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { ArrowUpRight, Search, Users, ClipboardList, FileText, CalendarDays, UserCheck } from "lucide-react"
+import { ArrowUpRight, Search, Users, ClipboardList, FileText, CalendarDays, UserCheck, Receipt } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -88,7 +88,7 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
           }}>Mode aperçu</Button>
         </div>
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput value={query} onValueChange={value => { setQuery(value); setPreviewKey(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, bulletins, emploi du temps…" aria-label={`Rechercher dans mon espace ${label}`} />
+          <CommandInput value={query} onValueChange={value => { setQuery(value); setPreviewKey(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, bulletins, reçus…" aria-label={`Rechercher dans mon espace ${label}`} />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {pending && <p role="status" className="p-3 text-xs text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-xs text-muted-foreground">Recherche indisponible. Vos raccourcis restent accessibles.</p>}
@@ -135,6 +135,7 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
               { type: "child_bulletin", title: "Bulletins de mes enfants", icon: FileText },
               { type: "certificate", title: "Certificats de scolarité", icon: FileText },
               { type: "attendance_certificate", title: "Attestations de fréquentation", icon: FileText },
+              { type: "receipt", title: "Reçus encaissés", icon: Receipt },
             ] as const).map(group => {
               const items = records.filter(item => item.type === group.type)
               const Icon = group.icon

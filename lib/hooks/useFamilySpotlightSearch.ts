@@ -7,8 +7,8 @@ import { canSearch, normalizedSearch } from "@/lib/spotlight/remote"
 import type { FamilyRole } from "@/lib/spotlight/family-navigation"
 import { useDebounce } from "./useDebounce"
 
-const FamilyResultSchema = z.object({
-  type: z.enum(["child", "evaluation", "bulletin", "child_bulletin", "certificate", "attendance_certificate"]),
+export const FamilyResultSchema = z.object({
+  type: z.enum(["child", "evaluation", "bulletin", "child_bulletin", "certificate", "attendance_certificate", "receipt"]),
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   label: z.string(),
   subtitle: z.string().nullish(),
