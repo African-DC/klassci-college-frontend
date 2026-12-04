@@ -398,3 +398,33 @@ test("parent document search keeps official delivery checks in the existing port
   await expect(dialog.getByRole("option").filter({ hasText: "Mes enfants" })).toBeVisible()
   expect(pdfRequests).toEqual([])
 })
+
+test("receipt search and preview isolate tenant references without generating PDFs", async ({ request, page }) => {
+  for (const [tenant, own, other] of [
+    ["klasscie2e", "REC-SPOT-ALPHA", "REC-SPOT-BETA"],
+    ["klasscie2e2", "REC-SPOT-BETA", "REC-SPOT-ALPHA"],
+  ] as const) {
+    const access = await token(request, tenant)
+    const headers = { Authorization: `Bearer ${access}` }
+    const response = await request.post(`${api}/admin/search`, { headers, data: { q: own, types: ["receipt"] } })
+    expect(response.status()).toBe(200)
+    expect(response.headers()["cache-control"]).toContain("no-store")
+    expect((await response.json()).results).toEqual([expect.objectContaining({ type: "receipt", id: 910001, label: `Reçu · ${own}` })])
+    const foreign = await request.post(`${api}/admin/search`, { headers, data: { q: other, types: ["receipt"] } })
+    expect((await foreign.json()).results).toEqual([])
+    const preview = await request.post(`${api}/admin/search/preview`, { headers, data: { type: "receipt", id: 910001 } })
+    expect(preview.status()).toBe(200)
+    expect((await preview.json()).label).toBe(`Reçu · ${own}`)
+  }
+  const student = await token(request, "klasscie2e", TEST_USERS.student)
+  expect((await request.post(`${api}/admin/search`, { headers: { Authorization: `Bearer ${student}` }, data: { q: "REC-SPOT-ALPHA", types: ["receipt"] } })).status()).toBe(403)
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  const pdfs: string[] = []
+  page.on("request", req => { if (/\/payments\/\d+\/receipt/.test(req.url())) pdfs.push(req.url()) })
+  await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  await dialog.getByRole("combobox").fill("REC-SPOT-ALPHA")
+  await dialog.getByRole("option").filter({ hasText: "Reçu · REC-SPOT-ALPHA" }).click()
+  await expect(dialog.getByRole("button", { name: "Ouvrir le journal des versements" })).toBeVisible()
+  expect(pdfs).toEqual([])
+})

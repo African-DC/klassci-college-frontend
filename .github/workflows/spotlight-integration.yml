@@ -85,7 +85,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: 72b4cf1928cfa87086d54a447239b923c2ae211a
+          ref: a447b8b9b7975ea5af0ba162c123285c45976e7a
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -195,6 +195,8 @@ jobs:
           INSERT INTO grades (evaluation_id, student_id, status, value)
           SELECT 910002, s.id, 'entered', 12 FROM students s JOIN users u ON u.id = s.user_id
           WHERE u.email = 'eleve@klassci.com';
+          INSERT INTO payments (id, amount, method, status, reference, received_by)
+          SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-ALPHA', id FROM users WHERE email = 'admin@klassci.com';
           INSERT INTO fee_categories (id, name, is_mandatory) VALUES
             (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
           INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
@@ -240,6 +242,8 @@ jobs:
           VALUES (910001, 910001, 'entered', 12),
                  (910002, 910001, 'absent', 0),
                  (910003, 910001, 'entered', 12);
+          INSERT INTO payments (id, amount, method, status, reference, received_by)
+          SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-BETA', id FROM users WHERE email = 'admin@klassci.com';
           INSERT INTO fee_categories (id, name, is_mandatory) VALUES
             (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
           INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)

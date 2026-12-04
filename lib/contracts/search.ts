@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 export const SearchResultSchema = z.object({
-  type: z.enum(["student", "class", "teacher", "parent", "enrollment"]),
+  type: z.enum(["student", "class", "teacher", "parent", "enrollment", "receipt"]),
   id: z.number().int().positive().safe(),
   label: z.string().min(1),
   subtitle: z.string().nullish(),

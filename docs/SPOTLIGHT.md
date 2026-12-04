@@ -318,3 +318,15 @@ Reçus, recherche documentaire administrative et index de contenu restent à tra
 
 Lot 39 complément : pin 72b4cf1928cfa87086d54a447239b923c2ae211a, correction exacte des deux différences Ruff
 (47373290447), aucun changement des règles métier.
+
+Lot 40 : lot 39 entièrement vert (9/9 backend, 11/11 frontend, 2380 tests,
+3 ignorés, 16/16 E2E, 700/700 HTTP), P95 126,56 / 331,12 / 136,95 /
+92,02 / 180,79 / 373,25 / 153,81 ms (47373733371), 5/7 objectifs.
+Pin a447b8b9b7975ea5af0ba162c123285c45976e7a. Reçus administratifs : requête explicite « reçu <référence> »
+ou REC-…, type receipt, fournisseur indépendant des recherches ordinaires.
+Aperçu référence/date/statut uniquement ; caisse personnelle sauf permission
+payments:read:all, vérification serveur à chaque aperçu. Navigation vers le
+journal existant, pas de PDF automatique ni ouverture directe du paiement.
+Les routes historiques détail/PDF doivent réappliquer le scope de caisse
+avant d'ajouter un parcours ciblé. Reçus familles et autres documents
+administratifs non traités. Tests SQL et recette inter-tenant ajoutés.

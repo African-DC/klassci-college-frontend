@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SearchResponseSchema } from "@/lib/contracts/search"
-import { canSearch, normalizedSearch, searchResultRoute, searchScopes, visibleSearchResults } from "./remote"
+import { canSearch, normalizedSearch, searchResultRoute, searchScopes, visibleSearchResults, isReceiptQuery } from "./remote"
 
 const student = { type: "student" as const, id: 42, label: "Kouassi" }
 const classroom = { type: "class" as const, id: 3, label: "6ème A" }
@@ -14,7 +14,7 @@ describe("remote spotlight", () => {
     expect(canSearch("x".repeat(101))).toBe(false)
   })
   it("filters results again against current permissions", () => {
-    expect(searchScopes(["admin:classes:read", "payments:read"])).toEqual(["admin:classes:read"])
+    expect(searchScopes(["admin:classes:read", "payments:read"])).toEqual(["admin:classes:read", "payments:read"])
     expect(visibleSearchResults([student, classroom], ["admin:classes:read"])).toEqual([classroom])
     expect(visibleSearchResults([student, classroom], [])).toEqual([])
   })
@@ -30,6 +30,15 @@ describe("remote spotlight", () => {
     const parent = { ...student, type: "parent" as const }
     expect(visibleSearchResults([student, enrollment, parent], ["enrollments:read"])).toEqual([enrollment])
     expect(visibleSearchResults([student, enrollment, parent], ["admin:parents:read"])).toEqual([parent])
+  })
+  it("recognizes explicit receipt searches and keeps financial permissions separate", () => {
+    const receipt = { ...student, type: "receipt" as const }
+    expect(isReceiptQuery("reçu ABC-1")).toBe(true)
+    expect(isReceiptQuery("REC-123")).toBe(true)
+    expect(isReceiptQuery("Kouassi")).toBe(false)
+    expect(visibleSearchResults([student, receipt], ["payments:read"])).toEqual([receipt])
+    expect(searchScopes(["payments:read"], ["receipt"])).toEqual(["payments:read"])
+    expect(searchResultRoute(receipt)).toBe("/admin/payments")
   })
   it("rejects invalid or unbounded responses", () => {
     expect(SearchResponseSchema.safeParse({ results: [student, classroom] }).success).toBe(true)

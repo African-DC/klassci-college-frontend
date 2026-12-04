@@ -12,6 +12,7 @@ const LABELS = {
   teacher: "Enseignant",
   parent: "Parent / tuteur",
   enrollment: "Inscription",
+  receipt: "Reçu de versement",
 } as const
 
 export function SpotlightPreview({ item, data, pending, failed, actions = [], onAction, onBack, onRetry, onOpen }: {
@@ -68,7 +69,7 @@ export function SpotlightPreview({ item, data, pending, failed, actions = [], on
             </div>
           )}
           <Button className="mt-auto min-h-11 w-full gap-2" onClick={onOpen}>
-            Ouvrir la fiche <ArrowUpRight className="h-4 w-4" />
+            {item.type === "receipt" ? "Ouvrir le journal des versements" : "Ouvrir la fiche"} <ArrowUpRight className="h-4 w-4" />
           </Button>
         </>
       )}
