@@ -11,9 +11,17 @@
       "sections": {
         "Added": [
           {
-            "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles ; les parents et élèves disposent aussi d’une recherche dans leurs dossiers personnels",
+            "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
             "audience": [
               "enseignant"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels",
+            "audience": [
+              "parent",
+              "élève"
             ],
             "pull_request": 588
           },

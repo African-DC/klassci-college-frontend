@@ -263,3 +263,5 @@ publiés, ouverture des listes existantes, sans valeur/rang/montant/URL PDF.
 Debounce, annulation, validation du contrat, pas de persistance. SQL et recette
 parent réel + deux tenants, sans accès administratif. Les aperçus contextuels
 et liens ciblés vers les évaluations/bulletins restent à développer.
+
+Lot 35 complément : pin b8ec502fcdd8c1d4a58b4a05c806684d6bfd83b7 après correction des imports Ruff.
