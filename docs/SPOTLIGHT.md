@@ -230,3 +230,15 @@ recherche/session/fermeture. Actions de navigation centralisées et typées
 vers les listes personnelles ; aucune écriture ni identifiant élève dans URL.
 Tests unitaires des routes et E2E mobile de l'aperçu. Les suggestions
 personnalisées dynamiques et la stabilisation P95 restent à traiter.
+
+Lot 33 : lot 32 vert (12/12 frontend, 10/10 backend, 2379 tests backend,
+3 ignorés, 9/9 E2E, 700/700 HTTP). P95 119,55 / 144,07 / 299,62 / 93,60 /
+177,79 / 416,35 / 150,94 ms (47352645628), 5/7 objectifs. Pin 0dc5bb066c48e1b4b276d67467f9d36beb32cb71 :
+suggestions enseignant à l'ouverture et requête vide, compteurs frais par
+permissions, année et affectations. Masquer les valeurs nulles/0, les
+résultats pendant recherche, erreur ou chargement ; pas de persistance.
+Navigation vers les écrans personnels existants. Cours planifiés aujourd'hui
+(ne tient pas compte des exceptions de calendrier), classes du jour sans
+appel enregistré (pas un indicateur d'appel partiel), évaluations avec notes
+pending/retake_allowed datées au plus tard aujourd'hui. Tests inter-tenant
+et navigation ; pas de changement des sept scénarios HTTP administratifs.

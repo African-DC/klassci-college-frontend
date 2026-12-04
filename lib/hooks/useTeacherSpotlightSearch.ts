@@ -50,3 +50,38 @@ export function useTeacherSpotlightSearch({ query, open, tenantId, userId, acces
   })
   return { ...result, enabled, waiting }
 }
+
+const TeacherSuggestionsSchema = z.object({
+  today_course_count: z.number().int().nonnegative().nullable(),
+  pending_evaluation_count: z.number().int().nonnegative().nullable(),
+  classes_without_call_count: z.number().int().nonnegative().nullable(),
+})
+
+export function useTeacherSpotlightSuggestions({ query, open, tenantId, userId, accessToken }: {
+  query: string
+  open: boolean
+  tenantId: string
+  userId: string
+  accessToken?: string
+}) {
+  const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true" && open && !query.trim() && Boolean(tenantId && userId && accessToken)
+  const result = useQuery({
+    queryKey: ["teacher-spotlight-suggestions", tenantId, userId],
+    queryFn: async ({ signal }) => {
+      if (!accessToken) throw new Error("Session indisponible")
+      const data = await apiFetch<unknown>("/teacher/search/suggestions", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal,
+        cache: "no-store",
+      })
+      return safeValidate(TeacherSuggestionsSchema, data, "GET /teacher/search/suggestions")
+    },
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  return { ...result, enabled }
+}

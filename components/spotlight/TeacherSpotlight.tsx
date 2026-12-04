@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { useTeacherSpotlightSearch } from "@/lib/hooks/useTeacherSpotlightSearch"
-import { ArrowUpRight, CalendarDays, GraduationCap, Search, School, ClipboardList } from "lucide-react"
+import { useTeacherSpotlightSearch, useTeacherSpotlightSuggestions } from "@/lib/hooks/useTeacherSpotlightSearch"
+import { ArrowUpRight, CalendarDays, GraduationCap, Search, School, ClipboardList, UserCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -25,6 +25,13 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
   const [previewKey, setPreviewKey] = useState<string | null>(null)
   const pages = teacherSpotlightPages(query, true)
   const remote = useTeacherSpotlightSearch({ query, open, tenantId, userId, accessToken })
+  const suggestions = useTeacherSpotlightSuggestions({ query, open, tenantId, userId, accessToken })
+  const summary = suggestions.enabled && !suggestions.isFetching && !suggestions.isError ? suggestions.data : undefined
+  const priorities = summary ? [
+    { key: "courses", label: "Cours planifiés aujourd’hui", count: summary.today_course_count, href: "/teacher/timetable" as const, icon: CalendarDays },
+    { key: "grades", label: "Évaluations avec notes en attente", count: summary.pending_evaluation_count, href: "/teacher/grades" as const, icon: ClipboardList },
+    { key: "attendance", label: "Classes du jour sans appel enregistré", count: summary.classes_without_call_count, href: "/teacher/attendance" as const, icon: UserCheck },
+  ].filter(item => item.count !== null && item.count > 0) : []
   const records = remote.enabled && !remote.isFetching && !remote.isError ? remote.data?.results ?? [] : []
   const pending = remote.waiting || (remote.enabled && remote.isFetching)
   const failed = remote.enabled && remote.isError
@@ -78,6 +85,24 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
             {pending && <p role="status" className="p-3 text-sm text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-sm text-muted-foreground">Recherche des dossiers indisponible. Les raccourcis restent accessibles.</p>}
             {!pending && !failed && pages.length === 0 && records.length === 0 && <CommandEmpty>Aucun résultat. Essayez « notes » ou « appel ».</CommandEmpty>}
+            {suggestions.enabled && suggestions.isFetching && <p role="status" className="p-3 text-xs text-muted-foreground">Chargement de mes priorités…</p>}
+            {suggestions.enabled && suggestions.isError && <p className="p-3 text-xs text-muted-foreground">Priorités indisponibles. Vos raccourcis restent accessibles.</p>}
+            {priorities.length > 0 && (
+              <CommandGroup heading="Mes priorités">
+                {priorities.map(item => (
+                  <CommandItem key={item.key} value={`priority-${item.key}`} className="min-h-14 gap-3 px-3" onSelect={() => {
+                    if (!summary) return
+                    changeOpen(false)
+                    router.push(item.href)
+                  }}>
+                    <item.icon className="h-5 w-5 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 font-medium">{item.label}</span>
+                    <span className="rounded-md bg-muted px-2 py-1 text-sm font-semibold tabular-nums">{item.count}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
             {pages.length > 0 && (
               <CommandGroup heading={query.trim() ? "Résultats" : "Mes raccourcis de travail"}>
                 {pages.map(item => (

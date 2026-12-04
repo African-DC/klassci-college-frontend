@@ -231,3 +231,30 @@ test("teacher quick preview is explicit and clears when the query changes", asyn
   await expect(page).toHaveURL(/\/teacher\/grades\?spotlightEvaluation=910001$/)
   await expect(dialog).not.toBeVisible()
 })
+
+test("teacher suggestions are fresh, personal and hidden during a search", async ({ request, page }) => {
+  for (const [tenant, count] of [["klasscie2e", 2], ["klasscie2e2", 0]] as const) {
+    const access = await token(request, tenant, TEST_USERS.teacher)
+    const response = await request.get(`${api}/teacher/search/suggestions`, {
+      headers: { Authorization: `Bearer ${access}` },
+    })
+    expect(response.status()).toBe(200)
+    expect(response.headers()["cache-control"]).toContain("no-store")
+    expect((await response.json()).pending_evaluation_count).toBe(count)
+  }
+  const student = await token(request, "klasscie2e", TEST_USERS.student)
+  expect((await request.get(`${api}/teacher/search/suggestions`, {
+    headers: { Authorization: `Bearer ${student}` },
+  })).status()).toBe(403)
+  await loginAs(page, TEST_USERS.teacher.email, TEST_USERS.teacher.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace enseignant" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight enseignant" })
+  const priority = dialog.getByRole("option").filter({ hasText: "Évaluations avec notes en attente" })
+  await expect(priority).toContainText("2")
+  await dialog.getByRole("combobox").fill("Spotlight evaluation A")
+  await expect(priority).toHaveCount(0)
+  await dialog.getByRole("combobox").fill("")
+  await expect(priority).toBeVisible()
+  await priority.click()
+  await expect(page).toHaveURL(/\/teacher\/grades$/)
+})
