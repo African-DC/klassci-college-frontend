@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import type { Route } from "next"
 import { useTeacherSpotlightSearch } from "@/lib/hooks/useTeacherSpotlightSearch"
 import { ArrowUpRight, CalendarDays, GraduationCap, Search, School, ClipboardList } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { teacherSpotlightPages } from "@/lib/spotlight/teacher-navigation"
+import { teacherRecordAction, teacherRecordKey } from "@/lib/spotlight/teacher-record-action"
 
 export function TeacherSpotlight() {
   const { data: session, status } = useSession()
@@ -21,14 +21,22 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [previewMode, setPreviewMode] = useState(false)
+  const [previewKey, setPreviewKey] = useState<string | null>(null)
   const pages = teacherSpotlightPages(query, true)
   const remote = useTeacherSpotlightSearch({ query, open, tenantId, userId, accessToken })
   const records = remote.enabled && !remote.isFetching && !remote.isError ? remote.data?.results ?? [] : []
   const pending = remote.waiting || (remote.enabled && remote.isFetching)
   const failed = remote.enabled && remote.isError
+  const preview = previewMode ? records.find(item => teacherRecordKey(item) === previewKey) : undefined
+  const previewAction = preview ? teacherRecordAction(preview) : null
   function changeOpen(next: boolean) {
     setOpen(next)
-    if (!next) setQuery("")
+    if (!next) {
+      setQuery("")
+      setPreviewMode(false)
+      setPreviewKey(null)
+    }
   }
 
   useEffect(() => {
@@ -38,6 +46,8 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
       event.preventDefault()
       setOpen(value => !value)
       setQuery("")
+      setPreviewMode(false)
+      setPreviewKey(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -55,14 +65,21 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
       <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:!inset-0 max-sm:!left-0 max-sm:!top-0 max-sm:data-[state=open]:!animate-none max-sm:data-[state=closed]:!animate-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
         <DialogTitle className="pr-12">Spotlight enseignant</DialogTitle>
         <DialogDescription className="pr-12">Ouvrez rapidement vos pages de travail.</DialogDescription>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">{previewMode ? "Sélectionnez un dossier pour l’aperçu." : "Sélectionnez un résultat pour l’ouvrir."}</span>
+          <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0" aria-pressed={previewMode} onClick={() => {
+            setPreviewMode(value => !value)
+            setPreviewKey(null)
+          }}>Mode aperçu</Button>
+        </div>
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, appel, élève, cours…" aria-label="Rechercher dans mon espace enseignant" />
+          <CommandInput value={query} onValueChange={value => { setQuery(value); setPreviewKey(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, appel, élève, cours…" aria-label="Rechercher dans mon espace enseignant" />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {pending && <p role="status" className="p-3 text-sm text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-sm text-muted-foreground">Recherche des dossiers indisponible. Les raccourcis restent accessibles.</p>}
             {!pending && !failed && pages.length === 0 && records.length === 0 && <CommandEmpty>Aucun résultat. Essayez « notes » ou « appel ».</CommandEmpty>}
             {pages.length > 0 && (
-              <CommandGroup heading={query.trim() ? "Résultats" : "Mes raccourcis"}>
+              <CommandGroup heading={query.trim() ? "Résultats" : "Mes raccourcis de travail"}>
                 {pages.map(item => (
                   <CommandItem key={item.href} value={item.href} className="min-h-14 gap-3 px-3" onSelect={() => {
                     changeOpen(false)
@@ -90,18 +107,16 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
               return (
                 <CommandGroup key={group.type} heading={group.label}>
                   {items.map(item => (
-                    <CommandItem key={`${item.type}-${item.id}`} value={`${item.type}-${item.id}`} className="min-h-14 gap-3 px-3" onSelect={() => {
+                    <CommandItem key={teacherRecordKey(item)} value={teacherRecordKey(item)} className="min-h-14 gap-3 px-3" onSelect={() => {
                       if (!remote.enabled || remote.isFetching || remote.isError) return
-                      const href = item.type === "class"
-                        ? `/teacher/classes?spotlightClass=${item.id}`
-                        : item.type === "evaluation"
-                          ? `/teacher/grades?spotlightEvaluation=${item.id}`
-                          : item.type === "student" && item.class_id
-                            ? `/teacher/classes?spotlightClass=${item.class_id}`
-                            : item.type === "course" ? "/teacher/timetable" : null
-                      if (!href) return
+                      if (previewMode) {
+                        setPreviewKey(teacherRecordKey(item))
+                        return
+                      }
+                      const action = teacherRecordAction(item)
+                      if (!action) return
                       changeOpen(false)
-                      router.push(href as Route)
+                      router.push(action.href)
                     }}>
                       <Icon className="h-5 w-5 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1">
@@ -116,6 +131,21 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
             })}
           </CommandList>
         </Command>
+        {preview && previewAction && (
+          <section aria-label="Aperçu du résultat" className="shrink-0 space-y-2 rounded-lg border bg-muted/30 p-3">
+            <p className="text-xs font-medium text-muted-foreground">Aperçu rapide</p>
+            <p className="break-words text-sm font-semibold">{preview.label}</p>
+            {preview.subtitle && <p className="break-words text-xs text-muted-foreground">{preview.subtitle}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button className="min-h-11 flex-1" onClick={() => {
+                if (!remote.enabled || remote.isFetching || remote.isError) return
+                changeOpen(false)
+                router.push(previewAction.href)
+              }}>{previewAction.label}</Button>
+              <Button className="min-h-11" variant="outline" onClick={() => setPreviewKey(null)}>Fermer l’aperçu</Button>
+            </div>
+          </section>
+        )}
       </DialogContent>
     </Dialog>
   )

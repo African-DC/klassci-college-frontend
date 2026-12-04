@@ -218,3 +218,15 @@ et actions métier dédiées non encore livrés. Nouvelle CI à valider.
 Lot 31 complément : Ruff lint réussi, formatage de deux fichiers refusé
 (run 47347405022). Pin 69d35f13e829d0df41a6b96fd8e08db6e86f2133 après correction de formatage ; aucune
 modification des prédicats métier. Nouvelle validation requise.
+
+Lot 32 : lot 31 frontend 11/11 workflows distincts réussis (un doublon
+hygiène annulé), 8/8 E2E, 700/700 HTTP (47347932676). P95 95,72 / 103,19 /
+269,70 / 66,79 / 129,30 / 139,66 / 312,17 ms : 5/7 objectifs.
+Backend lint OK, un fichier à reformater (47347865922). Pin e558b7af22fba8d46dc43b8d919c380471e56473
+avec expressions simplifiées, sans changer les prédicats. Mode aperçu
+explicite pour les quatre types de dossiers, projection déjà autorisée,
+aucun nouvel appel ou stockage ; aperçu masqué immédiatement au changement
+recherche/session/fermeture. Actions de navigation centralisées et typées
+vers les listes personnelles ; aucune écriture ni identifiant élève dans URL.
+Tests unitaires des routes et E2E mobile de l'aperçu. Les suggestions
+personnalisées dynamiques et la stabilisation P95 restent à traiter.
