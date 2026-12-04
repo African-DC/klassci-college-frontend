@@ -302,3 +302,6 @@ n'affichent pas de montant ni de note. Requête uniquement à l'ouverture sans
 texte, annulation via clé et signal, valeurs nulles/0 masquées, pas de stockage.
 Actions vers les pages existantes ; pas de date d'échéance financière déduite.
 Recette inter-tenant et visibilité des priorités en E2E. CI à confirmer.
+
+Lot 38 complément : pin d20a22ce8ee9414cb0ce26e6015af0815466cf15 après correction du lint d'import
+(47370784439) et du format des signatures ; périmètre métier inchangé.
