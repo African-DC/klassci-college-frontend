@@ -315,3 +315,6 @@ inscription courante validée ; aucune lecture de sceau/PDF, aucune promesse
 de délivrance, navigation via les écrans parent existants. Maximum 12 résultats
 parent, toujours 8 élève. Tests SQL, contrat/actions et E2E sans PDF automatique.
 Reçus, recherche documentaire administrative et index de contenu restent à traiter.
+
+Lot 39 complément : pin 72b4cf1928cfa87086d54a447239b923c2ae211a, correction exacte des deux différences Ruff
+(47373290447), aucun changement des règles métier.
