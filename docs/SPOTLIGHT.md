@@ -376,3 +376,13 @@ Composant ReceiptDownload partagé avec admin, jeton explicite, annulation,
 MIME PDF vérifié, pas de téléchargement automatique. Tests API PDF réels,
 refus des reçus orphelins, parcours navigateur et contrôle d'accès avant rendu.
 Nouvelle CI requise ; indexation de contenu et autres archives non traitées.
+
+Lot 45 : lot 44 entièrement vert, 9/9 backend et 11/11 frontend distincts,
+2388 tests réussis, 3 ignorés, 18/18 E2E, 700/700 HTTP. P95 95,46 / 111,03 /
+105,17 / 76,71 / 303,27 / 156,32 / 125,51 ms (47434350255), 6/7 objectifs.
+Pin 56a3b54e7b0c88deb8bcf0b25732ede830a959f5. Annuaire strict multi-fournisseurs pour les requêtes chiffrées :
+UNION ALL des candidats bornés, permissions fraîches, mêmes limites,
+ordre des types et pertinence ; classe traitée séparément. Aucune modification
+sur les cas textuels, le seuil RapidFuzz, le benchmark ou la cible 200 ms.
+Nouvelle recette requise. Recherche documentaire : PDF familles validés ;
+indexation des contenus et archives historiques non achevées.
