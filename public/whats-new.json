@@ -1,11 +1,25 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-03T10:53:00Z",
+  "generated_at": "2026-12-04T01:13:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 386,
+  "total": 388,
   "sections": {
     "Added": [
+      {
+        "text": "Spotlight enseignant : recherchez vos classes et évaluations de l’année courante et ouvrez la liste correspondante",
+        "audience": [
+          "enseignant"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur",
+        "audience": [
+          "enseignant"
+        ],
+        "pull_request": 588
+      },
       {
         "text": "Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits",
         "audience": [
@@ -31,22 +45,6 @@
         "text": "Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique",
         "audience": [
           "admin et support KLASSCI"
-        ],
-        "pull_request": null
-      },
-      {
-        "text": "Paramètres : horaires scolaires et durée des créneaux personnalisables par établissement dans l'onglet Emploi du temps",
-        "audience": [
-          "direction",
-          "administration"
-        ],
-        "pull_request": null
-      },
-      {
-        "text": "Recherche des enseignants : noms dans tous les ordres, accents, espaces et petites erreurs de frappe, avec recherche sur l'ensemble des enseignants du tenant",
-        "audience": [
-          "direction",
-          "secrétariat"
         ],
         "pull_request": null
       }

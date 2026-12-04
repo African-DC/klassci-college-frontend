@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-03T10:53:00Z",
+  "generated_at": "2026-12-04T01:13:00Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,20 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Spotlight enseignant : recherchez vos classes et évaluations de l’année courante et ouvrez la liste correspondante",
+            "audience": [
+              "enseignant"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur",
+            "audience": [
+              "enseignant"
+            ],
+            "pull_request": 588
+          },
           {
             "text": "Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits",
             "audience": [

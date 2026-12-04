@@ -193,3 +193,13 @@ d’identité. Aucun appel à /admin/search, aucune donnée élève ni persistan
 Les pages métier conservent leurs contrôles serveur. La recherche de classes
 et d’évaluations affectées nécessite une recette séparée ; V1 n’est pas la
 validation complète du chantier enseignant.
+
+Lot 30 : lot 29, 10/11 workflows distincts frontend réussis, release feed
+à régénérer ; 6/6 E2E, 700/700 HTTP (47234224971), P95 préfixe 218,48 ms,
+6/7 objectifs. La performance redevient en validation. Recherche distante
+enseignant sous le flag de build existant, POST /teacher/search, JWT explicite,
+cache tenant/compte et annulation, résultats masqués pendant le debounce,
+les erreurs et le chargement. Classes et évaluations personnelles de l'année
+courante, quatre par catégorie, aucun appel admin. Navigation vers les listes
+personnelles filtrées par ID, sans créer de chemin de saisie non vérifié.
+Pin backend 24522372403476c38915569bc062cac7b70217cc. La recherche des élèves et cours reste à traiter.

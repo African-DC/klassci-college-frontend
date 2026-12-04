@@ -160,3 +160,25 @@ test("grade suggestion opens the existing supervision filter", async ({ page }) 
   await expect(page).toHaveURL(/\/admin\/grades\?tab=todo$/)
   await expect(page.getByRole("tab", { name: /^À saisir/ })).toHaveAttribute("aria-selected", "true")
 })
+
+
+test("teacher search is personal and never exposes the admin directory", async ({ request, page }) => {
+  for (const [tenant, label] of [["klasscie2e", "6ème Z9"], ["klasscie2e2", "5ème Z9"]] as const) {
+    const access = await token(request, tenant, TEST_USERS.teacher)
+    const response = await request.post(`${api}/teacher/search`, { headers: { Authorization: `Bearer ${access}` }, data: { q: "Spotlight evaluation A" } })
+    expect(response.status()).toBe(200)
+    expect(response.headers()["cache-control"]).toContain("no-store")
+    expect((await response.json()).results).toEqual([
+      expect.objectContaining({ type: "evaluation", id: 910001, subtitle: expect.stringContaining(label) }),
+    ])
+  }
+  const student = await token(request, "klasscie2e", TEST_USERS.student)
+  expect((await request.post(`${api}/teacher/search`, { headers: { Authorization: `Bearer ${student}` }, data: { q: "Spotlight" } })).status()).toBe(403)
+  await loginAs(page, TEST_USERS.teacher.email, TEST_USERS.teacher.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace enseignant" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight enseignant" })
+  await dialog.getByRole("combobox").fill("Spotlight evaluation A")
+  await dialog.getByRole("option").filter({ hasText: "Spotlight evaluation A" }).click()
+  await expect(page).toHaveURL(/\/teacher\/grades\?spotlightEvaluation=910001$/)
+  await expect(page.getByRole("button", { name: "Afficher toutes mes évaluations" })).toBeVisible()
+})
