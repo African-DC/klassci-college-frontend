@@ -181,3 +181,15 @@ annulé ; CI backend : test de révocation bloqué par le simulateur SQL.
 Pin backend a7560cdcfa4a9c5f1d3d71865c92b373c684d2ad : simulateur adapté sans affaiblir la révocation,
 réutilisation des noms normalisés au classement et construction différée de
 la requête fuzzy ; mêmes scores, limites et droits. Rejouer les sept scénarios.
+
+Lot 29 : lot 28 validé (2378 tests backend réussis, 3 ignorés, 20 workflows
+distincts réussis, 6/6 E2E, 700/700 HTTP). P95 97,35 / 107,89 / 196,41 /
+76,32 / 146,41 / 154,00 / 134,71 ms (47227701894) : 7/7 sous 200 ms sur ce
+runner, à confirmer avant pilote. Portail enseignant V1 : catalogue local
+partagé avec TeacherNav, cinq parcours existants, recherche accents et mots
+métier, déclencheur visible mobile et bureau, clavier facultatif, session
+enseignant valide exigée, état effacé à la fermeture ou au changement
+d’identité. Aucun appel à /admin/search, aucune donnée élève ni persistance.
+Les pages métier conservent leurs contrôles serveur. La recherche de classes
+et d’évaluations affectées nécessite une recette séparée ; V1 n’est pas la
+validation complète du chantier enseignant.
