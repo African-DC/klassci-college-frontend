@@ -276,3 +276,7 @@ par ID ; aucune récupération PDF déclenchée ni contournement de retenue.
 L'évaluation ouvre encore Mes notes : l'ID évaluation diffère de l'ID note,
 et le contrat de l'écran doit être aligné avant ciblage. Tests E2E parent
 mobile et filtre bulletin arbitraire, tests unitaires routes. CI à confirmer.
+
+Lot 36 complément : le lint passe, Ruff format refuse toujours le fichier
+(run 47368545636). Signature élève de 101 caractères repliée ; la CI backend
+conserve le contrôle bloquant et imprime le diff en cas d'échec. Pin fca739de6031aa92ebfc51bb7cda57ee7bc6a7c9.
