@@ -1,49 +1,14 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
-import { ArrowLeft, Download } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { usePermissions } from "@/lib/hooks/usePermissions"
 import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
-import { apiFetchBlob } from "@/lib/api/client"
-import { downloadBlob } from "@/lib/utils"
+import { ReceiptDownload } from "@/components/shared/fees/ReceiptDownload"
 
-function ReceiptDownload({ paymentId, accessToken }: { paymentId: number; accessToken: string }) {
-  const request = useRef<AbortController | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
-  useEffect(() => () => { request.current?.abort() }, [])
-  async function download() {
-    if (request.current) return
-    const controller = new AbortController()
-    request.current = controller
-    setBusy(true)
-    setError(false)
-    try {
-      const blob = await apiFetchBlob(`/payments/${paymentId}/receipt`, {
-        accessToken, signal: controller.signal,
-      })
-      if (!controller.signal.aborted) downloadBlob(blob, `recu-${paymentId}.pdf`)
-    } catch {
-      if (!controller.signal.aborted) setError(true)
-    } finally {
-      if (!controller.signal.aborted) setBusy(false)
-      if (request.current === controller) request.current = null
-    }
-  }
-  return (
-    <div className="space-y-2">
-      <Button className="min-h-11 w-full gap-2 sm:w-auto" disabled={busy} onClick={() => void download()}>
-        <Download className="h-4 w-4" />
-        {busy ? "Chargement…" : "Télécharger le reçu PDF"}
-      </Button>
-      {error && <p role="alert" className="text-sm text-destructive">Reçu indisponible ou accès retiré.</p>}
-    </div>
-  )
-}
 
 export function SpotlightReceiptClient({ paymentId }: { paymentId: number }) {
   const { data: session, status } = useSession()

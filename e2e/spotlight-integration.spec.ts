@@ -436,7 +436,7 @@ test("receipt search and preview isolate tenant references without generating PD
   expect(pdfs).toEqual([])
 })
 
-test("family receipts recheck ownership, exclude orphan receipts and never generate PDF", async ({ request, page }) => {
+test("family receipts recheck ownership and download only on explicit action", async ({ request, page }) => {
   const parent = { email: "parent.kone@klassci.com", password: TEST_USERS.student.password }
   const access = await token(request, "klasscie2e", parent)
   const student = await token(request, "klasscie2e", TEST_USERS.student)
@@ -463,19 +463,37 @@ test("family receipts recheck ownership, exclude orphan receipts and never gener
       headers: { Authorization: `Bearer ${accessToken}` }, data: { id: 910001 },
     })
     expect(denied.status()).toBe(404)
+    const deniedPdf = await request.post(`${api}/${portal}/search/receipt/pdf`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, data: { id: 910001 },
+    })
+    expect(deniedPdf.status()).toBe(404)
+    const allowedPdf = await request.post(`${api}/${portal}/search/receipt/pdf`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, data: { id: 910002 },
+    })
+    expect(allowedPdf.status()).toBe(200)
+    expect(allowedPdf.headers()["content-type"]).toContain("application/pdf")
+    expect(allowedPdf.headers()["cache-control"]).toContain("no-store")
+    expect((await allowedPdf.body()).subarray(0, 5).toString()).toBe("%PDF-")
   }
   expect(await find(other, "student", "REC-FAMILY-ALPHA")).toEqual([])
   expect(await find(other, "student", "REC-FAMILY-BETA")).toHaveLength(1)
   await loginAs(page, parent.email, parent.password)
   const pdfs: string[] = []
-  page.on("request", req => { if (/\/payments\/\d+\/receipt/.test(req.url())) pdfs.push(req.url()) })
+  page.on("request", req => { if (/\/payments\/\d+\/receipt|\/search\/receipt\/pdf/.test(req.url())) pdfs.push(req.url()) })
   await page.getByRole("button", { name: "Rechercher dans mon espace parent" }).click()
   const dialog = page.getByRole("dialog", { name: "Spotlight parent" })
   await dialog.getByRole("combobox").fill("REC-FAMILY-ALPHA")
   await dialog.getByRole("option").filter({ hasText: "Reçu · REC-FAMILY-ALPHA" }).click()
   await expect(page).toHaveURL(/\/parent\/receipts\/910002$/)
   await expect(page.getByText("Reçu · REC-FAMILY-ALPHA", { exact: true })).toBeVisible()
+  expect(pdfs).toEqual([])
+  const download = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Télécharger le reçu PDF" }).click()
+  expect((await download).suggestedFilename()).toBe("recu-910002.pdf")
+  expect(pdfs).toHaveLength(1)
+  expect(pdfs[0]).toContain("/parent/search/receipt/pdf")
   await page.goto("/parent/receipts/910001")
   await expect(page.getByText("Reçu indisponible ou accès retiré.")).toBeVisible()
-  expect(pdfs).toEqual([])
+  await expect(page.getByRole("button", { name: "Télécharger le reçu PDF" })).toHaveCount(0)
+  expect(pdfs).toHaveLength(1)
 })

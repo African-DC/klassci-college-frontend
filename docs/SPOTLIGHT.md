@@ -366,3 +366,13 @@ ni de contournement du health check. Nouvelle CI requise.
 
 Lot 43 complément : pin f0d46d304e5d839bc528041773a0cbe7400d8556, correctif exact du diff Ruff (47422131096).
 Installation OpenTelemetry 1.45.3 et lint réussis ; recette à confirmer.
+
+Lot 44 : lot 43 entièrement vert (9/9 backend, 11/11 frontend, 2388 tests,
+3 ignorés, 18/18 E2E, 700/700 HTTP). P95 108,17 / 279,88 / 114,89 / 83,28 /
+155,21 / 165,89 / 296,06 ms (47422527115), 5/7 objectifs. Pin ac100bc77f388730c3cbd26d7ec08894848e7983.
+Téléchargement familial POST avec identifiant dans le corps, même reçu A4,
+notes internes masquées par le backend, SQL propriétaire avant chargement.
+Composant ReceiptDownload partagé avec admin, jeton explicite, annulation,
+MIME PDF vérifié, pas de téléchargement automatique. Tests API PDF réels,
+refus des reçus orphelins, parcours navigateur et contrôle d'accès avant rendu.
+Nouvelle CI requise ; indexation de contenu et autres archives non traitées.

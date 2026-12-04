@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, Receipt } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { ReceiptDownload } from "@/components/shared/fees/ReceiptDownload"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { apiFetch, safeValidate } from "@/lib/api/client"
 import { FamilyResultSchema } from "@/lib/hooks/useFamilySpotlightSearch"
@@ -59,7 +60,7 @@ export function FamilyReceiptClient({ role, paymentId, backHref }: { role: Famil
                 <div><dt className="text-xs text-muted-foreground">Date du versement</dt><dd>{record.subtitle ?? "—"}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Statut</dt><dd>Encaissé</dd></div>
               </dl>
-              <p className="text-sm text-muted-foreground">Pour obtenir le reçu officiel, contactez le service de caisse de votre établissement.</p>
+              {token && <ReceiptDownload key={JSON.stringify([role, session?.tenantId, session?.user?.id, paymentId])} portal={role} paymentId={paymentId} accessToken={token} />}
             </>
           )}
         </CardContent>
