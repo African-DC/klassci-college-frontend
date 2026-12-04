@@ -323,3 +323,17 @@ test("student bulletin filter never opens an arbitrary PDF", async ({ page }) =>
   await page.getByRole("button", { name: "Afficher tous mes bulletins" }).click()
   expect(downloads).toEqual([])
 })
+
+test("student Spotlight targets the evaluation ID in the owned grades response", async ({ page }) => {
+  await loginAs(page, TEST_USERS.student.email, TEST_USERS.student.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace élève" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight élève" })
+  await dialog.getByRole("combobox").fill("Spotlight evaluation B")
+  await dialog.getByRole("option").filter({ hasText: "Spotlight evaluation B" }).click()
+  await expect(page).toHaveURL(/\/student\/grades\?spotlightEvaluation=910002$/)
+  await expect(page.getByRole("row").filter({ hasText: "Spotlight evaluation B" })).toContainText("12/20")
+  await expect(page.getByRole("button", { name: "Afficher toutes mes notes" })).toBeVisible()
+  await page.goto("/student/grades?spotlightEvaluation=9007199254740991")
+  await expect(page.getByText("Aucune évaluation correspondante dans votre espace.")).toBeVisible()
+  await expect(page.getByRole("row").filter({ hasText: "Spotlight evaluation B" })).toHaveCount(0)
+})

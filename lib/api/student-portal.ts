@@ -7,10 +7,10 @@ import type { ScheduleEvent } from "@/lib/contracts/schedule-events"
 import { apiFetch, apiFetchBlob, safeValidate } from "./client"
 import {
   StudentDashboardSchema,
-  StudentGradesResponseSchema,
+  StudentOwnGradesSchema,
   StudentAttendanceResponseSchema,
   type StudentDashboard,
-  type StudentGradesResponse,
+  type StudentOwnGrades,
   type StudentFeesResponse,
   type StudentBulletin,
   type StudentAttendanceResponse,
@@ -94,10 +94,10 @@ export const studentPortalApi = {
   },
 
   // Notes par matière et trimestre
-  getGrades: async (trimester?: string): Promise<StudentGradesResponse> => {
+  getGrades: async (trimester?: string): Promise<StudentOwnGrades> => {
     const query = trimester ? `?${new URLSearchParams({ trimester })}` : ""
     const res = await apiFetch<unknown>(`/student/grades${query}`)
-    return safeValidate(StudentGradesResponseSchema, unwrapResponse(res), "GET /student/grades")
+    return safeValidate(StudentOwnGradesSchema, unwrapResponse(res), "GET /student/grades")
   },
 
   // Emploi du temps de la classe de l'élève. Le BE renvoie une enveloppe
