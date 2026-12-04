@@ -290,3 +290,36 @@ test("family search is restricted to linked children and personal evaluations", 
   await expect(page).toHaveURL(/\/parent\/children\?spotlightChild=\d+$/)
   await expect(page.getByRole("button", { name: "Afficher tous mes enfants" })).toBeVisible()
 })
+
+test("family quick preview clears on query change and opens owned child", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, "parent.kone@klassci.com", TEST_USERS.student.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace parent" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight parent" })
+  const input = dialog.getByRole("combobox")
+  await dialog.getByRole("button", { name: "Mode aperçu" }).click()
+  await input.fill("E2E001")
+  await dialog.getByRole("option").filter({ hasText: "Ouvrir mon enfant" }).click()
+  const preview = dialog.getByRole("region", { name: "Aperçu du résultat" })
+  await expect(preview).toBeVisible()
+  await input.fill("SPOTALPHA01")
+  await expect(preview).toHaveCount(0)
+  await input.fill("E2E001")
+  await dialog.getByRole("option").filter({ hasText: "Ouvrir mon enfant" }).click()
+  await preview.getByRole("button", { name: "Ouvrir mon enfant" }).click()
+  await expect(page).toHaveURL(/\/parent\/children\?spotlightChild=\d+$/)
+  await expect(dialog).not.toBeVisible()
+})
+
+test("student bulletin filter never opens an arbitrary PDF", async ({ page }) => {
+  await loginAs(page, TEST_USERS.student.email, TEST_USERS.student.password)
+  const downloads: string[] = []
+  page.on("request", request => {
+    if (/\/student\/bulletins\/\d+\/pdf/.test(request.url())) downloads.push(request.url())
+  })
+  await page.goto("/student/bulletins?spotlightBulletin=9007199254740991")
+  await expect(page.getByRole("button", { name: "Afficher tous mes bulletins" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Télécharger le bulletin/ })).toHaveCount(0)
+  await page.getByRole("button", { name: "Afficher tous mes bulletins" }).click()
+  expect(downloads).toEqual([])
+})

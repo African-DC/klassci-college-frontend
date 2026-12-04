@@ -265,3 +265,14 @@ parent réel + deux tenants, sans accès administratif. Les aperçus contextuels
 et liens ciblés vers les évaluations/bulletins restent à développer.
 
 Lot 35 complément : pin b8ec502fcdd8c1d4a58b4a05c806684d6bfd83b7 après correction des imports Ruff.
+
+Lot 36 : backend lot 35 8/9 workflows distincts, lint/imports corrigés mais
+Ruff format refusait family_spotlight_repository.py (47367669397).
+Pin 6de47b1a1cb36470904fb636a1d086260ebf45d1, simplification de la projection enfant et alias bulletin(s).
+Aperçu familial facultatif fondé uniquement sur les projections déjà
+retournées, pas de requête supplémentaire, effacement sur changement de
+requête/session ou fermeture. L'action bulletin filtre la liste personnelle
+par ID ; aucune récupération PDF déclenchée ni contournement de retenue.
+L'évaluation ouvre encore Mes notes : l'ID évaluation diffère de l'ID note,
+et le contrat de l'écran doit être aligné avant ciblage. Tests E2E parent
+mobile et filtre bulletin arbitraire, tests unitaires routes. CI à confirmer.

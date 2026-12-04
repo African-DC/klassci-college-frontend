@@ -9,7 +9,7 @@ const actions: Record<FamilyRole, Partial<Record<FamilyRecord["type"], (id: numb
   },
   student: {
     evaluation: () => ({ href: "/student/grades", label: "Ouvrir mes notes" }),
-    bulletin: () => ({ href: "/student/bulletins", label: "Ouvrir mes bulletins" }),
+    bulletin: id => ({ href: `/student/bulletins?spotlightBulletin=${id}` as Route, label: "Ouvrir mon bulletin" }),
   },
 }
 

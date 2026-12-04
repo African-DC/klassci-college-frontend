@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description: "Bulletins scolaires publiés",
 }
 
-export default function StudentBulletinsPage() {
-  return <StudentBulletinsClient />
+export default async function StudentBulletinsPage({ searchParams }: { searchParams: Promise<{ spotlightBulletin?: string }> }) {
+  const { spotlightBulletin } = await searchParams
+  const id = /^[1-9]\d*$/.test(spotlightBulletin ?? "") ? Number(spotlightBulletin) : undefined
+  return <StudentBulletinsClient key={spotlightBulletin ?? "all"} spotlightBulletinId={Number.isSafeInteger(id) ? id : undefined} />
 }

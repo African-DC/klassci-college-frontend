@@ -21,15 +21,24 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const [previewMode, setPreviewMode] = useState(false)
+  const [previewKey, setPreviewKey] = useState<string | null>(null)
   const pages = familySpotlightPages(role, role, query)
   const remote = useFamilySpotlightSearch({ role, query, open, tenantId, userId, accessToken })
   const pending = remote.waiting || (remote.enabled && remote.isFetching)
   const failed = remote.enabled && remote.isError
   const records = remote.enabled && !pending && !failed ? (remote.data?.results ?? []).filter(item => familyRecordAction(role, item)) : []
 
+  const preview = previewMode ? records.find(item => `${item.type}-${item.id}` === previewKey) : undefined
+  const previewAction = preview ? familyRecordAction(role, preview) : null
+
   function changeOpen(next: boolean) {
     setOpen(next)
-    if (!next) setQuery("")
+    if (!next) {
+      setQuery("")
+      setPreviewMode(false)
+      setPreviewKey(null)
+    }
   }
 
   useEffect(() => {
@@ -39,6 +48,8 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
       event.preventDefault()
       setOpen(value => !value)
       setQuery("")
+      setPreviewMode(false)
+      setPreviewKey(null)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -56,8 +67,15 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
       <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:!inset-0 max-sm:!left-0 max-sm:!top-0 max-sm:data-[state=open]:!animate-none max-sm:data-[state=closed]:!animate-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:h-11 [&>button:last-child]:w-11">
         <DialogTitle className="pr-12">Spotlight {label}</DialogTitle>
         <DialogDescription className="pr-12">Retrouvez rapidement les pages de votre espace.</DialogDescription>
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">{previewMode ? "Sélectionnez un dossier pour l’aperçu." : "Sélectionnez un résultat pour l’ouvrir."}</span>
+          <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0" aria-pressed={previewMode} onClick={() => {
+            setPreviewMode(value => !value)
+            setPreviewKey(null)
+          }}>Mode aperçu</Button>
+        </div>
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, bulletins, emploi du temps…" aria-label={`Rechercher dans mon espace ${label}`} />
+          <CommandInput value={query} onValueChange={value => { setQuery(value); setPreviewKey(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, bulletins, emploi du temps…" aria-label={`Rechercher dans mon espace ${label}`} />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {pending && <p role="status" className="p-3 text-xs text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-xs text-muted-foreground">Recherche indisponible. Vos raccourcis restent accessibles.</p>}
@@ -95,6 +113,10 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
                     return (
                       <CommandItem key={`${item.type}-${item.id}`} value={`${item.type}-${item.id}`} className="min-h-14 gap-3 px-3" onSelect={() => {
                         if (!remote.enabled || pending || failed) return
+                        if (previewMode) {
+                          setPreviewKey(`${item.type}-${item.id}`)
+                          return
+                        }
                         changeOpen(false)
                         router.push(action.href)
                       }}>
@@ -112,6 +134,22 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
             })}
           </CommandList>
         </Command>
+        {preview && previewAction && (
+          <section aria-label="Aperçu du résultat" className="shrink-0 space-y-2 rounded-lg border bg-muted/30 p-3">
+            <p className="text-xs font-medium text-muted-foreground">Aperçu rapide</p>
+            <p className="break-words text-sm font-semibold">{preview.label}</p>
+            {preview.subtitle && <p className="break-words text-xs text-muted-foreground">{preview.subtitle}</p>}
+            {preview.type === "bulletin" && <p className="text-xs text-muted-foreground">Consultez les conditions de disponibilité dans Mes bulletins.</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button className="min-h-11 flex-1" onClick={() => {
+                if (!remote.enabled || pending || failed) return
+                changeOpen(false)
+                router.push(previewAction.href)
+              }}>{previewAction.label}</Button>
+              <Button variant="outline" className="min-h-11" onClick={() => setPreviewKey(null)}>Fermer l’aperçu</Button>
+            </div>
+          </section>
+        )}
       </DialogContent>
     </Dialog>
   )

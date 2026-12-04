@@ -16,8 +16,10 @@ import { studentPortalApi } from "@/lib/api/student-portal"
 import { DataError } from "@/components/shared/DataError"
 import type { StudentBulletin } from "@/lib/contracts/student-portal"
 
-export function StudentBulletinsClient() {
+export function StudentBulletinsClient({ spotlightBulletinId }: { spotlightBulletinId?: number } = {}) {
   const { data: bulletins, isLoading, isError, refetch } = useStudentBulletins()
+  const [selectedId, setSelectedId] = useState(spotlightBulletinId)
+  const visibleBulletins = bulletins?.filter(item => selectedId === undefined || item.id === selectedId)
 
   return (
     <div className="space-y-6">
@@ -26,6 +28,7 @@ export function StudentBulletinsClient() {
         <p className="text-sm text-muted-foreground">Bulletins scolaires publiés</p>
       </div>
 
+      {selectedId !== undefined && <Button variant="outline" className="min-h-11" onClick={() => setSelectedId(undefined)}>Afficher tous mes bulletins</Button>}
       {isLoading ? (
         <BulletinsSkeleton />
       ) : isError ? (
@@ -40,9 +43,11 @@ export function StudentBulletinsClient() {
             Vos bulletins apparaîtront ici après publication par l&apos;administration.
           </p>
         </div>
+      ) : !visibleBulletins?.length ? (
+        <p role="status" className="text-sm text-muted-foreground">Aucun bulletin correspondant dans votre espace.</p>
       ) : (
         <div className="space-y-3">
-          {bulletins.map((bulletin) => (
+          {visibleBulletins.map((bulletin) => (
             <BulletinCard key={bulletin.id} bulletin={bulletin} />
           ))}
         </div>
