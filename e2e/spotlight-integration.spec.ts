@@ -182,3 +182,31 @@ test("teacher search is personal and never exposes the admin directory", async (
   await expect(page).toHaveURL(/\/teacher\/grades\?spotlightEvaluation=910001$/)
   await expect(page.getByRole("button", { name: "Afficher toutes mes évaluations" })).toBeVisible()
 })
+
+test("teacher pupils and courses stay in their assigned current-year classes", async ({ request, page }) => {
+  const a = await token(request, "klasscie2e", TEST_USERS.teacher)
+  const b = await token(request, "klasscie2e2", TEST_USERS.teacher)
+  const find = async (access: string, q: string) => {
+    const response = await request.post(`${api}/teacher/search`, {
+      headers: { Authorization: `Bearer ${access}` }, data: { q },
+    })
+    expect(response.status()).toBe(200)
+    return (await response.json()).results
+  }
+  // Alpha is still a prospect; Beta is validated. Keep the financial and review fixtures unchanged.
+  expect(await find(a, "SPOTALPHA01")).toEqual([])
+  expect(await find(a, "SPOTBETA01")).toEqual([])
+  expect(await find(b, "SPOTALPHA01")).toEqual([])
+  expect(await find(b, "SPOTBETA01")).toEqual([
+    expect.objectContaining({ type: "student", id: 910001, class_id: 910001, label: "Spotbeta Fictif", subtitle: "5ème Z9" }),
+  ])
+  const own = await find(a, "Spotlight evaluation fixture")
+  expect(own).toContainEqual(expect.objectContaining({ type: "course", id: 910001, label: "Spotlight evaluation fixture · 6ème Z9", subtitle: "Lundi · 08:00–09:00" }))
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, TEST_USERS.teacher.email, TEST_USERS.teacher.password)
+  await page.getByRole("button", { name: "Rechercher dans mon espace enseignant" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight enseignant" })
+  await dialog.getByRole("combobox").fill("Spotlight evaluation fixture")
+  await dialog.getByRole("option").filter({ hasText: "Mon emploi du temps" }).click()
+  await expect(page).toHaveURL(/\/teacher\/timetable$/)
+})

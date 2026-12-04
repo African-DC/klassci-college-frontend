@@ -8,11 +8,12 @@ import { useDebounce } from "./useDebounce"
 
 const TeacherSearchResponseSchema = z.object({
   results: z.array(z.object({
-    type: z.enum(["class", "evaluation"]),
+    type: z.enum(["class", "evaluation", "student", "course"]),
     id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     label: z.string(),
     subtitle: z.string().nullish(),
-  })).max(8),
+    class_id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullish(),
+  }).refine(item => item.type !== "student" || item.class_id != null)).max(16),
 })
 
 export function useTeacherSpotlightSearch({ query, open, tenantId, userId, accessToken }: {

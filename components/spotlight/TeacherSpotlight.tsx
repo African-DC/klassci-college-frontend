@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import type { Route } from "next"
 import { useTeacherSpotlightSearch } from "@/lib/hooks/useTeacherSpotlightSearch"
-import { ArrowUpRight, Search } from "lucide-react"
+import { ArrowUpRight, CalendarDays, GraduationCap, Search, School, ClipboardList } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -56,7 +56,7 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
         <DialogTitle className="pr-12">Spotlight enseignant</DialogTitle>
         <DialogDescription className="pr-12">Ouvrez rapidement vos pages de travail.</DialogDescription>
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, appel, classe, évaluation…" aria-label="Rechercher dans mon espace enseignant" />
+          <CommandInput value={query} onValueChange={setQuery} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Notes, appel, élève, cours…" aria-label="Rechercher dans mon espace enseignant" />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {pending && <p role="status" className="p-3 text-sm text-muted-foreground">Recherche dans mes dossiers…</p>}
             {failed && <p role="alert" className="p-3 text-sm text-muted-foreground">Recherche des dossiers indisponible. Les raccourcis restent accessibles.</p>}
@@ -78,26 +78,42 @@ function TeacherSpotlightContent({ tenantId, userId, accessToken }: { tenantId: 
                 ))}
               </CommandGroup>
             )}
-            {records.length > 0 && (
-              <CommandGroup heading="Mes classes et évaluations">
-                {records.map(item => (
-                  <CommandItem key={`${item.type}-${item.id}`} value={`${item.type}-${item.id}`} className="min-h-14 gap-3 px-3" onSelect={() => {
-                    if (!remote.enabled || remote.isFetching || remote.isError) return
-                    changeOpen(false)
-                    router.push((item.type === "class"
-                      ? `/teacher/classes?spotlightClass=${item.id}`
-                      : `/teacher/grades?spotlightEvaluation=${item.id}`) as Route)
-                  }}>
-                    <Search className="h-5 w-5 shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{item.label}</span>
-                      <span className="block text-xs text-muted-foreground">{item.type === "class" ? "Ma classe" : item.subtitle ?? "Mon évaluation"}</span>
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
+            {([
+              { type: "class", label: "Mes classes", icon: School },
+              { type: "evaluation", label: "Mes évaluations", icon: ClipboardList },
+              { type: "student", label: "Mes élèves", icon: GraduationCap },
+              { type: "course", label: "Mes cours", icon: CalendarDays },
+            ] as const).map(group => {
+              const items = records.filter(item => item.type === group.type)
+              const Icon = group.icon
+              if (!items.length) return null
+              return (
+                <CommandGroup key={group.type} heading={group.label}>
+                  {items.map(item => (
+                    <CommandItem key={`${item.type}-${item.id}`} value={`${item.type}-${item.id}`} className="min-h-14 gap-3 px-3" onSelect={() => {
+                      if (!remote.enabled || remote.isFetching || remote.isError) return
+                      const href = item.type === "class"
+                        ? `/teacher/classes?spotlightClass=${item.id}`
+                        : item.type === "evaluation"
+                          ? `/teacher/grades?spotlightEvaluation=${item.id}`
+                          : item.type === "student" && item.class_id
+                            ? `/teacher/classes?spotlightClass=${item.class_id}`
+                            : item.type === "course" ? "/teacher/timetable" : null
+                      if (!href) return
+                      changeOpen(false)
+                      router.push(href as Route)
+                    }}>
+                      <Icon className="h-5 w-5 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{item.label}</span>
+                        <span className="block text-xs text-muted-foreground">{item.subtitle ?? group.label}{item.type === "student" ? " · Ouvrir ma classe" : item.type === "course" ? " · Mon emploi du temps" : ""}</span>
+                      </span>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )
+            })}
           </CommandList>
         </Command>
       </DialogContent>

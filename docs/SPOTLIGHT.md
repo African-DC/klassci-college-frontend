@@ -203,3 +203,14 @@ les erreurs et le chargement. Classes et évaluations personnelles de l'année
 courante, quatre par catégorie, aucun appel admin. Navigation vers les listes
 personnelles filtrées par ID, sans créer de chemin de saisie non vérifié.
 Pin backend 24522372403476c38915569bc062cac7b70217cc. La recherche des élèves et cours reste à traiter.
+
+Lot 31 : lot 30 frontend 12/12 exécutions réussies, 7/7 E2E intégrés,
+700/700 HTTP (47242746380), P95 150,62 / 169,07 / 298,10 / 112,38 /
+219,62 / 235,34 / 207,61 ms : 3/7 sous 200 ms. CI backend bloquée par
+l'ordre des imports, tests non exécutés. Pin 2c7cfe3ae6fdc3d034001f31adc14479ff6ba5ad corrige les imports
+et ajoute les élèves validés des classes affectées et cours personnels.
+Quatre groupes de résultats, maximum 16, contrat validé ; les élèves ouvrent
+la classe personnelle et les cours l'emploi du temps, aucun identifiant élève
+dans l'URL. Recette intégrée avec créneaux synthétiques et élève prospect
+exclu, élève validé visible dans son seul établissement. Quick Preview détaillé
+et actions métier dédiées non encore livrés. Nouvelle CI à valider.
