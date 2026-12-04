@@ -214,3 +214,7 @@ la classe personnelle et les cours l'emploi du temps, aucun identifiant élève
 dans l'URL. Recette intégrée avec créneaux synthétiques et élève prospect
 exclu, élève validé visible dans son seul établissement. Quick Preview détaillé
 et actions métier dédiées non encore livrés. Nouvelle CI à valider.
+
+Lot 31 complément : Ruff lint réussi, formatage de deux fichiers refusé
+(run 47347405022). Pin 69d35f13e829d0df41a6b96fd8e08db6e86f2133 après correction de formatage ; aucune
+modification des prédicats métier. Nouvelle validation requise.
