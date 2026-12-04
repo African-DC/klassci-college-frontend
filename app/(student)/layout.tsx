@@ -11,7 +11,7 @@ export default function StudentLayout({
   children: React.ReactNode
 }) {
   return (
-    <PortalShell label="Eleve" nav={<StudentNav />} search={<FamilySpotlight role="student" />}>
+    <PortalShell label="Eleve" nav={<StudentNav />} search={<FamilySpotlight role="student" label="élève" />}>
       {children}
     </PortalShell>
   )

@@ -9,18 +9,17 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { familySpotlightPages, type FamilyRole } from "@/lib/spotlight/family-navigation"
 
-export function FamilySpotlight({ role }: { role: FamilyRole }) {
+export function FamilySpotlight({ role, label }: { role: FamilyRole; label: string }) {
   const { data: session, status } = useSession()
   if (status !== "authenticated" || session?.error || !session?.user?.id || !session.tenantId || session.user.role !== role) return null
-  return <FamilyPalette key={JSON.stringify([session.tenantId, session.user.id, role])} role={role} />
+  return <FamilyPalette key={JSON.stringify([session.tenantId, session.user.id, role])} role={role} label={label} />
 }
 
-function FamilyPalette({ role }: { role: FamilyRole }) {
+function FamilyPalette({ role, label }: { role: FamilyRole; label: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const pages = familySpotlightPages(role, role, query)
-  const label = role === "parent" ? "parent" : "élève"
 
   function changeOpen(next: boolean) {
     setOpen(next)
