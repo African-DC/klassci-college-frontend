@@ -443,6 +443,18 @@ jobs:
         if: always()
         run: python scripts/spotlight-pool-comparison.py
 
+      - name: Verify concurrent tenant isolation on baseline pool
+        run: python scripts/spotlight-multitenant-load.py
+
+      - name: Upload concurrent tenant isolation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-multitenant-load
+          path: spotlight-multitenant-load.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       # ─── Diagnostics on failure ────────────────────────────────────────
       - name: Tail BE log
         if: failure()
