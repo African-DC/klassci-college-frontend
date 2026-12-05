@@ -30,6 +30,17 @@ for x, y in zip(a["scenarios"], b["scenarios"]):
         "candidate_stable": y["all_rounds_target_met"],
         "baseline_auth_p95_ms": x["phase_ms"]["auth"]["p95_ms"],
         "candidate_auth_p95_ms": y["phase_ms"]["auth"]["p95_ms"],
+        "auth_nested_p95_ms": {
+            phase: {
+                "baseline": x["phase_ms"][phase]["p95_ms"],
+                "candidate": y["phase_ms"][phase]["p95_ms"],
+            }
+            for phase in ("auth_checkout", "auth_identity")
+        },
+        "slowest_5_percent": {
+            "baseline": x["slowest_5_percent"],
+            "candidate": y["slowest_5_percent"],
+        },
         "directory_p95_ms": {
             phase: {
                 "baseline": x["phase_ms"][phase]["p95_ms"],

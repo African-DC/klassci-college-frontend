@@ -123,6 +123,7 @@ PHASES = {
     "permissions", "academic_year", "directories", "students", "classes", "teachers", "parents",
     "enrollments", "attendance", "grades", "finance", "receipts", "events", "handler",
     "auth", "tenant_gate", "directory_build", "directory_sql", "directory_rank",
+    "auth_checkout", "auth_identity",
 }
 
 
@@ -138,6 +139,11 @@ def parse_phases(header, elapsed):
         result[phase] = value
     if not {"handler", "permissions", "auth", "tenant_gate"} <= result.keys():
         raise ValueError("Incomplete timing header")
+    auth_nested = {"auth_checkout", "auth_identity"}
+    if not auth_nested <= result.keys():
+        raise ValueError("Incomplete JWT timing")
+    if sum(result[name] for name in auth_nested) > result["auth"] + .05:
+        raise ValueError("Invalid nested JWT timing")
     nested = {"directory_build", "directory_sql", "directory_rank"}
     if "directories" in result:
         if not nested <= result.keys():
@@ -163,6 +169,18 @@ def summarize_phases(observations):
         }
         for name in sorted({name for row in observations for name in row})
         for values in [[row[name] for row in observations if name in row]]
+    }
+
+
+def summarize_tail(observations):
+    # Rank whole requests, then report phases from those same slow requests.
+    # Never subtract or compare unrelated marginal P95s as a decomposition.
+    count = math.ceil(len(observations) * .05)
+    tail = sorted(observations, key=lambda row: row[0], reverse=True)[:count]
+    return {
+        "samples": count,
+        "http_min_ms": round(min(row[0] for row in tail), 2) if tail else None,
+        "phase_ms": summarize_phases([row[1] for row in tail]),
     }
 
 
@@ -208,6 +226,7 @@ async def main():
     pooled = {name: [] for name, *_ in scenarios}
     durations = {name: 0.0 for name, *_ in scenarios}
     pooled_phases = {name: [] for name, *_ in scenarios}
+    pooled_tail = {name: [] for name, *_ in scenarios}
     try:
         async with httpx.AsyncClient(
             base_url=BASE, timeout=15,
@@ -231,6 +250,7 @@ async def main():
                 print("SPOTLIGHT_HEALTH_CONTROL " + json.dumps(health), flush=True)
                 for name, payload, expected_type, expected_number in ordered_scenarios:
                     phase_samples = []
+                    tail_samples = []
 
                     async def sample():
                         start = perf_counter()
@@ -247,6 +267,7 @@ async def main():
                                 if name in {"all_providers", "mixed_providers"} and "directories" not in phases:
                                     raise ValueError("Missing strict batch timing")
                                 phase_samples.append(phases)
+                                tail_samples.append((elapsed, phases))
                             except ValueError:
                                 return elapsed, "invalid_server_timing", len(response.content)
                             if name == "suggestions":
@@ -284,6 +305,7 @@ async def main():
                     if warmup[1]:
                         raise RuntimeError(f"Warm-up failed: {name}: {warmup[1]}")
                     phase_samples.clear()  # exclude warm-up from phase summaries
+                    tail_samples.clear()
                     observations = []
                     started = perf_counter()
                     for _ in range(REPETITIONS):
@@ -295,6 +317,8 @@ async def main():
                     metrics["round"] = round_number + 1
                     metrics["phase_ms"] = summarize_phases(phase_samples)
                     pooled_phases[name].extend(phase_samples)
+                    metrics["slowest_5_percent"] = summarize_tail(tail_samples)
+                    pooled_tail[name].extend(tail_samples)
                     failures += sum(metrics["errors"].values())
                     report["round_results"].append(metrics)
                     print("SPOTLIGHT_HTTP_ROUND " + json.dumps(metrics), flush=True)
@@ -303,6 +327,7 @@ async def main():
                 metrics = summarize(name, pooled[name], durations[name])
                 rounds = [entry for entry in report["round_results"] if entry["scenario"] == name]
                 metrics["phase_ms"] = summarize_phases(pooled_phases[name])
+                metrics["slowest_5_percent"] = summarize_tail(pooled_tail[name])
                 metrics["round_p95_ms"] = [entry["p95_ms"] for entry in rounds]
                 metrics["all_rounds_target_met"] = all(entry["p95_target_met"] for entry in rounds)
                 report["scenarios"].append(metrics)
