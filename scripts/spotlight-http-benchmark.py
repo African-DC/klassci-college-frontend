@@ -16,7 +16,9 @@ REPETITIONS = 5
 ROUNDS = 3
 SIZE = 20_000
 TARGET = "SPOTHTTP00000"
-REPORT = Path("spotlight-http-benchmark.json")
+PROFILE = os.environ.get("SPOTLIGHT_POOL_PROFILE", "baseline")
+POOL_PROFILES = {"baseline": ("10", "20"), "candidate": ("20", "10")}
+REPORT = Path("spotlight-http-pool-candidate.json" if PROFILE == "candidate" else "spotlight-http-benchmark.json")
 
 
 def guard():
@@ -29,6 +31,9 @@ def guard():
         "TENANT_ID": "klasscie2e",
         "NEXT_PUBLIC_API_URL": BASE,
     }
+    pool = POOL_PROFILES.get(PROFILE)
+    if pool is None or (os.environ.get("DB_POOL_SIZE"), os.environ.get("DB_MAX_OVERFLOW")) != pool:
+        raise SystemExit("Unexpected pool comparison configuration")
     if any(os.environ.get(key) != value for key, value in expected.items()):
         raise SystemExit("Benchmark is restricted to the disposable Spotlight CI tenant")
 
@@ -147,6 +152,9 @@ async def main():
     guard()
     seed()
     report = {
+        "pool_profile": PROFILE,
+        "pool_size": int(POOL_PROFILES[PROFILE][0]),
+        "max_overflow": int(POOL_PROFILES[PROFILE][1]),
         "synthetic_students": SIZE,
         "concurrent_clients": WORKERS,
         "identity_count": 1,

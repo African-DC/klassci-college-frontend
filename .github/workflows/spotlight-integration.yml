@@ -68,6 +68,9 @@ jobs:
       SECRET_KEY: test-secret-key-for-ci-only-must-be-32-chars-or-more
       APP_ENV: test
       SPOTLIGHT_TIMING_ENABLED: 'true'
+      DB_POOL_SIZE: '10'
+      DB_MAX_OVERFLOW: '20'
+      SPOTLIGHT_POOL_PROFILE: baseline
       # `TENANT_ID` is read by the seed scripts to pick the target DB.
       # `LOCAL_TENANT_ID` is read by the BE TenantMiddleware as the fallback
       # when no JWT / X-Tenant-Slug / subdomain identifies a tenant. Without
@@ -408,11 +411,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Compare persistent MySQL pool at unchanged maximum capacity
+        env:
+          DB_POOL_SIZE: '20'
+          DB_MAX_OVERFLOW: '10'
+          SPOTLIGHT_POOL_PROFILE: candidate
+        run: |
+          # Only restart the disposable API. Same fixtures, worker count and max 30 connections.
+          kill "$(cat be-repo/be.pid)"
+          npx wait-on -r tcp:127.0.0.1:8000 -t 30000
+          (
+            cd be-repo
+            nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > be-pool-candidate.log 2>&1 &
+            echo $! > be.pid
+          )
+          npx wait-on http-get://127.0.0.1:8000/health -t 60000
+          python scripts/spotlight-http-benchmark.py
+
+      - name: Upload pool comparison candidate benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-pool-candidate
+          path: spotlight-http-pool-candidate.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Summarize pool comparison
+        if: always()
+        run: python scripts/spotlight-pool-comparison.py
+
       # ─── Diagnostics on failure ────────────────────────────────────────
       - name: Tail BE log
         if: failure()
         working-directory: be-repo
-        run: tail -200 be.log || true
+        run: |
+          tail -200 be.log || true
+          tail -200 be-pool-candidate.log || true
 
       - name: Tail FE log
         if: failure()
