@@ -400,3 +400,15 @@ cible 200 ms inchangée ; conformité stable seulement si les trois passages
 respectent la cible. Les mesures restent CI, pas une garantie production.
 L'epic #587 exclut le contenu PDF complet de l'index MVP ; archives et autres
 fournisseurs documentaires restent à évaluer séparément.
+
+Lot 47 : lot 46 entièrement vert (9/9 BE, 11/11 FE, 2390 tests, 3 ignorés,
+18/18 E2E, 2100/2100 HTTP et 60/60 health). P95 globaux 101,48 / 111,37 /
+206,12 / 85,22 / 292,28 / 304,38 / 134,39 ms, 4/7 objectifs globaux,
+3/7 stables sur les trois passages (47457136484). Health 19,20 à 31,72 ms.
+Pin b98ff8a5e0a8c872fd1c2908b56e6200c0a1763a : instrumentation opt-in APP_ENV=test uniquement, durées par phase
+permissions, annuaires/classes/fournisseurs, compteurs et handler total.
+Benchmark exige un en-tête valide, agrège p50/p95 par phase et passage,
+calcule le résidu hors handler pour diagnostic (auth, middleware, transport,
+sérialisation et scheduling ; pas une mesure pure d'authentification).
+Aucun nom, identifiant, texte de recherche, SQL, token ou résultat exporté.
+Pas de changement des seuils ni du parcours de production. CI à confirmer.

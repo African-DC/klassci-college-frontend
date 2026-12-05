@@ -67,6 +67,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       SECRET_KEY: test-secret-key-for-ci-only-must-be-32-chars-or-more
       APP_ENV: test
+      SPOTLIGHT_TIMING_ENABLED: 'true'
       # `TENANT_ID` is read by the seed scripts to pick the target DB.
       # `LOCAL_TENANT_ID` is read by the BE TenantMiddleware as the fallback
       # when no JWT / X-Tenant-Slug / subdomain identifies a tenant. Without
@@ -85,7 +86,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: f5e174669f00e1fe9e86556cd53deaaf94035713
+          ref: b98ff8a5e0a8c872fd1c2908b56e6200c0a1763a
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────

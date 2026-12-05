@@ -24,6 +24,7 @@ def guard():
         "CI": "true",
         "APP_ENV": "test",
         "E2E_SPOTLIGHT_REMOTE": "true",
+        "SPOTLIGHT_TIMING_ENABLED": "true",
         "DATABASE_URL": DB_URL,
         "TENANT_ID": "klasscie2e",
         "NEXT_PUBLIC_API_URL": BASE,
@@ -96,6 +97,41 @@ def summarize(name, observations, seconds):
     }
 
 
+PHASES = {
+    "permissions", "directories", "students", "classes", "teachers", "parents",
+    "enrollments", "attendance", "grades", "finance", "receipts", "handler",
+}
+
+
+def parse_phases(header, elapsed):
+    result = {}
+    for entry in header.split(","):
+        phase, separator, raw = entry.strip().partition(";dur=")
+        if not separator or phase not in PHASES or phase in result:
+            raise ValueError("Unexpected timing header")
+        value = float(raw)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("Invalid timing duration")
+        result[phase] = value
+    if not {"handler", "permissions"} <= result.keys():
+        raise ValueError("Incomplete timing header")
+    # Includes auth, middleware, serialization, scheduling and transport.
+    result["outside_handler"] = max(0.0, elapsed - result["handler"])
+    return result
+
+
+def summarize_phases(observations):
+    return {
+        name: {
+            "samples": len(values),
+            "p50_ms": percentile(values, .50),
+            "p95_ms": percentile(values, .95),
+        }
+        for name in sorted({name for row in observations for name in row})
+        for values in [[row[name] for row in observations if name in row]]
+    }
+
+
 async def health_sample(client):
     start = perf_counter()
     try:
@@ -132,6 +168,7 @@ async def main():
     failures = 0
     pooled = {name: [] for name, *_ in scenarios}
     durations = {name: 0.0 for name, *_ in scenarios}
+    pooled_phases = {name: [] for name, *_ in scenarios}
     try:
         async with httpx.AsyncClient(
             base_url=BASE, timeout=15,
@@ -154,6 +191,8 @@ async def main():
                 failures += sum(health["errors"].values())
                 print("SPOTLIGHT_HEALTH_CONTROL " + json.dumps(health), flush=True)
                 for name, payload, expected_type, expected_number in ordered_scenarios:
+                    phase_samples = []
+
                     async def sample():
                         start = perf_counter()
                         try:
@@ -164,6 +203,10 @@ async def main():
                             elapsed = (perf_counter() - start) * 1000
                             if response.status_code != 200:
                                 return elapsed, f"http_{response.status_code}", 0
+                            try:
+                                phase_samples.append(parse_phases(response.headers.get("server-timing", ""), elapsed))
+                            except ValueError:
+                                return elapsed, "invalid_server_timing", len(response.content)
                             if name == "suggestions":
                                 expected = {
                                     "enrollment_review_count": 1,
@@ -198,6 +241,7 @@ async def main():
                     warmup = await sample()
                     if warmup[1]:
                         raise RuntimeError(f"Warm-up failed: {name}: {warmup[1]}")
+                    phase_samples.clear()  # exclude warm-up from phase summaries
                     observations = []
                     started = perf_counter()
                     for _ in range(REPETITIONS):
@@ -207,6 +251,8 @@ async def main():
                     durations[name] += seconds
                     metrics = summarize(name, observations, seconds)
                     metrics["round"] = round_number + 1
+                    metrics["phase_ms"] = summarize_phases(phase_samples)
+                    pooled_phases[name].extend(phase_samples)
                     failures += sum(metrics["errors"].values())
                     report["round_results"].append(metrics)
                     print("SPOTLIGHT_HTTP_ROUND " + json.dumps(metrics), flush=True)
@@ -214,6 +260,7 @@ async def main():
             for name, *_ in scenarios:
                 metrics = summarize(name, pooled[name], durations[name])
                 rounds = [entry for entry in report["round_results"] if entry["scenario"] == name]
+                metrics["phase_ms"] = summarize_phases(pooled_phases[name])
                 metrics["round_p95_ms"] = [entry["p95_ms"] for entry in rounds]
                 metrics["all_rounds_target_met"] = all(entry["p95_target_met"] for entry in rounds)
                 report["scenarios"].append(metrics)
