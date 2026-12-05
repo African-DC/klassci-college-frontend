@@ -22,6 +22,7 @@ const CLASS_RULES: { kind: IntentKind; prefix: RegExp; todo?: boolean }[] = [
 ]
 
 export function parseIntent(query: string): SpotlightIntent | null {
+  if (query.length > 100) return null
   const q = normalizeText(query).replace(/[’']/g, " ").replace(/\s+/g, " ")
   if (q === "absents aujourd hui" || q === "absences aujourd hui") return { kind: "attendance", absentToday: true }
   if (q === "notes a saisir") return { kind: "grades", todo: true }
@@ -77,4 +78,31 @@ export function intentRoute(intent: SpotlightIntent, permissions: readonly strin
     case "grades": return `/admin/grades?class_id=${id}&tab=todo` as Route
     case "balances": return `/admin/payments/soldes?classe=${id}&etat=impayes` as Route
   }
+}
+
+// A bounded local language interpreter. Only complete, supported requests
+// become existing typed intents; no generated URLs, commands, or SQL.
+const CONVERSATIONAL_RULES: readonly { pattern: RegExp; rewrite: (match: RegExpMatchArray) => string }[] = [
+  { pattern: /^(?:qui est absent|qui sont les absents|quels eleves sont absents|quels sont les eleves absents|(?:voir|afficher|montre moi) les absences) aujourd hui$/, rewrite: () => "absents aujourd hui" },
+  { pattern: /^(?:quelles notes (?:restent|sont) a saisir|quelles sont les notes a saisir|(?:voir|afficher|montre moi) les notes a saisir)$/, rewrite: () => "notes a saisir" },
+  { pattern: /^(?:qui sont les eleves|quels sont les eleves|(?:voir|afficher|montre moi) les eleves) (?:de |dans )(?:la classe |la )?(.+)$/, rewrite: m => `eleves ${m[1]}` },
+  { pattern: /^(?:quel est l emploi du temps|(?:voir|afficher|montre moi) l emploi du temps) (?:de |pour )(?:la classe |la )?(.+)$/, rewrite: m => `emploi du temps ${m[1]}` },
+  { pattern: /^(?:quelles notes (?:restent|sont) a saisir|quelles sont les notes a saisir|(?:voir|afficher|montre moi) les notes a saisir) (?:en |pour |de )(?:la classe |la )?(.+)$/, rewrite: m => `notes a saisir ${m[1]}` },
+  { pattern: /^(?:quels sont les impayes|(?:voir|afficher|montre moi) les impayes) (?:de |pour )(?:la classe |la )?(.+)$/, rewrite: m => `impayes ${m[1]}` },
+  { pattern: /^(?:voir|afficher|montre moi) (?:les presences|l appel) (?:de |pour )(?:la classe |la )?(.+)$/, rewrite: m => `presences ${m[1]}` },
+]
+
+export function interpretSchoolQuestion(query: string): SpotlightIntent | null {
+  if (query.length > 100) return null
+  const normalized = normalizeText(query)
+    .replace(/[’']/g, " ")
+    .replace(/[-‑]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s*\?$/, "")
+    .trim()
+  for (const rule of CONVERSATIONAL_RULES) {
+    const match = normalized.match(rule.pattern)
+    if (match) return parseIntent(rule.rewrite(match))
+  }
+  return null
 }

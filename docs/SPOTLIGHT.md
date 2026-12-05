@@ -424,3 +424,14 @@ route fixe /admin/timetable (pas de sélection directe ni mutation).
 Recherches ordinaires : ne déclencher le remote que pour les annuaires autorisés.
 E2E deux tenants, mêmes IDs, aperçu et navigation. PDF complet hors index MVP
 selon epic #587 ; assistant IA et pilote restent à faire. CI à confirmer.
+
+Lot 49 : assistant de recherche conversationnel local, sans LLM externe.
+Interprète uniquement des phrases françaises complètes sur élèves d'une classe,
+emploi du temps, présences, absents du jour, notes à saisir et impayés.
+Réutilise le contrat d'intentions existant, les permissions et la sélection
+de classe autorisée. Aucune URL générée, mutation ou SQL libre ; question
+ambiguë/non reconnue : recherche ordinaire. Pas de transmission externe ni
+historique de questions. Tests Vitest du langage, refus d'ambiguïtés et
+permissions. Ce prototype déterministe ne constitue pas un assistant IA
+génératif ; la preuve de besoin pilote demeure nécessaire selon epic #587.
+La recette intégrée reste épinglée à e32a863 ; 58f8f17 ne change que les imports.

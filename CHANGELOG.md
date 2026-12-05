@@ -12,7 +12,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles *(enseignant)* (#588)
 - Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez et téléchargez vos reçus de versement par référence *(parent, élève)* (#588)
 - Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur *(enseignant)* (#588)
-- Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits ; retrouvez aussi un reçu de versement par référence et les activités scolaires récurrentes *(administration)* (#588)
+- Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits ; retrouvez aussi un reçu de versement par référence et les activités scolaires récurrentes ; posez une question scolaire simple en français *(administration)* (#588)
 - La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur *(administration)*
 - Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié *(administration)* (#568)
 - Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique *(admin et support KLASSCI)*

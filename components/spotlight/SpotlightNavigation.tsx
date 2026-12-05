@@ -9,7 +9,7 @@ import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandG
 import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
 import { SpotlightPreview } from "./SpotlightPreview"
-import { canUseIntent, intentLabel, intentRoute, parseIntent } from "@/lib/spotlight/intents"
+import { canUseIntent, intentLabel, intentRoute, parseIntent, interpretSchoolQuestion } from "@/lib/spotlight/intents"
 import { SpotlightPreferences } from "./SpotlightPreferences"
 import { spotlightSuggestions, reviewCountLabel, absenceCountLabel, pendingEvaluationCountLabel, unpaidFeeLineCountLabel } from "@/lib/spotlight/suggestions"
 import { useSpotlightSuggestions } from "@/lib/hooks/useSpotlightSuggestions"
@@ -65,7 +65,9 @@ function SpotlightNavigationContent() {
   const shown = new Set([...favorites, ...recent].map(item => item.id))
   const pages = spotlightPages(accessReady ? permissions : undefined, query).filter(page => !shown.has(`page:${page.href}`))
   const actions = spotlightActions(accessReady ? permissions : undefined, query).filter(action => !shown.has(`action:${action.id}`))
-  const intent = parseIntent(query)
+  const directIntent = parseIntent(query)
+  const conversationalIntent = directIntent ? null : interpretSchoolQuestion(query)
+  const intent = directIntent ?? conversationalIntent
   const intentAllowed = !!intent && accessReady && canUseIntent(intent, permissions)
   const classIntent = intentAllowed && !!intent?.classQuery
   const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : isReceiptQuery(query) ? ["receipt"] : isEventQuery(query) ? ["event"] : undefined, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
@@ -152,7 +154,7 @@ function SpotlightNavigationContent() {
           />
         ) : (
         <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput ref={inputRef} value={query} onValueChange={value => { setQuery(value); setSelection(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, page…" aria-label="Rechercher dans KLASSCI" />
+          <CommandInput ref={inputRef} value={query} onValueChange={value => { setQuery(value); setSelection(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, question…" aria-label="Rechercher dans KLASSCI" />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
@@ -189,7 +191,7 @@ function SpotlightNavigationContent() {
                     </CommandItem>
                   ))}
                 </CommandGroup>}
-                {intent && intentAllowed && <CommandGroup heading="Action suggérée">
+                {intent && intentAllowed && <CommandGroup heading={conversationalIntent ? "Assistant de recherche · action proposée" : "Action suggérée"}>
                   {localIntentRoute && <CommandItem value="intent-local" className="min-h-12 gap-3 px-3" onSelect={() => {
                     const href = accessReady ? intentRoute(intent, permissions) : null
                     if (href) { changeOpen(false); router.push(href) }
