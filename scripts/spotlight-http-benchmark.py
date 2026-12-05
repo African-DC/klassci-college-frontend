@@ -17,6 +17,7 @@ ROUNDS = 3
 SIZE = 20_000
 TARGET = "SPOTHTTP00000"
 PROFILE = os.environ.get("SPOTLIGHT_POOL_PROFILE", "baseline")
+POSITION = os.environ.get("SPOTLIGHT_POOL_POSITION")
 POOL_PROFILES = {"baseline": ("10", "20"), "candidate": ("20", "10")}
 REPORT = Path("spotlight-http-pool-candidate.json" if PROFILE == "candidate" else "spotlight-http-benchmark.json")
 
@@ -31,6 +32,8 @@ def guard():
         "TENANT_ID": "klasscie2e",
         "NEXT_PUBLIC_API_URL": BASE,
     }
+    if (PROFILE, POSITION) not in {("candidate", "1"), ("baseline", "2")}:
+        raise SystemExit("Unexpected reverse-order comparison position")
     pool = POOL_PROFILES.get(PROFILE)
     if pool is None or (os.environ.get("DB_POOL_SIZE"), os.environ.get("DB_MAX_OVERFLOW")) != pool:
         raise SystemExit("Unexpected pool comparison configuration")
@@ -43,6 +46,20 @@ def db():
         host="127.0.0.1", port=3306, user="root", password="root",
         database="klasscie2e", charset="utf8mb4",
     )
+
+
+def mysql_status():
+    # Global MySQL counters in a disposable service; includes probe connections.
+    connection = db()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SHOW GLOBAL STATUS WHERE Variable_name IN "
+                "('Connections', 'Threads_connected', 'Threads_created', 'Aborted_connects')"
+            )
+            return {name: int(value) for name, value in cursor.fetchall()}
+    finally:
+        connection.close()
 
 
 def seed():
@@ -153,6 +170,8 @@ async def main():
     seed()
     report = {
         "pool_profile": PROFILE,
+        "pool_position": int(POSITION),
+        "mysql_before": mysql_status(),
         "pool_size": int(POOL_PROFILES[PROFILE][0]),
         "max_overflow": int(POOL_PROFILES[PROFILE][1]),
         "synthetic_students": SIZE,
@@ -277,6 +296,8 @@ async def main():
                 print("SPOTLIGHT_HTTP " + json.dumps(metrics), flush=True)
 
     finally:
+        report["mysql_after"] = mysql_status()
+        report["mysql_connections_delta"] = report["mysql_after"]["Connections"] - report["mysql_before"]["Connections"]
         REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         cleanup()
     if failures:

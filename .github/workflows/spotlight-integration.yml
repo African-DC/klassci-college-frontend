@@ -399,8 +399,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Measure authenticated Spotlight HTTP under concurrent load
-        run: python scripts/spotlight-http-benchmark.py
+      - name: Replicate pool comparison in reverse order
+        run: |
+          set -euo pipefail
+          # Fresh API for both profiles; MySQL and fixtures remain the same.
+          for profile in candidate baseline; do
+            if [ "$profile" = candidate ]; then
+              export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=1
+            else
+              export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=2
+            fi
+            export SPOTLIGHT_POOL_PROFILE="$profile"
+            kill "$(cat be-repo/be.pid)"
+            npx wait-on -r tcp:127.0.0.1:8000 -t 30000
+            (
+              cd be-repo
+              nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > "be-pool-$profile.log" 2>&1 &
+              echo $! > be.pid
+            )
+            npx wait-on http-get://127.0.0.1:8000/health -t 60000
+            python scripts/spotlight-http-benchmark.py
+          done
 
       - name: Upload Spotlight HTTP benchmark
         if: always()
@@ -410,23 +429,6 @@ jobs:
           path: spotlight-http-benchmark.json
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Compare persistent MySQL pool at unchanged maximum capacity
-        env:
-          DB_POOL_SIZE: '20'
-          DB_MAX_OVERFLOW: '10'
-          SPOTLIGHT_POOL_PROFILE: candidate
-        run: |
-          # Only restart the disposable API. Same fixtures, worker count and max 30 connections.
-          kill "$(cat be-repo/be.pid)"
-          npx wait-on -r tcp:127.0.0.1:8000 -t 30000
-          (
-            cd be-repo
-            nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > be-pool-candidate.log 2>&1 &
-            echo $! > be.pid
-          )
-          npx wait-on http-get://127.0.0.1:8000/health -t 60000
-          python scripts/spotlight-http-benchmark.py
 
       - name: Upload pool comparison candidate benchmark
         if: always()
@@ -448,6 +450,7 @@ jobs:
         run: |
           tail -200 be.log || true
           tail -200 be-pool-candidate.log || true
+          tail -200 be-pool-baseline.log || true
 
       - name: Tail FE log
         if: failure()
