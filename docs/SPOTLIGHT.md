@@ -386,3 +386,17 @@ ordre des types et pertinence ; classe traitée séparément. Aucune modificatio
 sur les cas textuels, le seuil RapidFuzz, le benchmark ou la cible 200 ms.
 Nouvelle recette requise. Recherche documentaire : PDF familles validés ;
 indexation des contenus et archives historiques non achevées.
+
+Lot 46 : lot 45 frontend 11/11 distincts, 18/18 E2E, 700/700 HTTP ; backend
+8/9 (F821 import patch, 47450163021). P95 262,31 / 154,81 / 144,76 / 111,71 /
+458,10 / 198,19 / 433,97 ms (47450229886), 4/7 objectifs. Régression aussi
+sur parcours inchangés ; pas de conclusion causale. Pin f5e174669f00e1fe9e86556cd53deaaf94035713, import corrigé
+et équivalence MySQL aux trois volumes. Benchmark HTTP : trois passages de
+100 requêtes par scénario, 20 clients concurrents, ordre tournant, mesures
+P95 par passage et agrégées (300/scénario), aucun passage écarté ; contrôle
+/health de 20 requêtes par passage, diagnostic indépendant, jamais soustrait
+aux temps HTTP. 2100 requêtes métier + 60 contrôles. Erreurs bloquantes,
+cible 200 ms inchangée ; conformité stable seulement si les trois passages
+respectent la cible. Les mesures restent CI, pas une garantie production.
+L'epic #587 exclut le contenu PDF complet de l'index MVP ; archives et autres
+fournisseurs documentaires restent à évaluer séparément.
