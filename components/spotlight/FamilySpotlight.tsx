@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
+import { useSpotlightCapability } from "@/lib/hooks/useSpotlightCapability"
 import { useRouter } from "next/navigation"
 import { ArrowUpRight, Search, Users, ClipboardList, FileText, CalendarDays, UserCheck, Receipt } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -20,12 +21,13 @@ export function FamilySpotlight({ role, label }: { role: FamilyRole; label: stri
 function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: FamilyRole; label: string; tenantId: string; userId: string; accessToken?: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const capability = useSpotlightCapability(open)
   const [query, setQuery] = useState("")
   const [previewMode, setPreviewMode] = useState(false)
   const [previewKey, setPreviewKey] = useState<string | null>(null)
   const pages = familySpotlightPages(role, role, query)
-  const remote = useFamilySpotlightSearch({ role, query, open, tenantId, userId, accessToken })
-  const suggestions = useFamilySpotlightSuggestions({ role, query, open, tenantId, userId, accessToken })
+  const remote = useFamilySpotlightSearch({ role, query, open: open && capability.remoteEnabled, tenantId, userId, accessToken })
+  const suggestions = useFamilySpotlightSuggestions({ role, query, open: open && capability.remoteEnabled, tenantId, userId, accessToken })
   const summary = suggestions.enabled && !suggestions.isFetching && !suggestions.isError ? suggestions.data : undefined
   const priorities = summary ? ({
     parent: [
@@ -82,7 +84,7 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
         <DialogDescription className="pr-12">Retrouvez rapidement les pages de votre espace.</DialogDescription>
         <div className="flex shrink-0 items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{previewMode ? "Sélectionnez un dossier pour l’aperçu." : "Sélectionnez un résultat pour l’ouvrir."}</span>
-          <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0" aria-pressed={previewMode} onClick={() => {
+          <Button type="button" variant="outline" size="sm" className="min-h-11 shrink-0" aria-pressed={capability.remoteEnabled && previewMode} disabled={!capability.remoteEnabled} onClick={() => {
             setPreviewMode(value => !value)
             setPreviewKey(null)
           }}>Mode aperçu</Button>

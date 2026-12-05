@@ -3,9 +3,19 @@
   "generated_at": "2026-12-04T01:13:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 391,
+  "total": 392,
   "sections": {
     "Added": [
+      {
+        "text": "Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles",
+        "audience": [
+          "administration",
+          "enseignant",
+          "parent",
+          "élève"
+        ],
+        "pull_request": 588
+      },
       {
         "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
         "audience": [
@@ -41,13 +51,6 @@
           "administration"
         ],
         "pull_request": 588
-      },
-      {
-        "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": null
       }
     ],
     "Changed": [

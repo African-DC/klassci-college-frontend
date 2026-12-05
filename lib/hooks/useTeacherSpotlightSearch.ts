@@ -31,7 +31,7 @@ export function useTeacherSpotlightSearch({ query, open, tenantId, userId, acces
   const result = useQuery({
     queryKey: ["teacher-spotlight", tenantId, userId, enabled ? debounced : ""],
     queryFn: async ({ signal }) => {
-      if (!accessToken) throw new Error("Session indisponible")
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
       const data = await apiFetch<unknown>("/teacher/search", {
         method: "POST",
         body: JSON.stringify({ q: debounced }),
@@ -66,9 +66,9 @@ export function useTeacherSpotlightSuggestions({ query, open, tenantId, userId, 
 }) {
   const enabled = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true" && open && !query.trim() && Boolean(tenantId && userId && accessToken)
   const result = useQuery({
-    queryKey: ["teacher-spotlight-suggestions", tenantId, userId],
+    queryKey: ["teacher-spotlight-suggestions", tenantId, userId, enabled],
     queryFn: async ({ signal }) => {
-      if (!accessToken) throw new Error("Session indisponible")
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
       const data = await apiFetch<unknown>("/teacher/search/suggestions", {
         headers: { Authorization: `Bearer ${accessToken}` },
         signal,

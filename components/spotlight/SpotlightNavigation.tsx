@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
 import type { SearchResult } from "@/lib/contracts/search"
 import { useSession } from "next-auth/react"
+import { useSpotlightCapability } from "@/lib/hooks/useSpotlightCapability"
 import { SpotlightPreview } from "./SpotlightPreview"
 import { canUseIntent, intentLabel, intentRoute, parseIntent, interpretSchoolQuestion } from "@/lib/spotlight/intents"
 import { SpotlightPreferences } from "./SpotlightPreferences"
@@ -47,6 +48,7 @@ function SpotlightNavigationContent() {
   const { permissions, isLoading, isFetching } = usePermissions()
   const { data: session, status } = useSession()
   const [open, setOpen] = useState(false)
+  const capability = useSpotlightCapability(open)
   const [query, setQuery] = useState("")
   const [customizing, setCustomizing] = useState(false)
   const [selection, setSelection] = useState<Pick<SearchResult, "type" | "id"> | null>(null)
@@ -59,7 +61,7 @@ function SpotlightNavigationContent() {
   const { prefs, update, writable } = useSpotlightPreferences(key, catalog, accessReady)
   const home = !query.trim()
   const suggestions = spotlightSuggestions(accessReady ? permissions : undefined, pathname, query)
-  const { reviewCount, absenceCount, pendingEvaluationCount, unpaidFeeLineCount } = useSpotlightSuggestions({ open: open && home && !customizing, ready: accessReady, permissions, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const { reviewCount, absenceCount, pendingEvaluationCount, unpaidFeeLineCount } = useSpotlightSuggestions({ open: open && capability.remoteEnabled && home && !customizing, ready: accessReady, permissions, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const favorites = home ? resolveShortcuts(prefs.favorites, catalog) : []
   const recent = home ? resolveShortcuts(prefs.recent.filter(id => !prefs.favorites.includes(id)), catalog) : []
   const shown = new Set([...favorites, ...recent].map(item => item.id))
@@ -70,14 +72,14 @@ function SpotlightNavigationContent() {
   const intent = directIntent ?? conversationalIntent
   const intentAllowed = !!intent && accessReady && canUseIntent(intent, permissions)
   const classIntent = intentAllowed && !!intent?.classQuery
-  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : isReceiptQuery(query) ? ["receipt"] : isEventQuery(query) ? ["event"] : undefined, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : isReceiptQuery(query) ? ["receipt"] : isEventQuery(query) ? ["event"] : undefined, open: open && capability.remoteEnabled, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const remoteResults = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const intentClasses = classIntent ? remoteResults.filter(item => item.type === "class") : []
   const results = intent ? [] : remoteResults
   const localIntentRoute = intentAllowed && intent ? intentRoute(intent, permissions) : null
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
   const preview = useSpotlightPreview({
-    item: selected || null, open, ready: ready && !isFetching,
+    item: selected || null, open: open && capability.remoteEnabled, ready: ready && !isFetching,
     permissions, userId: session?.user.id, role: session?.user.role,
     tenantId: session?.tenantId, accessToken: session?.accessToken,
   })

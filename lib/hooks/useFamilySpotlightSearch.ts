@@ -32,7 +32,7 @@ export function useFamilySpotlightSearch({ role, query, open, tenantId, userId, 
   const result = useQuery({
     queryKey: ["family-spotlight", role, tenantId, userId, enabled ? debounced : ""],
     queryFn: async ({ signal }) => {
-      if (!accessToken) throw new Error("Session indisponible")
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
       const path = `/${role}/search`
       const data = await apiFetch<unknown>(path, {
         method: "POST",
@@ -72,7 +72,7 @@ export function useFamilySpotlightSuggestions({ role, query, open, tenantId, use
   const result = useQuery({
     queryKey: ["family-spotlight-suggestions", role, tenantId, userId, enabled],
     queryFn: async ({ signal }) => {
-      if (!accessToken) throw new Error("Session indisponible")
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
       const path = `/${role}/search/suggestions`
       const data = await apiFetch<unknown>(path, {
         headers: { Authorization: `Bearer ${accessToken}` },

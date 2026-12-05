@@ -57,3 +57,7 @@ Backend 48c22c51a0486ecd17ca14eddaff8f773ea90a94 ajoute `school_settings.spotlig
 ## Lot 56 — contrôle serveur
 
 Backend c9e7152a1551d5138933b5ba8b506983bcbb1bd5 : dépendance commune authentifiée sur 13 routes Spotlight (admin, enseignant, parent, élève, y compris reçu PDF dédié). Lecture fraîche du flag tenant ; pas de cache partagé ; 403 si désactivé, absent ou ambigu. Les routes métier ordinaires ne sont pas concernées. Deux tenants de recette activés, troisième par défaut désactivé ; tests des appels directs et du changement d'en-tête. Il reste à brancher l'interface et l'administration auditée, et à valider la CI. Aucun tenant réel activé.
+
+## Lot 57 — raccordement des palettes
+
+Le build-arg false reste un coupe-circuit global. Quand true, les palettes admin, enseignant et famille interrogent la capacité à l'ouverture, puis toutes les 30 s et au focus/reconnexion. Les lectures distantes exigent une réponse booléenne true explicite ; les données distantes disparaissent pendant les vérifications et en cas d'erreur, les raccourcis locaux restent utilisables. Clé de requête par tenant, compte, rôle et ouverture, signal d'annulation, aucun stockage persistant. La désactivation backend bloque immédiatement les nouvelles requêtes, l'interface détecte le changement lors de sa prochaine vérification ; les requêtes déjà terminées ne peuvent pas être rétroactivement effacées. Recette des quatre portails sur le troisième tenant fictif désactivé. CI et mutation administrative auditée encore nécessaires.

@@ -632,3 +632,34 @@ test("disabled tenant refuses direct remote calls while ordinary portal remains 
   })
   expect([401, 403]).toContain(conflicting.status())
 })
+
+for (const [user, trigger, title, query, shortcut, destination] of [
+  [TEST_USERS.admin, "Rechercher dans KLASSCI", "Spotlight", "élèves", "Élèves", "/admin/students"],
+  [TEST_USERS.teacher, "Rechercher dans mon espace enseignant", "Spotlight enseignant", "notes a saisir", "Saisir mes notes", "/teacher/grades"],
+  [TEST_USERS.student, "Rechercher dans mon espace élève", "Spotlight élève", "EDT", "Mon emploi du temps", "/student/timetable"],
+  [{ email: "parent.kone@klassci.com", password: TEST_USERS.student.password }, "Rechercher dans mon espace parent", "Spotlight parent", "enfants", "Mes enfants", "/parent/children"],
+] as const) {
+  test(`disabled tenant preserves local navigation — ${title}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 820 })
+    await loginAs(page, user.email, user.password, "klasscie2e3")
+    const remoteCalls: string[] = []
+    page.on("request", req => {
+      if (/\/(admin|teacher|parent|student)\/search(?:[/?]|$)/.test(req.url())) remoteCalls.push(req.url())
+    })
+    const flagResponse = page.waitForResponse(res => res.url().endsWith("/auth/me/spotlight"))
+    await page.getByRole("button", { name: trigger }).click()
+    const capability = await flagResponse
+    expect(capability.status()).toBe(200)
+    expect(await capability.json()).toEqual({ remote_enabled: false })
+    const dialog = page.getByRole("dialog", { name: title, exact: true })
+    await dialog.getByRole("combobox").fill(query)
+    const option = dialog.getByRole("option").filter({ has: page.getByText(shortcut, { exact: true }) }).first()
+    await expect(option).toBeVisible()
+    // Allow the normal 250 ms search debounce to expire; no remote request is permitted.
+    await page.waitForTimeout(350)
+    expect(remoteCalls).toEqual([])
+    await option.click()
+    await expect(page).toHaveURL(new RegExp(destination + "$"))
+    expect(remoteCalls).toEqual([])
+  })
+}

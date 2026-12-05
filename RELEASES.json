@@ -11,6 +11,16 @@
       "sections": {
         "Added": [
           {
+            "text": "Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles",
+            "audience": [
+              "administration",
+              "enseignant",
+              "parent",
+              "élève"
+            ],
+            "pull_request": 588
+          },
+          {
             "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
             "audience": [
               "administration"
