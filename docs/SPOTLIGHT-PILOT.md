@@ -1,6 +1,6 @@
 # Spotlight 360 — recette et préparation du pilote (#587)
 
-État au lot 54, 5 décembre 2026. Document de préparation, pas une autorisation de mise en production.
+État au lot 60, 5 décembre 2026. Document de préparation, pas une autorisation de mise en production. Les lots historiques ci-dessous restent des traces, pas le dernier état des portes.
 
 ## Périmètre MVP
 
@@ -31,7 +31,7 @@ Les vingt clients HTTP utilisent un seul compte synthétique : ce n'est pas une 
 - [ ] Mesurer le résultat distant visible <= 700 ms sous profil réseau convenu, menu local < 100 ms, réponse JSON <= 20 Ko ; simuler une connexion mobile faible.
 - [ ] Vérifier logs, traces, stockage navigateur, révocation et changement d'identité, sans noms de mineurs, texte de requête ni token dans la télémétrie.
 - [ ] Vérifier migrations et sauvegardes par tenant, état du backend, accès aux portails et documents.
-- [ ] Définir un contrôle d'activation runtime par tenant, désactivé par défaut et administrable avec audit. Le build-arg NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH est actuellement global : ne pas l'utiliser seul pour activer un pilote sélectif.
+- [ ] Valider la recette transactionnelle du contrôle runtime par tenant (implémentation et tests initiaux verts au lot 58 ; recette réelle MySQL en attente). Le build-arg NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH reste le coupe-circuit global, pas un mécanisme d'activation sélective.
 - [ ] Confirmer la liste des établissements volontaires (1–2) et les utilisateurs pilotes (5–10). Aucun tenant réel sélectionné à ce stade.
 
 ## Recette utilisateur à préparer
@@ -73,3 +73,29 @@ API GET/PATCH `/super-admin/tenants/{slug}/spotlight` : permission dédiée, ses
 La mesure de pertinence ajoute un corpus fixe de 24 requêtes positives et 6 contrôles négatifs inter-tenant sur les deux tenants activés, avec artefact JSON, hit@3 >=95 %, top1 matricule 100 % et taille <=20 Ko. Les cas sont pré-définis à partir des fixtures, sans optimisation postérieure des requêtes. C’est une mesure synthétique de non-régression, pas une estimation représentative de la pertinence en production. Le corpus pilote élargi demeure requis. Le bootstrap et le générateur d’environnement versionnés ciblent `local` ; vérifier la valeur effective de LOCAL_TENANT_ID avant tout déploiement.
 
 Lot 60 : correction de la fixture opérateur HTTP (example.com au lieu de example.test, rejet 422 avant activation, run 47525681153). Le scénario d’audit et la pertinence n’ont pas encore été exécutés jusqu’au bout. Aucun changement métier.
+
+## Lot 60 — revue documentaire et diagnostic de latence
+
+Validation technique du périmètre documentaire MVP, limitée aux capacités ci-dessous. Sources : backend `2214e9d`, CI 47520342764 (2430 réussis, 3 ignorés), frontend `82612a7`, E2E 47525681153 (27 réussis avant l'échec du nouveau login de recette).
+
+| Fonction | Preuve vérifiée | Limite |
+|---|---|---|
+| Reçus administratifs | `tests/test_receipt_spotlight.py` : caisse propre, droit global, reçu annulé et accès PDF ; E2E recherche/aperçu isolés | Pas d'indexation du texte PDF |
+| Reçus familles | `tests/test_family_spotlight.py` et E2E family receipts : enfant lié/soi-même, PDF 200 ou 404, clic explicite, no-store | Pas de notes internes de caisse |
+| Bulletins publiés | `tests/test_family_spotlight.py` et `tests/routers/test_bulletin_portal_download.py` : publication et possession ; E2E student bulletin filter : identifiant arbitraire sans PDF | Pas de recherche plein texte ni de preuve E2E de téléchargement d'un bulletin publié dans cette fixture |
+| Certificats/attestations parents | `tests/test_family_spotlight.py` : inscription courante validée, enfant lié et absent des résultats d'une autre famille ; E2E parent document search : pas de PDF ni de lien secret | Le raccourci ne garantit pas la délivrance ; E2E peut ne pas contenir d'inscription courante validée |
+| Documents administratifs | `DocumentsTab.test.tsx` : droits séparés, état inconnu et rafraîchissement ; E2E Spotlight opens authorized student document tab : onglet mobile, aucun PDF automatique | Délivrance et retenue gérées par les flux existants |
+| Retenue / dérogation | `tests/test_document_release.py` : retenue, motif obligatoire, direction et audit | Ne pas présenter un raccourci comme un document délivré |
+
+Conclusion : recherche/navigation documentaire MVP validée techniquement pour ce périmètre ; la recette utilisateur réelle, les pièces jointes et archives hors périmètre, et la recherche intégrale PDF ne sont pas validées. Les certificats/attestations sont des raccourcis parent/administration ; ne pas prétendre qu'un fournisseur de certificats élève existe. Aucun élargissement de droits.
+
+Dernier benchmark complet, 47520367141 : 2100 HTTP réussis. Le tableau compare les P95 agrégés des phases (ils ne s'additionnent pas, les percentiles peuvent porter sur des requêtes différentes).
+
+| Scénario | HTTP ms | Handler ms | Hors handler ms | P95 des trois passages ms |
+|---|---:|---:|---:|---|
+| Préfixe fréquent | 182,86 | 38,75 | 152,23 | 180,19 / 345,11 / 166,29 |
+| Classe seule | 277,75 | 21,29 | 132,54 | 329,78 / 116,47 / 140,29 |
+| Tous fournisseurs | 240,10 | 76,87 | 191,91 | 235,54 / 233,65 / 430,42 |
+| Mixte | 243,04 | 67,68 | 194,11 | 245,66 / 417,55 / 221,87 |
+
+Contrôle santé : P95 31,41 / 61,40 / 47,80 ms. Hors handler inclut authentification, flag tenant, middleware, acquisition de connexion, sérialisation, transport et ordonnancement. Il n'identifie pas une cause unique. Prochaine mesure : isoler les phases auth et flag, avant toute optimisation de sécurité ou modification des pools. Ne pas supprimer les contrôles d'accès, ne pas ajuster les seuils, ne pas fusionner en se fondant sur le seul P95 agrégé. La dernière recette 47525681153 n'a pas atteint le benchmark.
