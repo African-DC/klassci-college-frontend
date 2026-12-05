@@ -12,7 +12,7 @@ API = "http://127.0.0.1:8000"
 PLATFORM = "klasscie2e"
 OTHER = "klasscie2e2"
 TARGET = "klasscie2e3"
-OPERATOR = "spotlight-pilot-operator@example.test"
+OPERATOR = "spotlight-pilot-operator@example.com"  # reserved documentation domain; EmailStr-compatible
 PERMISSION = "super-admin:tenants:spotlight:write"
 PATH = f"/super-admin/tenants/{TARGET}/spotlight"
 PASSWORD = "Admin@2026"  # same synthetic login as existing E2E fixtures
@@ -49,7 +49,17 @@ def request(method, path, *, token=None, tenant=None, body=None, expected=200):
     with closing(response):
         status = response.status
         data = json.loads(response.read())
-        assert status == expected, f"{method} {path}: expected {expected}, got {status}"
+        if status != expected:
+            # Do not dump tokens, submitted credentials or response bodies.
+            code = data.get("code") if isinstance(data, dict) else None
+            fields = [
+                {"loc": issue.get("loc"), "type": issue.get("type")}
+                for issue in data.get("detail", [])
+                if isinstance(issue, dict)
+            ] if isinstance(data, dict) and isinstance(data.get("detail"), list) else []
+            raise AssertionError(
+                f"{method} {path}: expected {expected}, got {status}; code={code}; validation={fields}"
+            )
         if path.endswith("/spotlight") and status == 200:
             assert "no-store" in response.headers.get("Cache-Control", "")
         return data
