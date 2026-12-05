@@ -435,3 +435,5 @@ historique de questions. Tests Vitest du langage, refus d'ambiguïtés et
 permissions. Ce prototype déterministe ne constitue pas un assistant IA
 génératif ; la preuve de besoin pilote demeure nécessaire selon epic #587.
 La recette intégrée reste épinglée à e32a863 ; 58f8f17 ne change que les imports.
+
+Lot 50 : recette navigateur mobile de l’assistant déterministe : question sur les absences, refus d’une classe ambiguë, résolution via le fournisseur classe autorisé, navigation vers l’onglet élèves. Recette épinglée au backend 58f8f17 (CI verte). Validation frontend et benchmark à confirmer ; aucun changement des seuils ni activation.

@@ -528,3 +528,34 @@ test("school event search uses fresh timetable rights and tenant-local previews"
   await dialog.getByRole("button", { name: "Ouvrir l’emploi du temps" }).click()
   await expect(page).toHaveURL(/\/admin\/timetable$/)
 })
+
+test("conversational Spotlight resolves only supported questions and authorized classes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  const input = dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" })
+  const assistant = dialog.getByText("Assistant de recherche · action proposée", { exact: true })
+  await input.fill("Qui est absent aujourd’hui ?")
+  await expect(assistant).toBeVisible()
+  await expect(dialog.getByRole("option").and(dialog.locator('[data-value="intent-local"]'))).toContainText("Absences enregistrées aujourd’hui")
+  await input.fill("Montre-moi les élèves de 6e")
+  await expect(assistant).toHaveCount(0)
+  await expect(dialog.getByRole("option").and(dialog.locator('[data-value^="intent-"]'))).toHaveCount(0)
+  const classResponse = page.waitForResponse(response =>
+    response.url().endsWith("/admin/search") &&
+    response.request().method() === "POST" &&
+    response.request().postDataJSON()?.q === "6e z9"
+  )
+  await input.fill("Montre-moi les élèves de la classe 6e Z9")
+  const response = await classResponse
+  expect(response.status()).toBe(200)
+  expect(response.request().postDataJSON()).toEqual({ q: "6e z9", types: ["class"] })
+  expect((await response.json()).results).toEqual([
+    expect.objectContaining({ type: "class", id: recordId, label: "6ème Z9" }),
+  ])
+  await expect(assistant).toBeVisible()
+  await dialog.getByRole("option").and(dialog.locator('[data-value="intent-class-910001"]')).click()
+  await expect(page).toHaveURL(/\/admin\/classes\/910001\?tab=students$/)
+  await expect(page.getByRole("tab", { name: "Élèves", exact: true })).toHaveAttribute("aria-selected", "true")
+})
