@@ -49,3 +49,7 @@ Arrêt immédiat en cas de fuite inter-tenant, accès non autorisé, erreur syst
 ## Décisions encore ouvertes
 
 Le statut documentaire MVP pourra être validé sur ses critères de métadonnées et navigation après revue de la recette, sans assimiler ce statut à un index documentaire complet. Le besoin d'IA générative et la sélection des écoles restent à établir. Le pilote et les objectifs de performance ne sont pas validés par la seule CI verte.
+
+## Lot 55 — fondation de la capacité tenant
+
+Backend 48c22c51a0486ecd17ca14eddaff8f773ea90a94 ajoute `school_settings.spotlight_remote_enabled` (migration 0094, false par défaut) et `GET /auth/me/spotlight` (authentifié, no-store). Une seule fixture synthétique est activée pour vérifier la lecture séparée des deux tenants. Les endpoints de recherche et l'interface ne consomment pas encore ce flag ; le contrôle runtime, sa mutation administrative auditée et le refus serveur restent des portes bloquantes du pilote. Aucun établissement réel activé.

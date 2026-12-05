@@ -577,3 +577,19 @@ test("Spotlight opens authorized student document tab without generating a PDF",
   await expect(page.getByText("Certificat de scolarité", { exact: true })).toBeVisible()
   expect(pdfRequests).toEqual([])
 })
+
+test("tenant Spotlight capability is authenticated and isolated", async ({ request }) => {
+  const anonymous = await request.get(`${api}/auth/me/spotlight`)
+  expect([401, 403]).toContain(anonymous.status())
+  for (const [tenant, enabled] of [["klasscie2e", true], ["klasscie2e2", false]] as const) {
+    for (const user of [TEST_USERS.admin, TEST_USERS.student]) {
+      const access = await token(request, tenant, user)
+      const response = await request.get(`${api}/auth/me/spotlight`, {
+        headers: { Authorization: `Bearer ${access}` },
+      })
+      expect(response.status()).toBe(200)
+      expect(response.headers()["cache-control"]).toContain("no-store")
+      expect(await response.json()).toEqual({ remote_enabled: enabled })
+    }
+  }
+})

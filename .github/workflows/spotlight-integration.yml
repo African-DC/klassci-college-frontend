@@ -86,7 +86,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: 660093249e0ff2dd65864913157f4792b7eace09
+          ref: 48c22c51a0486ecd17ca14eddaff8f773ea90a94
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -156,6 +156,7 @@ jobs:
       - name: Seed disjoint Spotlight records with overlapping IDs
         run: |
           mysql -h 127.0.0.1 -uroot -proot klasscie2e <<'SQL'
+          UPDATE school_settings SET spotlight_remote_enabled = 1;
           INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
           VALUES (910001, 'Fictif', 'Spotalpha', 'fictif', 'spotalpha', 'SPOTALPHA01');
           INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
