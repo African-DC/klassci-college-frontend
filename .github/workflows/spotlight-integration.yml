@@ -86,7 +86,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: 48c22c51a0486ecd17ca14eddaff8f773ea90a94
+          ref: c9e7152a1551d5138933b5ba8b506983bcbb1bd5
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -152,6 +152,23 @@ jobs:
           ))
           "
           TENANT_ID=klasscie2e2 python scripts/seed_test_users.py
+
+      - name: Create default-off third tenant for pilot refusal
+        working-directory: be-repo
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE klasscie2e3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          TENANT_ID=klasscie2e3 alembic upgrade head
+          TENANT_ID=klasscie2e3 python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e3',
+              school_name='KLASSCI E2E disabled school',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+          TENANT_ID=klasscie2e3 python scripts/seed_test_users.py
 
       - name: Seed disjoint Spotlight records with overlapping IDs
         run: |
@@ -229,6 +246,7 @@ jobs:
           SELECT e.id, 910003, 910003, 10000, 'paid' FROM enrollments e WHERE e.student_id = 910001;
           SQL
           mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
+          UPDATE school_settings SET spotlight_remote_enabled = 1;
           INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
           VALUES (910001, 'Fictif', 'Spotbeta', 'fictif', 'spotbeta', 'SPOTBETA01');
           INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);

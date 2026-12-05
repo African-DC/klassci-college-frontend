@@ -53,3 +53,7 @@ Le statut documentaire MVP pourra être validé sur ses critères de métadonné
 ## Lot 55 — fondation de la capacité tenant
 
 Backend 48c22c51a0486ecd17ca14eddaff8f773ea90a94 ajoute `school_settings.spotlight_remote_enabled` (migration 0094, false par défaut) et `GET /auth/me/spotlight` (authentifié, no-store). Une seule fixture synthétique est activée pour vérifier la lecture séparée des deux tenants. Les endpoints de recherche et l'interface ne consomment pas encore ce flag ; le contrôle runtime, sa mutation administrative auditée et le refus serveur restent des portes bloquantes du pilote. Aucun établissement réel activé.
+
+## Lot 56 — contrôle serveur
+
+Backend c9e7152a1551d5138933b5ba8b506983bcbb1bd5 : dépendance commune authentifiée sur 13 routes Spotlight (admin, enseignant, parent, élève, y compris reçu PDF dédié). Lecture fraîche du flag tenant ; pas de cache partagé ; 403 si désactivé, absent ou ambigu. Les routes métier ordinaires ne sont pas concernées. Deux tenants de recette activés, troisième par défaut désactivé ; tests des appels directs et du changement d'en-tête. Il reste à brancher l'interface et l'administration auditée, et à valider la CI. Aucun tenant réel activé.

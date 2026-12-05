@@ -581,7 +581,7 @@ test("Spotlight opens authorized student document tab without generating a PDF",
 test("tenant Spotlight capability is authenticated and isolated", async ({ request }) => {
   const anonymous = await request.get(`${api}/auth/me/spotlight`)
   expect([401, 403]).toContain(anonymous.status())
-  for (const [tenant, enabled] of [["klasscie2e", true], ["klasscie2e2", false]] as const) {
+  for (const [tenant, enabled] of [["klasscie2e", true], ["klasscie2e2", true], ["klasscie2e3", false]] as const) {
     for (const user of [TEST_USERS.admin, TEST_USERS.student]) {
       const access = await token(request, tenant, user)
       const response = await request.get(`${api}/auth/me/spotlight`, {
@@ -592,4 +592,43 @@ test("tenant Spotlight capability is authenticated and isolated", async ({ reque
       expect(await response.json()).toEqual({ remote_enabled: enabled })
     }
   }
+})
+
+test("disabled tenant refuses direct remote calls while ordinary portal remains accessible", async ({ request }) => {
+  const tenant = "klasscie2e3"
+  const admin = await token(request, tenant, TEST_USERS.admin)
+  const teacher = await token(request, tenant, TEST_USERS.teacher)
+  const student = await token(request, tenant, TEST_USERS.student)
+  const checks = [
+    [admin, "/admin/search", { q: "Test" }],
+    [admin, "/admin/search/preview", { type: "student", id: recordId }],
+    [admin, "/admin/search/suggestions", null],
+    [teacher, "/teacher/search", { q: "Test" }],
+    [teacher, "/teacher/search/suggestions", null],
+    [student, "/student/search", { q: "Test" }],
+    [student, "/student/search/receipt", { id: recordId }],
+    [student, "/student/search/receipt/pdf", { id: recordId }],
+    [student, "/student/search/suggestions", null],
+    [admin, "/parent/search", { q: "Test" }],
+    [admin, "/parent/search/receipt", { id: recordId }],
+    [admin, "/parent/search/receipt/pdf", { id: recordId }],
+    [admin, "/parent/search/suggestions", null],
+  ] as const
+  for (const [access, path, body] of checks) {
+    const headers = { Authorization: `Bearer ${access}` }
+    const response = body === null
+      ? await request.get(`${api}${path}`, { headers })
+      : await request.post(`${api}${path}`, { headers, data: body })
+    expect(response.status(), path).toBe(403)
+    expect((await response.json()).detail).toContain("Spotlight remote disabled")
+  }
+  const me = await request.get(`${api}/auth/me`, { headers: { Authorization: `Bearer ${student}` } })
+  expect(me.status()).toBe(200)
+  const classes = await request.get(`${api}/teacher/classes`, { headers: { Authorization: `Bearer ${teacher}` } })
+  expect(classes.status()).toBe(200)
+  const conflicting = await request.post(`${api}/admin/search`, {
+    headers: { Authorization: `Bearer ${admin}`, "X-Tenant-Slug": "klasscie2e" },
+    data: { q: "SPOTALPHA01" },
+  })
+  expect([401, 403]).toContain(conflicting.status())
 })
