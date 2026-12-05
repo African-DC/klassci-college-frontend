@@ -1,0 +1,51 @@
+# Spotlight 360 — recette et préparation du pilote (#587)
+
+État au lot 54, 5 décembre 2026. Document de préparation, pas une autorisation de mise en production.
+
+## Périmètre MVP
+
+- Navigation, annuaires, aperçu, actions, favoris, intentions et compteurs : droits existants et session tenant, sans mutation directe.
+- Enseignants : affectations autorisées ; familles : enfants liés ou élève lui-même.
+- Documents : reçus par référence (caisse autorisée ou famille liée), bulletins publiés et raccourcis des certificats/attestations, accès contextuel aux documents administratifs. Aucune indexation du contenu PDF complet. Archives historiques, autres fournisseurs et recherche de contenu restent hors du périmètre livré ; ne pas prétendre qu'ils sont indexés.
+- Assistant : interpréteur déterministe en français, sans LLM externe, sans SQL libre. L'IA générative reste conditionnée à la preuve de besoin pilote.
+- Application mobile native : après stabilisation du contrat, hors activation de cette PR.
+
+## Preuves disponibles
+
+| Contrôle | Preuve | État |
+|---|---|---|
+| CI backend | run 47464997145, 2397 réussis, 3 ignorés | Vert sur fd16cf6 |
+| CI frontend | SHA 7503b6b, 11 workflows distincts | Vert |
+| Intégration deux tenants | run 47466200914, 21 E2E | Vert |
+| HTTP | même run, 2100 requêtes réussies, 20 clients, trois passages | 4/7 stables sous 200 ms |
+| Nouvelle optimisation | backend fba2a5fc95f5c25e134fa10f9380b610ddc6da74 | Nouvelle CI requise |
+
+Les vingt clients HTTP utilisent un seul compte synthétique : ce n'est pas une preuve de capacité pour vingt identités réelles. Le P95 agrégé ne remplace pas le contrôle de chaque passage. Les phases de timing sont réservées à APP_ENV=test.
+
+## Portes de validation avant fusion et activation
+
+- [ ] CI complète aux SHA finaux des deux PR, tests MySQL, sécurité, permissions, hygiène et release feeds.
+- [ ] Revue indépendante des deux PR par un reviewer habilité ; aucune auto-approbation.
+- [ ] Répéter les sept scénarios HTTP à 20 clients, sans retirer de passage ; chaque P95 <= 200 ms. Conserver les rapports de charge et expliquer tout dépassement.
+- [ ] Mesurer rappel Top 3 >= 95 % et matricules exacts top 1 sur un corpus identifié, accents, inversions, homonymes, refus RBAC, catégories et archives. Les tests fonctionnels existants ne prouvent pas à eux seuls le rappel global.
+- [ ] Mesurer le résultat distant visible <= 700 ms sous profil réseau convenu, menu local < 100 ms, réponse JSON <= 20 Ko ; simuler une connexion mobile faible.
+- [ ] Vérifier logs, traces, stockage navigateur, révocation et changement d'identité, sans noms de mineurs, texte de requête ni token dans la télémétrie.
+- [ ] Vérifier migrations et sauvegardes par tenant, état du backend, accès aux portails et documents.
+- [ ] Définir un contrôle d'activation runtime par tenant, désactivé par défaut et administrable avec audit. Le build-arg NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH est actuellement global : ne pas l'utiliser seul pour activer un pilote sélectif.
+- [ ] Confirmer la liste des établissements volontaires (1–2) et les utilisateurs pilotes (5–10). Aucun tenant réel sélectionné à ce stade.
+
+## Recette utilisateur à préparer
+
+Pour chaque utilisateur, exécuter les tâches correspondant à ses droits : trouver un élève par matricule et nom approché, consulter l'aperçu, ouvrir le document autorisé sans génération automatique, sélectionner une classe pour les présences, retrouver une priorité réelle. Tester aussi une demande ambiguë et un accès retiré. Enseignant : classe affectée, appel et notes ; parent/élève : enfant lié ou dossier propre, bulletin/reçu autorisé. Tester les mêmes tâches sur ordinateur et mobile.
+
+Relever seulement un identifiant de tâche, le rôle fonctionnel, résultat réussi/échoué, nombre d'interactions, durée et motif non nominatif. Objectif 90 % de réussite sur les utilisateurs pilotes, 2–3 interactions pour les tâches courantes. Aucun nom réel ni document dans le rapport.
+
+## Séquence d'activation et retour arrière
+
+Après revue et portes de validation : squash backend vers develop, vérifier migration et contrat, puis frontend vers develop. Réépingler la recette intégrée sur develop après fusion backend. Recette staging sur données synthétiques, vérifier flag par tenant, tester rollback, puis autorisation explicite de pilote. Activer uniquement les établissements approuvés et suivre métriques anonymisées.
+
+Arrêt immédiat en cas de fuite inter-tenant, accès non autorisé, erreur systématique ou incident de délivrance ; désactiver le flag du tenant et vérifier que le menu local reste utilisable. Si le contrôle runtime n'existe pas encore, garder le build distant désactivé ; un rebuild global n'est pas un rollback tenant. Ne pas procéder à une activation réelle dans ce lot.
+
+## Décisions encore ouvertes
+
+Le statut documentaire MVP pourra être validé sur ses critères de métadonnées et navigation après revue de la recette, sans assimiler ce statut à un index documentaire complet. Le besoin d'IA générative et la sélection des écoles restent à établir. Le pilote et les objectifs de performance ne sont pas validés par la seule CI verte.
