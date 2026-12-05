@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SearchResponseSchema } from "@/lib/contracts/search"
-import { canSearch, normalizedSearch, searchResultRoute, searchScopes, visibleSearchResults, isReceiptQuery } from "./remote"
+import { canSearch, normalizedSearch, searchResultRoute, searchScopes, visibleSearchResults, isReceiptQuery, isEventQuery } from "./remote"
 
 const student = { type: "student" as const, id: 42, label: "Kouassi" }
 const classroom = { type: "class" as const, id: 3, label: "6ème A" }
@@ -39,6 +39,15 @@ describe("remote spotlight", () => {
     expect(visibleSearchResults([student, receipt], ["payments:read"])).toEqual([receipt])
     expect(searchScopes(["payments:read"], ["receipt"])).toEqual(["payments:read"])
     expect(searchResultRoute(receipt)).toBe("/admin/payments/42")
+  })
+  it("recognizes explicit school event queries and gates the timetable route", () => {
+    const event = { ...student, type: "event" as const }
+    expect(isEventQuery("événements")).toBe(true)
+    expect(isEventQuery("evenement Récréation")).toBe(true)
+    expect(isEventQuery("Kouassi")).toBe(false)
+    expect(visibleSearchResults([student, event], ["timetable:read"])).toEqual([event])
+    expect(searchScopes(["timetable:read"], ["event"])).toEqual(["timetable:read"])
+    expect(searchResultRoute(event)).toBe("/admin/timetable")
   })
   it("rejects invalid or unbounded responses", () => {
     expect(SearchResponseSchema.safeParse({ results: [student, classroom] }).success).toBe(true)

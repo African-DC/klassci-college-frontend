@@ -497,3 +497,34 @@ test("family receipts recheck ownership and download only on explicit action", a
   await expect(page.getByRole("button", { name: "Télécharger le reçu PDF" })).toHaveCount(0)
   expect(pdfs).toHaveLength(1)
 })
+
+test("school event search uses fresh timetable rights and tenant-local previews", async ({ request, page }) => {
+  for (const [tenant, own, other] of [
+    ["klasscie2e", "Pause Spotlight Alpha", "Pause Spotlight Beta"],
+    ["klasscie2e2", "Pause Spotlight Beta", "Pause Spotlight Alpha"],
+  ] as const) {
+    const access = await token(request, tenant)
+    const headers = { Authorization: `Bearer ${access}` }
+    const result = await request.post(`${api}/admin/search`, { headers, data: { q: `événement ${own}` } })
+    expect(result.status()).toBe(200)
+    expect(result.headers()["cache-control"]).toContain("no-store")
+    expect((await result.json()).results).toEqual([
+      expect.objectContaining({ type: "event", id: 910001, label: own }),
+    ])
+    const foreign = await request.post(`${api}/admin/search`, { headers, data: { q: `événement ${other}` } })
+    expect((await foreign.json()).results).toEqual([])
+    const preview = await request.post(`${api}/admin/search/preview`, { headers, data: { type: "event", id: 910001 } })
+    expect(preview.status()).toBe(200)
+    expect(await preview.json()).toEqual(expect.objectContaining({
+      label: own, fields: expect.arrayContaining([{ label: "Récurrence", value: "Chaque semaine" }]),
+    }))
+  }
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  await dialog.getByRole("combobox").fill("événement Pause Spotlight Alpha")
+  await dialog.getByRole("option").filter({ hasText: "Pause Spotlight Alpha" }).click()
+  await expect(dialog.getByText("Chaque semaine", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Ouvrir l’emploi du temps" }).click()
+  await expect(page).toHaveURL(/\/admin\/timetable$/)
+})

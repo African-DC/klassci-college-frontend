@@ -13,6 +13,7 @@ const LABELS = {
   parent: "Parent / tuteur",
   enrollment: "Inscription",
   receipt: "Reçu de versement",
+  event: "Événement récurrent",
 } as const
 
 export function SpotlightPreview({ item, data, pending, failed, actions = [], onAction, onBack, onRetry, onOpen }: {
@@ -69,7 +70,7 @@ export function SpotlightPreview({ item, data, pending, failed, actions = [], on
             </div>
           )}
           <Button className="mt-auto min-h-11 w-full gap-2" onClick={onOpen}>
-            {item.type === "receipt" ? "Ouvrir le reçu" : "Ouvrir la fiche"} <ArrowUpRight className="h-4 w-4" />
+            {item.type === "receipt" ? "Ouvrir le reçu" : item.type === "event" ? "Ouvrir l’emploi du temps" : "Ouvrir la fiche"} <ArrowUpRight className="h-4 w-4" />
           </Button>
         </>
       )}

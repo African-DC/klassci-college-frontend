@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap, Star, History, Settings2, Receipt } from "lucide-react"
+import { Search, ArrowUpRight, GraduationCap, School, Users, UserCheck, ClipboardList, Zap, Star, History, Settings2, Receipt, CalendarClock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty, CommandGroup } from "@/components/ui/command"
@@ -17,7 +17,7 @@ import { useSpotlightPreferences } from "@/lib/hooks/useSpotlightPreferences"
 import { changeFavorite, preferenceKey, recordShortcut, resolveShortcuts, shortcutCatalog } from "@/lib/spotlight/preferences"
 import { useSpotlightPreview } from "@/lib/hooks/useSpotlightPreview"
 import { useSpotlightSearch } from "@/lib/hooks/useSpotlightSearch"
-import { visibleSearchResults, searchResultRoute, isReceiptQuery } from "@/lib/spotlight/remote"
+import { visibleSearchResults, searchResultRoute, isReceiptQuery, isEventQuery } from "@/lib/spotlight/remote"
 import { usePermissions } from "@/lib/hooks/usePermissions"
 import { contextualActions, spotlightActions } from "@/lib/spotlight/actions"
 import { spotlightPages } from "@/lib/spotlight/navigation"
@@ -30,6 +30,7 @@ const SEARCH_GROUPS = [
   { type: "parent", label: "Parents", icon: Users },
   { type: "enrollment", label: "Inscriptions de l’année courante", icon: ClipboardList },
   { type: "receipt", label: "Reçus encaissés", icon: Receipt },
+  { type: "event", label: "Pauses et activités scolaires", icon: CalendarClock },
 ] as const satisfies readonly { type: SearchResult["type"]; label: string; icon: typeof School }[]
 
 export function SpotlightNavigation() {
@@ -67,7 +68,7 @@ function SpotlightNavigationContent() {
   const intent = parseIntent(query)
   const intentAllowed = !!intent && accessReady && canUseIntent(intent, permissions)
   const classIntent = intentAllowed && !!intent?.classQuery
-  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : isReceiptQuery(query) ? ["receipt"] : undefined, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
+  const remote = useSpotlightSearch({ query: intent ? (classIntent ? intent.classQuery ?? "" : "") : query, types: classIntent ? ["class"] : isReceiptQuery(query) ? ["receipt"] : isEventQuery(query) ? ["event"] : undefined, open, permissions, ready: ready && !isFetching && !customizing, userId: session?.user.id, role: session?.user.role, tenantId: session?.tenantId, accessToken: session?.accessToken })
   const remoteResults = remote.enabled && !remote.isFetching && !remote.isError ? visibleSearchResults(remote.data?.results ?? [], permissions) : []
   const intentClasses = classIntent ? remoteResults.filter(item => item.type === "class") : []
   const results = intent ? [] : remoteResults

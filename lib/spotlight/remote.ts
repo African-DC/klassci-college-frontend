@@ -8,6 +8,7 @@ const PERMISSIONS = {
   parent: "admin:parents:read",
   enrollment: "enrollments:read",
   receipt: "payments:read",
+  event: "timetable:read",
 } as const
 
 export function searchScopes(permissions: readonly string[], types?: readonly SearchResult["type"][]) {
@@ -40,9 +41,14 @@ const DETAIL_RESOURCES = {
 export function searchResultRoute(item: SearchResult): Route {
   // Only a fixed resource and a Zod-validated positive integer enter this path.
   if (item.type === "receipt") return `/admin/payments/${item.id}` as Route
+  if (item.type === "event") return "/admin/timetable"
   return `/admin/${DETAIL_RESOURCES[item.type]}/${item.id}` as Route
 }
 
 export function isReceiptQuery(query: string): boolean {
   return /^(?:(?:reçu|recu|reçus|recus)\s+|(?:rec|recu)-)/i.test(query.trim())
+}
+
+export function isEventQuery(query: string): boolean {
+  return /^(?:[eé]v[eé]nements?)(?:\s+|$)/i.test(query.trim())
 }

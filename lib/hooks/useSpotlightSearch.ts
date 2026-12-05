@@ -19,7 +19,7 @@ export function useSpotlightSearch({ query, open, permissions, ready, userId, ro
 }) {
   const normalized = normalizedSearch(query)
   const debounced = useDebounce(normalized, 250)
-  const scopes = searchScopes(permissions, types)
+  const scopes = searchScopes(permissions, types ?? ["student", "class", "teacher", "parent", "enrollment"])
   // Tenant is part of the key even on the shared college domain. Never key by the raw JWT.
   const eligible = process.env.NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH === "true"
     && open && ready && Boolean(userId && tenantId && accessToken) && scopes.length > 0 && canSearch(normalized)

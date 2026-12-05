@@ -412,3 +412,15 @@ calcule le résidu hors handler pour diagnostic (auth, middleware, transport,
 sérialisation et scheduling ; pas une mesure pure d'authentification).
 Aucun nom, identifiant, texte de recherche, SQL, token ou résultat exporté.
 Pas de changement des seuils ni du parcours de production. CI à confirmer.
+
+Lot 48 : lot 47 vert (9/9 BE, 11/11 FE, 2391 tests, 3 ignorés, 18 E2E,
+2100/2100 HTTP, 60/60 health). P95 globaux 85,06 / 96,93 / 90,29 / 283,50 /
+306,85 / 340,29 / 297,24 ms (47460042328), 3/7 stables. P95 handler 22,87 /
+36,39 / 24,01 / 13,47 / 57,92 / 238,38 / 64,73 ms ; classe hors handler
+272,73 ms. Pin e32a86302aa582a41b23dec5a1ee9a6b51aa679a. Permissions filtrées par slugs en SQL, sans cache.
+Événements récurrents de l'année courante : requête explicite, maximum 4,
+aperçu créneau/récurrence/périmètre/blocage, permission timetable:read,
+route fixe /admin/timetable (pas de sélection directe ni mutation).
+Recherches ordinaires : ne déclencher le remote que pour les annuaires autorisés.
+E2E deux tenants, mêmes IDs, aperçu et navigation. PDF complet hors index MVP
+selon epic #587 ; assistant IA et pilote restent à faire. CI à confirmer.

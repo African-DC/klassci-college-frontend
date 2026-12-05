@@ -86,7 +86,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: b98ff8a5e0a8c872fd1c2908b56e6200c0a1763a
+          ref: e32a86302aa582a41b23dec5a1ee9a6b51aa679a
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -164,6 +164,8 @@ jobs:
           UPDATE academic_years SET is_current = 0;
           INSERT INTO academic_years (name, start_date, end_date, is_current)
           VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO schedule_events (id, academic_year_id, title, category, blocks_courses, day, start_time, end_time)
+          SELECT 910001, id, 'Pause Spotlight Alpha', 'recess', 0, 'monday', '10:00:00', '10:15:00' FROM academic_years WHERE name = '2098-2099';
           INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
           SELECT 910001, 910001, id, 'prospect' FROM academic_years WHERE name = '2098-2099';
           INSERT INTO attendance_contexts (entity_type, context_id, date, academic_year_id)
@@ -234,6 +236,8 @@ jobs:
           UPDATE academic_years SET is_current = 0;
           INSERT INTO academic_years (name, start_date, end_date, is_current)
           VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO schedule_events (id, academic_year_id, title, category, blocks_courses, day, start_time, end_time)
+          SELECT 910001, id, 'Pause Spotlight Beta', 'recess', 0, 'monday', '10:00:00', '10:15:00' FROM academic_years WHERE name = '2098-2099';
           INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
           SELECT 910001, 910001, id, 'valide' FROM academic_years WHERE name = '2098-2099';
           INSERT INTO subjects (id, name, coefficient, hours_per_week)

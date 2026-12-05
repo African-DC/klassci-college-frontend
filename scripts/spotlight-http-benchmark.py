@@ -99,7 +99,7 @@ def summarize(name, observations, seconds):
 
 PHASES = {
     "permissions", "directories", "students", "classes", "teachers", "parents",
-    "enrollments", "attendance", "grades", "finance", "receipts", "handler",
+    "enrollments", "attendance", "grades", "finance", "receipts", "events", "handler",
 }
 
 
