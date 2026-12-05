@@ -437,3 +437,5 @@ génératif ; la preuve de besoin pilote demeure nécessaire selon epic #587.
 La recette intégrée reste épinglée à e32a863 ; 58f8f17 ne change que les imports.
 
 Lot 50 : recette navigateur mobile de l’assistant déterministe : question sur les absences, refus d’une classe ambiguë, résolution via le fournisseur classe autorisé, navigation vers l’onglet élèves. Recette épinglée au backend 58f8f17 (CI verte). Validation frontend et benchmark à confirmer ; aucun changement des seuils ni activation.
+
+Lot 51 : lot 50 entièrement vert (11 workflows FE, 9 BE, 2395 tests backend, 20 E2E, 2100 HTTP et 60 health). 4/7 scénarios P95 stables ≤ 200 ms. Épinglage de l’optimisation backend 9f860a6 qui mutualise la lecture de l’année courante pour les compteurs autorisés ; phase academic_year acceptée dans le benchmark. Aucun changement de seuil, de corpus ou de contrôle de résultat. Nouvelle recette nécessaire.
