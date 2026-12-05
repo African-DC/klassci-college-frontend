@@ -100,6 +100,7 @@ def summarize(name, observations, seconds):
 PHASES = {
     "permissions", "academic_year", "directories", "students", "classes", "teachers", "parents",
     "enrollments", "attendance", "grades", "finance", "receipts", "events", "handler",
+    "auth", "tenant_gate",
 }
 
 
@@ -113,10 +114,11 @@ def parse_phases(header, elapsed):
         if not math.isfinite(value) or value < 0:
             raise ValueError("Invalid timing duration")
         result[phase] = value
-    if not {"handler", "permissions"} <= result.keys():
+    if not {"handler", "permissions", "auth", "tenant_gate"} <= result.keys():
         raise ValueError("Incomplete timing header")
-    # Includes auth, middleware, serialization, scheduling and transport.
+    # Compute per-request residuals before percentiles, never subtract pooled P95s.
     result["outside_handler"] = max(0.0, elapsed - result["handler"])
+    result["outside_measured"] = max(0.0, elapsed - result["handler"] - result["auth"] - result["tenant_gate"])
     return result
 
 
