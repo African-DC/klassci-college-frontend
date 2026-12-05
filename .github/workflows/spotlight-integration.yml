@@ -369,6 +369,9 @@ jobs:
       - name: Run paired Spotlight integration tests
         run: pnpm exec playwright test e2e/spotlight-integration.spec.ts
 
+      - name: Verify platform pilot activation and atomic audit on synthetic tenant
+        run: python scripts/spotlight-pilot-recipe.py
+
       - name: Measure authenticated Spotlight HTTP under concurrent load
         run: python scripts/spotlight-http-benchmark.py
 
