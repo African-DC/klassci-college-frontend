@@ -559,3 +559,21 @@ test("conversational Spotlight resolves only supported questions and authorized 
   await expect(page).toHaveURL(/\/admin\/classes\/910001\?tab=students$/)
   await expect(page.getByRole("tab", { name: "Élèves", exact: true })).toHaveAttribute("aria-selected", "true")
 })
+
+test("Spotlight opens authorized student document tab without generating a PDF", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  const pdfRequests: string[] = []
+  page.on("request", req => {
+    if (/\/students\/\d+\/documents\/[^?]+\.pdf(?:\?|$)/.test(req.url())) pdfRequests.push(req.url())
+  })
+  await page.getByRole("button", { name: "Rechercher dans KLASSCI" }).click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  await dialog.getByRole("combobox", { name: "Rechercher dans KLASSCI" }).fill("SPOTALPHA01")
+  await dialog.getByRole("option").and(dialog.locator('[data-value="student-910001"]')).click()
+  await dialog.getByRole("button", { name: /Consulter les documents de cet élève/ }).click()
+  await expect(page).toHaveURL(/\/admin\/students\/910001\?tab=documents$/)
+  await expect(page.getByRole("tab", { name: "Documents", exact: true })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByText("Certificat de scolarité", { exact: true })).toBeVisible()
+  expect(pdfRequests).toEqual([])
+})

@@ -11,6 +11,13 @@
       "sections": {
         "Added": [
           {
+            "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
+          {
             "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
             "audience": [
               "enseignant"

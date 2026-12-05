@@ -3,9 +3,16 @@
   "generated_at": "2026-12-04T01:13:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 389,
+  "total": 390,
   "sections": {
     "Added": [
+      {
+        "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": 588
+      },
       {
         "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
         "audience": [
@@ -41,13 +48,6 @@
           "administration"
         ],
         "pull_request": null
-      },
-      {
-        "text": "Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 568
       }
     ],
     "Changed": [

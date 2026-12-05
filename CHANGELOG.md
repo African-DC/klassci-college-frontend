@@ -9,6 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits *(administration)* (#588)
 - Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles *(enseignant)* (#588)
 - Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez et téléchargez vos reçus de versement par référence *(parent, élève)* (#588)
 - Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur *(enseignant)* (#588)

@@ -25,4 +25,16 @@ describe("Spotlight actions", () => {
     expect(contextualActions({ type: "enrollment", id: 7 }, ["enrollments:read"])).toEqual([])
     expect(contextualActions({ type: "enrollment", id: 7 }, ["enrollments:read", "payments:read"])[0]?.href).toBe("/admin/enrollments/7?tab=paiements")
   })
+  it("opens student documents only with the required rights and a valid ID", () => {
+    const student = { type: "student" as const, id: 42 }
+    const permissions = ["admin:students:read", "documents:certificate", "documents:attendance"]
+    expect(contextualActions(student, permissions)).toEqual([
+      expect.objectContaining({ id: "student-documents", href: "/admin/students/42?tab=documents" }),
+    ])
+    for (const slug of permissions) {
+      expect(contextualActions(student, permissions.filter(value => value !== slug))).toEqual([])
+    }
+    expect(contextualActions({ ...student, id: 0 }, permissions)).toEqual([])
+    expect(contextualActions({ type: "parent", id: 42 }, permissions)).toEqual([])
+  })
 })

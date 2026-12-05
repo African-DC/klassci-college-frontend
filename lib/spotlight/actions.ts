@@ -34,8 +34,16 @@ export function spotlightActions(permissions: readonly string[] | undefined, que
 export function contextualActions(item: Pick<SearchResult, "type" | "id">, permissions: readonly string[]): SpotlightAction[] {
   if (!Number.isSafeInteger(item.id) || item.id <= 0) return []
   const id = item.id
-  if (item.type === "student" && allowed(permissions, ["admin:students:read", "enrollments:read", "enrollments:create"])) {
-    return [{ id: "enroll-student", label: "Inscrire / réinscrire cet élève", description: "Élève présélectionné dans le formulaire existant", href: `/admin/enrollments?action=create&student_id=${id}` as Route }]
+  if (item.type === "student") {
+    const actions: SpotlightAction[] = []
+    if (allowed(permissions, ["admin:students:read", "enrollments:read", "enrollments:create"])) {
+      actions.push({ id: "enroll-student", label: "Inscrire / réinscrire cet élève", description: "Élève présélectionné dans le formulaire existant", href: `/admin/enrollments?action=create&student_id=${id}` as Route })
+    }
+    // Navigation only: the existing document screen rechecks release and access.
+    if (allowed(permissions, ["admin:students:read", "documents:certificate", "documents:attendance"])) {
+      actions.push({ id: "student-documents", label: "Consulter les documents de cet élève", description: "Certificat de scolarité et attestation de fréquentation", href: `/admin/students/${id}?tab=documents` as Route })
+    }
+    return actions
   }
   if (item.type === "class" && allowed(permissions, ["admin:classes:read", "attendance:read", "timetable:read"])) {
     return [{ id: "attendance-class", label: "Présences de cette classe", description: "Choisir la date et le créneau", href: `/admin/attendance?class_id=${id}` as Route }]
