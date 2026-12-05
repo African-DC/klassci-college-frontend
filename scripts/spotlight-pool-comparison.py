@@ -30,6 +30,14 @@ for x, y in zip(a["scenarios"], b["scenarios"]):
         "candidate_stable": y["all_rounds_target_met"],
         "baseline_auth_p95_ms": x["phase_ms"]["auth"]["p95_ms"],
         "candidate_auth_p95_ms": y["phase_ms"]["auth"]["p95_ms"],
+        "directory_p95_ms": {
+            phase: {
+                "baseline": x["phase_ms"][phase]["p95_ms"],
+                "candidate": y["phase_ms"][phase]["p95_ms"],
+            }
+            for phase in ("directory_build", "directory_sql", "directory_rank")
+            if phase in x["phase_ms"] and phase in y["phase_ms"]
+        },
     })
 print("SPOTLIGHT_POOL_COMPARISON " + json.dumps({
     "order": ["candidate", "baseline"],

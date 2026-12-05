@@ -122,7 +122,7 @@ def summarize(name, observations, seconds):
 PHASES = {
     "permissions", "academic_year", "directories", "students", "classes", "teachers", "parents",
     "enrollments", "attendance", "grades", "finance", "receipts", "events", "handler",
-    "auth", "tenant_gate",
+    "auth", "tenant_gate", "directory_build", "directory_sql", "directory_rank",
 }
 
 
@@ -138,6 +138,16 @@ def parse_phases(header, elapsed):
         result[phase] = value
     if not {"handler", "permissions", "auth", "tenant_gate"} <= result.keys():
         raise ValueError("Incomplete timing header")
+    nested = {"directory_build", "directory_sql", "directory_rank"}
+    if "directories" in result:
+        if not nested <= result.keys():
+            raise ValueError("Incomplete directory timing")
+        # Allow rounding of the independent timers; nested phases cannot
+        # exceed their enclosing aggregate except for rounding.
+        if sum(result[name] for name in nested) > result["directories"] + .05:
+            raise ValueError("Invalid nested directory timing")
+    elif nested.intersection(result):
+        raise ValueError("Unexpected nested directory timing")
     # Compute per-request residuals before percentiles, never subtract pooled P95s.
     result["outside_handler"] = max(0.0, elapsed - result["handler"])
     result["outside_measured"] = max(0.0, elapsed - result["handler"] - result["auth"] - result["tenant_gate"])
@@ -233,7 +243,10 @@ async def main():
                             if response.status_code != 200:
                                 return elapsed, f"http_{response.status_code}", 0
                             try:
-                                phase_samples.append(parse_phases(response.headers.get("server-timing", ""), elapsed))
+                                phases = parse_phases(response.headers.get("server-timing", ""), elapsed)
+                                if name in {"all_providers", "mixed_providers"} and "directories" not in phases:
+                                    raise ValueError("Missing strict batch timing")
+                                phase_samples.append(phases)
                             except ValueError:
                                 return elapsed, "invalid_server_timing", len(response.content)
                             if name == "suggestions":
