@@ -49,7 +49,7 @@ function PilotControl({ slug, identity, token }: { slug: string; identity: strin
   })
   const known = state.isSuccess && !state.isFetching
   const active = state.data?.remote_enabled
-  const validReason = reason.trim().length >= 5 && reason.trim().length <= 300 && !/[\u0000-\u001f]/.test(reason.trim())
+  const validReason = reason.trim().length >= 5 && reason.trim().length <= 300 && !Array.from(reason.trim()).some(char => char.charCodeAt(0) < 32)
   const canConfirm = known && expected !== null && active === expected && validReason && !change.isPending
 
   return (
