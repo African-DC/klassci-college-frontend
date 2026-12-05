@@ -372,6 +372,18 @@ jobs:
       - name: Verify platform pilot activation and atomic audit on synthetic tenant
         run: python scripts/spotlight-pilot-recipe.py
 
+      - name: Measure Spotlight Top 3 relevance on fixed synthetic corpus
+        run: python scripts/spotlight-relevance.py
+
+      - name: Upload Spotlight relevance report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-relevance
+          path: spotlight-relevance.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Measure authenticated Spotlight HTTP under concurrent load
         run: python scripts/spotlight-http-benchmark.py
 
