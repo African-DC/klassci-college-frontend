@@ -47,9 +47,10 @@ import { useEnrollment, useDeleteEnrollment } from "@/lib/hooks/useEnrollments"
 
 interface EnrollmentDetailClientProps {
   enrollmentId: number
+  initialTab?: "overview" | "paiements"
 }
 
-export function EnrollmentDetailClient({ enrollmentId }: EnrollmentDetailClientProps) {
+export function EnrollmentDetailClient({ enrollmentId, initialTab = "overview" }: EnrollmentDetailClientProps) {
   const router = useRouter()
 
   const [editOpen, setEditOpen] = useState(false)
@@ -149,7 +150,7 @@ export function EnrollmentDetailClient({ enrollmentId }: EnrollmentDetailClientP
       </Suspense>
 
       {/* Tabs */}
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue={initialTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="overview">
             <BookOpen className="mr-1.5 h-3.5 w-3.5" />

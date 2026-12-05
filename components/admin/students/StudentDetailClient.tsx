@@ -86,9 +86,10 @@ function formatFCFA(amount: number): string {
 // ---------- Main component ----------
 interface StudentDetailClientProps {
   studentId: number
+  initialTab?: "parcours" | "documents"
 }
 
-export function StudentDetailClient({ studentId }: StudentDetailClientProps) {
+export function StudentDetailClient({ studentId, initialTab = "parcours" }: StudentDetailClientProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const { has } = usePermissions()
@@ -96,7 +97,7 @@ export function StudentDetailClient({ studentId }: StudentDetailClientProps) {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [photoPreview, setPhotoPreview] = useState(false)
-  const [activeTab, setActiveTab] = useState("parcours")
+  const [activeTab, setActiveTab] = useState<string>(initialTab)
   const [photoLoaded, setPhotoLoaded] = useState(false)
 
   const { data: student, isLoading, isError, refetch } = useStudent(studentId)

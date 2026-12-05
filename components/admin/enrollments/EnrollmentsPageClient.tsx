@@ -87,7 +87,7 @@ export function EnrollmentsPageClient() {
         kpis={kpis}
       />
 
-      <EnrollmentsTable pickedYearId={pickedYearId} onPickYear={setPickedYearId} />
+      <EnrollmentsTable key={searchParams.get("status") === "a_valider" ? "review" : "default"} pickedYearId={pickedYearId} onPickYear={setPickedYearId} />
 
       <EnrollmentCreateModal
         open={createOpen}

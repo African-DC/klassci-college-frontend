@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { groupOwnGrades } from "@/lib/spotlight/student-own-grades"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -21,25 +23,22 @@ import {
 } from "@/components/ui/table"
 import { useStudentGrades } from "@/lib/hooks/useStudentPortal"
 import { DataError } from "@/components/shared/DataError"
-import type { StudentSubjectGrades } from "@/lib/contracts/student-portal"
+import type { StudentOwnGrade } from "@/lib/contracts/student-portal"
 
 const TYPE_LABELS: Record<string, string> = {
   controle: "Contrôle",
+  interro: "Interrogation",
+  composition: "Composition",
   devoir: "Devoir",
   examen: "Examen",
   oral: "Oral",
 }
 
-function averageColor(avg: number | null): string {
-  if (avg === null) return "text-muted-foreground"
-  if (avg >= 14) return "text-emerald-600 dark:text-emerald-400"
-  if (avg >= 10) return "text-primary"
-  return "text-destructive"
-}
-
-export function StudentGradesClient() {
+export function StudentGradesClient({ spotlightEvaluationId }: { spotlightEvaluationId?: number } = {}) {
   const [trimester, setTrimester] = useState<string | undefined>(undefined)
+  const [selectedId, setSelectedId] = useState(spotlightEvaluationId)
   const { data, isLoading, isError, refetch } = useStudentGrades(trimester)
+  const groups = groupOwnGrades(data?.items ?? [], selectedId)
 
   return (
     <div className="space-y-6">
@@ -48,11 +47,13 @@ export function StudentGradesClient() {
         <p className="text-sm text-muted-foreground">Résultats par matière et trimestre</p>
       </div>
 
+      {selectedId !== undefined && <Button variant="outline" className="min-h-11" onClick={() => setSelectedId(undefined)}>Afficher toutes mes notes</Button>}
+
       {/* Filtre trimestre */}
       <div className="flex items-center gap-3">
         <Select
           value={trimester ?? "all"}
-          onValueChange={(v) => setTrimester(v === "all" ? undefined : v)}
+          onValueChange={(v) => { setTrimester(v === "all" ? undefined : v); setSelectedId(undefined) }}
         >
           <SelectTrigger
             aria-label="Filtrer par trimestre"
@@ -81,99 +82,58 @@ export function StudentGradesClient() {
           </p>
         </div>
       ) : (
-        <>
-          {/* Résumé général */}
-          <Card className="border-primary/20 bg-primary/5">
-            <CardContent className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-xs font-medium text-primary uppercase tracking-wider">Moyenne générale</p>
-                <p className={`text-2xl font-bold mt-1 ${averageColor(data.general_average)}`}>
-                  {data.general_average !== null ? `${data.general_average.toFixed(2)}/20` : "—"}
-                </p>
-              </div>
-              {data.rank !== null && (
-                <Badge variant="secondary" className="text-sm">
-                  {data.rank}/{data.total_students}
-                </Badge>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Notes par matière */}
-          {data.subjects.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              Aucune note pour ce trimestre.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {data.subjects.map((subject) => (
-                <SubjectCard key={subject.subject_id} subject={subject} />
-              ))}
-            </div>
-          )}
-        </>
+        groups.length === 0 ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+            {selectedId !== undefined ? "Aucune évaluation correspondante dans votre espace." : "Aucune note pour ce trimestre."}
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {groups.map(group => <SubjectCard key={group.subject} subject={group.subject} grades={group.grades} />)}
+          </div>
+        )
       )}
     </div>
   )
 }
 
-function SubjectCard({ subject }: { subject: StudentSubjectGrades }) {
+function SubjectCard({ subject, grades }: { subject: string; grades: StudentOwnGrade[] }) {
   return (
     <Card className="border-0 shadow-sm ring-1 ring-border">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium">{subject.subject_name}</CardTitle>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Coef. {subject.coefficient}</span>
-            <Badge
-              variant="secondary"
-              className={averageColor(subject.average)}
-            >
-              {subject.average !== null ? `${subject.average.toFixed(2)}` : "—"}
-            </Badge>
-          </div>
-        </div>
+        <CardTitle className="text-sm font-medium">{subject}</CardTitle>
       </CardHeader>
       <CardContent>
-        {subject.grades.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-2">Aucune note</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-xs">Évaluation</TableHead>
-                <TableHead className="text-xs">Type</TableHead>
-                <TableHead className="text-xs text-right">Note</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-xs">Évaluation</TableHead>
+              <TableHead className="text-xs">Type</TableHead>
+              <TableHead className="text-xs text-right">Note</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {grades.map(grade => (
+              <TableRow key={grade.id}>
+                <TableCell className="text-xs py-2">
+                  <span className="font-medium">{grade.evaluation.title}</span>
+                  <span className="block text-muted-foreground text-[10px]">
+                    {new Date(grade.evaluation.date).toLocaleDateString("fr-FR")} · T{grade.evaluation.trimester} · Coef. {grade.evaluation.coefficient}
+                  </span>
+                </TableCell>
+                <TableCell className="text-xs py-2">
+                  <Badge variant="outline" className="text-[10px]">{TYPE_LABELS[grade.evaluation.type] ?? grade.evaluation.type}</Badge>
+                </TableCell>
+                <TableCell className="text-right py-2">
+                  {grade.value !== null ? (
+                    <span className={`text-sm font-semibold ${grade.value >= 10 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>{grade.value}/20</span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subject.grades.map((grade) => (
-                <TableRow key={grade.id}>
-                  <TableCell className="text-xs py-2">
-                    <span className="font-medium">{grade.title}</span>
-                    <span className="text-muted-foreground ml-1 text-[10px]">
-                      ({new Date(grade.date).toLocaleDateString("fr-FR")})
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-xs py-2">
-                    <Badge variant="outline" className="text-[10px]">
-                      {TYPE_LABELS[grade.type] ?? grade.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right py-2">
-                    {grade.value !== null ? (
-                      <span className={`text-sm font-semibold ${grade.value >= 10 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-                        {grade.value}/{grade.out_of}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+            ))}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   )

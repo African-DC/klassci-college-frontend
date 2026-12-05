@@ -31,8 +31,8 @@ const DOCS: {
   download: (id: number, overrideReason?: string) => Promise<Blob>
   filenameBase: string
   tone: "primary" | "accent"
-  /** Slug requis pour voir la carte. Absent : visible par tout lecteur de la fiche. */
-  permission?: string
+  /** Chaque document administratif exige son droit de délivrance. */
+  permission: string
   /** Retenu tant que la famille doit de l'argent. Faux pour un courrier interne. */
   heldForUnpaid: boolean
 }[] = [
@@ -43,6 +43,7 @@ const DOCS: {
     icon: Award,
     download: studentDocumentsApi.downloadCertificateScolarite,
     filenameBase: "certificat_scolarite",
+    permission: "documents:certificate",
     tone: "primary",
     heldForUnpaid: true,
   },
@@ -53,6 +54,7 @@ const DOCS: {
     icon: FileCheck2,
     download: studentDocumentsApi.downloadAttestationFrequentation,
     filenameBase: "attestation_frequentation",
+    permission: "documents:attendance",
     tone: "accent",
     heldForUnpaid: true,
   },
@@ -76,20 +78,22 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
   const [downloading, setDownloading] = useState<DocKind | null>(null)
   const [overrideTarget, setOverrideTarget] = useState<(typeof DOCS)[number] | null>(null)
 
-  // Retenue pour impayé, interrogée avant d'afficher les boutons. `can_override`
-  // vient de la permission `documents:release:override` : la direction peut
-  // délivrer malgré la dette, le secrétariat non.
-  const { data: release, refetch: refetchRelease } = useDocumentReleaseStatus(studentId)
+  const { has, isLoading, isFetching } = usePermissions()
+  const permissionReady = !isLoading && !isFetching
+  const visibleDocs = permissionReady ? DOCS.filter(doc => has(doc.permission)) : []
+  // The release-status endpoint requires certificate access for administration.
+  // An attendance-only user can still explicitly request a document; the PDF
+  // endpoint independently enforces release and its own permission.
+  const mayReadRelease = permissionReady && has("documents:certificate")
+  const { data, isError, isFetching: releaseFetching, refetch: refetchRelease } =
+    useDocumentReleaseStatus(mayReadRelease ? studentId : null)
+  const release = mayReadRelease && !isError && !releaseFetching ? data : undefined
   const isBlocked = release?.blocked ?? false
-  const canOverride = release?.can_override ?? false
-
-  // Les actes réservés à un métier (la demande de dossier est du ressort du
-  // directeur des études) ne s'affichent pas aux autres : un bouton qui
-  // renvoie 403 est pire qu'un bouton absent.
-  const { has } = usePermissions()
-  const visibleDocs = DOCS.filter((doc) => !doc.permission || has(doc.permission))
+  const canOverride = !!release?.can_override && permissionReady && has("documents:release:override")
 
   async function runDownload(doc: (typeof DOCS)[number], overrideReason?: string) {
+    if (!permissionReady || !has(doc.permission)) return
+    if (overrideReason && !canOverride) return
     setDownloading(doc.kind)
     try {
       const blob = await doc.download(studentId, overrideReason)
@@ -107,7 +111,7 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
       // L'état de retenue est mis en cache : un versement encaissé entre-temps
       // le rend faux dans les deux sens. Si le backend refuse, on resynchronise
       // pour que le bandeau annonce le vrai montant.
-      if (asDocumentBlocked(err)) void refetchRelease()
+      if (mayReadRelease && asDocumentBlocked(err)) void refetchRelease()
       const message = err instanceof Error ? err.message : "Erreur lors du téléchargement"
       toast.error(message)
     } finally {
@@ -118,6 +122,7 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
   function handleDownload(doc: (typeof DOCS)[number]) {
     // Retenu et on peut déroger : on demande le motif avant de générer quoi
     // que ce soit, plutôt que de laisser le backend refuser puis rejouer.
+    if (!permissionReady || !has(doc.permission)) return
     if (doc.heldForUnpaid && isBlocked && canOverride) {
       setOverrideTarget(doc)
       return
@@ -137,12 +142,12 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
               <Lock className="h-3 w-3" />
               Retenus
             </StatusPill>
-          ) : (
+          ) : release ? (
             <StatusPill tone="success">
               <FileCheck2 className="h-3 w-3" />
               Disponibles
             </StatusPill>
-          )
+          ) : undefined
         }
       >
         {isBlocked && release ? (
@@ -151,6 +156,14 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
           </div>
         ) : null}
 
+        {permissionReady && visibleDocs.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun document officiel autorisé.</p>
+        )}
+        {visibleDocs.some(doc => doc.heldForUnpaid) && !release && (
+          <p role="status" className="text-sm text-muted-foreground">
+            État de délivrance non confirmé. Le serveur vérifiera les conditions lors de votre demande.
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {visibleDocs.map((doc) => {
             const Icon = doc.icon
@@ -221,7 +234,7 @@ export function DocumentsTab({ studentId, studentLastName }: DocumentsTabProps) 
       <StudentAttachmentsSection studentId={studentId} />
 
       <DocumentOverrideDialog
-        open={overrideTarget !== null}
+        open={overrideTarget !== null && canOverride && has(overrideTarget.permission)}
         onOpenChange={(open) => {
           if (!open) setOverrideTarget(null)
         }}

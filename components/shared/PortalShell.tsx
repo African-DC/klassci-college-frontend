@@ -12,22 +12,25 @@ interface PortalShellProps {
    *  bottom-nav. The sidebar component must apply its own `hidden md:flex`
    *  to stay invisible on mobile. */
   sidebar?: React.ReactNode
+  search?: React.ReactNode
   children: React.ReactNode
 }
 
-export function PortalShell({ label, nav, sidebar, children }: PortalShellProps) {
+export function PortalShell({ label, nav, sidebar, search, children }: PortalShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
       {sidebar}
-      <div className="flex min-h-screen flex-1 flex-col">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header
           className={
-            sidebar
+            search
+              ? "sticky top-0 z-40 flex min-h-14 flex-wrap items-center gap-2 border-b bg-card/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-card/80"
+              : sidebar
               ? "sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden"
               : "sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80"
           }
         >
-          <div className="flex flex-col items-center w-fit">
+          <div className={search && sidebar ? "flex w-fit flex-col items-center md:hidden" : "flex flex-col items-center w-fit"}>
             <Image
               src="/images/logo_klassci.png"
               alt="KLASSCI"
@@ -38,7 +41,8 @@ export function PortalShell({ label, nav, sidebar, children }: PortalShellProps)
               College
             </span>
           </div>
-          <span className="text-[10px] tracking-widest text-muted-foreground uppercase">{label}</span>
+          <span className={search && sidebar ? "text-[10px] tracking-widest text-muted-foreground uppercase md:hidden" : "text-[10px] tracking-widest text-muted-foreground uppercase"}>{label}</span>
+          {search && <div className="order-last w-full min-w-0 md:order-none md:w-auto md:flex-1">{search}</div>}
           {/* Les familles et les enseignants ont droit aux memes nouvelles que
               l'administration : celles qui les concernent. Sans ce declencheur
               ici, la fenetre n'existerait que pour le portail admin. */}

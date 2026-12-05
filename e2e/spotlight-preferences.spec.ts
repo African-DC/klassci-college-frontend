@@ -1,0 +1,28 @@
+import { expect, test } from "@playwright/test"
+import { TEST_USERS, loginAs } from "./helpers/auth"
+
+test("Spotlight favorites and recent shortcuts survive reload in the same tab", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 820 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  const trigger = page.getByRole("button", { name: "Rechercher dans KLASSCI" })
+  await trigger.click()
+  const dialog = page.getByRole("dialog", { name: "Spotlight" })
+  await dialog.getByRole("button", { name: "Personnaliser Spotlight" }).click()
+  await dialog.getByRole("button", { name: "Ajouter Élèves aux favoris" }).click()
+  await expect(dialog.getByRole("button", { name: "Retirer Élèves des favoris" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Retour à la recherche" }).click()
+  await dialog.getByRole("option").filter({ hasText: "Élèves" }).first().click()
+  await expect(page).toHaveURL(/\/admin\/students(?:\?|$)/)
+  await page.reload()
+  await trigger.click()
+  await expect(dialog.getByText("Mes favoris", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Personnaliser Spotlight" }).click()
+  await expect(dialog.getByRole("button", { name: "Retirer Élèves des favoris" })).toBeVisible()
+  await dialog.getByRole("button", { name: "Retirer Élèves des favoris" }).click()
+  await dialog.getByRole("button", { name: "Retour à la recherche" }).click()
+  await expect(dialog.getByText("Récents", { exact: true })).toBeVisible()
+  await dialog.getByRole("button", { name: "Personnaliser Spotlight" }).click()
+  await dialog.getByRole("button", { name: "Effacer les raccourcis récents" }).click()
+  await dialog.getByRole("button", { name: "Retour à la recherche" }).click()
+  await expect(dialog.getByText("Récents", { exact: true })).toHaveCount(0)
+})

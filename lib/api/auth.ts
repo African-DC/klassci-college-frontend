@@ -114,8 +114,12 @@ export const authApi = {
     }
   },
 
-  myPermissions: async (): Promise<string[]> => {
-    const data = await apiFetch<unknown>("/auth/me/permissions")
+  myPermissions: async (accessToken?: string, signal?: AbortSignal): Promise<string[]> => {
+    const data = await apiFetch<unknown>("/auth/me/permissions", {
+      ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}),
+      signal,
+      cache: "no-store",
+    })
     return safeValidate(z.array(z.string()), data, "/auth/me/permissions")
   },
 }

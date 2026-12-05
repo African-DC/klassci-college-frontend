@@ -20,9 +20,10 @@ import { matchesSearch } from "@/lib/utils/list-search"
 import { useTeacherClasses } from "@/lib/hooks/useTeacherPortal"
 import type { TeacherClass } from "@/lib/contracts/teacher-portal"
 
-export function TeacherClassesClient() {
+export function TeacherClassesClient({ spotlightClassId }: { spotlightClassId?: number } = {}) {
   const { data: classes, isLoading, isError, refetch } = useTeacherClasses()
   const [search, setSearch] = useState("")
+  const [selectedId, setSelectedId] = useState(spotlightClassId)
 
   const list = useMemo(() => classes ?? [], [classes])
   const kpis: HeroKpi[] = useMemo(() => {
@@ -41,8 +42,8 @@ export function TeacherClassesClient() {
   }, [list])
 
   const filtered = useMemo(
-    () => list.filter((c) => matchesSearch([c.class_name, c.subject_name, c.level_name], search)),
-    [list, search],
+    () => list.filter((c) => (selectedId === undefined || c.class_id === selectedId) && matchesSearch([c.class_name, c.subject_name, c.level_name], search)),
+    [list, search, selectedId],
   )
 
   return (
@@ -54,6 +55,7 @@ export function TeacherClassesClient() {
         kpis={classes && classes.length > 0 ? kpis : undefined}
       />
 
+      {selectedId !== undefined && <button type="button" className="min-h-11 text-sm font-medium text-primary underline" onClick={() => setSelectedId(undefined)}>Afficher toutes mes classes</button>}
       {isLoading ? (
         <ClassesSkeleton />
       ) : isError ? (

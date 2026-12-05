@@ -1,5 +1,7 @@
 "use client"
 
+import { useSession } from "next-auth/react"
+import { usePermissions } from "./usePermissions"
 import { useListeInfinie } from "./useListeInfinie"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -100,15 +102,36 @@ export function useSaveAttendance(classId: number, slotId: number, date: string)
   })
 }
 
+function useAttendanceHistoryScope() {
+  const { data: session, status } = useSession()
+  const { has, isLoading, isFetching } = usePermissions()
+  const pending = status === "loading" || isLoading || isFetching
+  const enabled = status === "authenticated" && !session?.error && !pending
+    && has("attendance:read") && has("admin:students:read")
+    && !!session?.tenantId && !!session?.user.id && !!session?.accessToken
+  const scope = [session?.tenantId ?? "", session?.user.id ?? "", session?.user.role ?? "", enabled]
+  return { enabled, pending, scope, accessToken: session?.accessToken }
+}
+
 export function useAttendanceHistory(params: AttendanceHistoryParams) {
-  return useQuery({
-    queryKey: attendanceKeys.history(params),
-    queryFn: () => attendanceApi.getHistory(params as Record<string, string | number | undefined>),
-    staleTime: 1000 * 60 * 5,
+  const { enabled, pending, scope, accessToken } = useAttendanceHistoryScope()
+  const result = useQuery({
+    queryKey: [...attendanceKeys.history(params), ...scope],
+    queryFn: () => attendanceApi.getHistory({ ...params }, accessToken),
+    enabled,
+    gcTime: 0,
+    staleTime: 0,
   })
+  return { ...result, data: enabled && !result.isError ? result.data : undefined, isLoading: pending || result.isLoading }
 }
 
 /** useAttendanceHistory, chargé au fil du défilement. */
 export function useInfiniteAttendanceHistory(params: AttendanceHistoryParams) {
-  return useListeInfinie(attendanceKeys.history(params), (page) => attendanceApi.getHistory({ ...params, page } as Record<string, string | number | undefined>))
+  const { enabled, pending, scope, accessToken } = useAttendanceHistoryScope()
+  const result = useListeInfinie(
+    [...attendanceKeys.history(params), ...scope],
+    (page) => attendanceApi.getHistory({ ...params, page }, accessToken),
+    { enabled, staleTime: 0 },
+  )
+  return { ...result, data: enabled && !result.isError ? result.data : undefined, isLoading: pending || result.isLoading, forbidden: !enabled && !pending }
 }
