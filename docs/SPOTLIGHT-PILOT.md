@@ -18,7 +18,7 @@
 | CI frontend | SHA 7503b6b, 11 workflows distincts | Vert |
 | Intégration deux tenants | run 47466200914, 21 E2E | Vert |
 | HTTP | même run, 2100 requêtes réussies, 20 clients, trois passages | 4/7 stables sous 200 ms |
-| Nouvelle optimisation | backend fba2a5fc95f5c25e134fa10f9380b610ddc6da74 | Nouvelle CI requise |
+| Nouvelle optimisation | backend 660093249e0ff2dd65864913157f4792b7eace09 | Nouvelle CI requise |
 
 Les vingt clients HTTP utilisent un seul compte synthétique : ce n'est pas une preuve de capacité pour vingt identités réelles. Le P95 agrégé ne remplace pas le contrôle de chaque passage. Les phases de timing sont réservées à APP_ENV=test.
 
