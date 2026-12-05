@@ -2042,6 +2042,13 @@
         ],
         "Fixed": [
           {
+            "text": "Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
+          {
             "text": "Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement",
             "audience": [
               "administration",

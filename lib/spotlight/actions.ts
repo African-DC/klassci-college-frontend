@@ -40,8 +40,8 @@ export function contextualActions(item: Pick<SearchResult, "type" | "id">, permi
       actions.push({ id: "enroll-student", label: "Inscrire / réinscrire cet élève", description: "Élève présélectionné dans le formulaire existant", href: `/admin/enrollments?action=create&student_id=${id}` as Route })
     }
     // Navigation only: the existing document screen rechecks release and access.
-    if (allowed(permissions, ["admin:students:read", "documents:certificate", "documents:attendance"])) {
-      actions.push({ id: "student-documents", label: "Consulter les documents de cet élève", description: "Certificat de scolarité et attestation de fréquentation", href: `/admin/students/${id}?tab=documents` as Route })
+    if (permissions.includes("admin:students:read") && ["documents:certificate", "documents:attendance", "documents:school-file-request"].some(permission => permissions.includes(permission))) {
+      actions.push({ id: "student-documents", label: "Consulter les documents de cet élève", description: "Ouvrir les documents autorisés de la fiche", href: `/admin/students/${id}?tab=documents` as Route })
     }
     return actions
   }

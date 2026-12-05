@@ -31,9 +31,11 @@ describe("Spotlight actions", () => {
     expect(contextualActions(student, permissions)).toEqual([
       expect.objectContaining({ id: "student-documents", href: "/admin/students/42?tab=documents" }),
     ])
-    for (const slug of permissions) {
-      expect(contextualActions(student, permissions.filter(value => value !== slug))).toEqual([])
+    for (const slug of ["documents:certificate", "documents:attendance", "documents:school-file-request"]) {
+      expect(contextualActions(student, ["admin:students:read", slug])[0]?.id).toBe("student-documents")
+      expect(contextualActions(student, [slug])).toEqual([])
     }
+    expect(contextualActions(student, ["admin:students:read"])).toEqual([])
     expect(contextualActions({ ...student, id: 0 }, permissions)).toEqual([])
     expect(contextualActions({ type: "parent", id: 42 }, permissions)).toEqual([])
   })
