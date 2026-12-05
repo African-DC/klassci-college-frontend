@@ -11,6 +11,13 @@
       "sections": {
         "Added": [
           {
+            "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
+            "audience": [
+              "super-admin"
+            ],
+            "pull_request": 588
+          },
+          {
             "text": "Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles",
             "audience": [
               "administration",

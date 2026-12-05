@@ -86,7 +86,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: c9e7152a1551d5138933b5ba8b506983bcbb1bd5
+          ref: b48a8a928d78b970f9af1a7f696b601f3c722ede
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────

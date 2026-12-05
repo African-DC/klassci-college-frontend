@@ -9,6 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit *(super-admin)* (#588)
 - Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles *(administration, enseignant, parent, élève)* (#588)
 - Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits *(administration)* (#588)
 - Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles *(enseignant)* (#588)

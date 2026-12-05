@@ -9,6 +9,7 @@ import { PageHero, heroGlassBtn } from "@/components/shared/PageHero"
 import { KpiStrip } from "@/components/shared/list/KpiStrip"
 import { useTenant } from "@/lib/hooks/super-admin/useTenants"
 import { isSystemTenant, tenantUrl } from "@/lib/super-admin/tenant-display"
+import { SpotlightPilotCard } from "./SpotlightPilotCard"
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -86,6 +87,8 @@ export function TenantDetail({ slug }: { slug: string }) {
         ]}
         columns={3}
       />
+
+      {!isSystemTenant(data.slug) && <SpotlightPilotCard slug={data.slug} />}
 
       <Card>
         <CardHeader>
