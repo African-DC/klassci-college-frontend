@@ -89,7 +89,7 @@ jobs:
         with:
           repository: African-DC/klassci-college-backend
           # Immutable reviewed backend revision for the paired PR.
-          ref: f401eb2248073951b70b8566f99252ef2bb4f122
+          ref: 04c8019dfef0af791edc63a261cbbc6c31f4ccf6
           path: be-repo
 
       # ─── Toolchains ────────────────────────────────────────────────────
@@ -399,22 +399,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Replicate pool comparison in reverse order
+      - name: Compare pool and API process profiles
         run: |
           set -euo pipefail
-          # Fresh API for both profiles; MySQL and fixtures remain the same.
-          for profile in candidate baseline; do
-            if [ "$profile" = candidate ]; then
-              export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=1
-            else
-              export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=2
-            fi
+          # Fresh API per profile. Nominal cap per tenant is 30 in all three.
+          for profile in candidate dual baseline; do
+            case "$profile" in
+              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 ;;
+              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=2 ;;
+              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=1 ;;
+            esac
             export SPOTLIGHT_POOL_PROFILE="$profile"
             kill "$(cat be-repo/be.pid)"
             npx wait-on -r tcp:127.0.0.1:8000 -t 30000
             (
               cd be-repo
-              nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > "be-pool-$profile.log" 2>&1 &
+              nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "$SPOTLIGHT_API_WORKERS" > "be-pool-$profile.log" 2>&1 &
               echo $! > be.pid
             )
             npx wait-on http-get://127.0.0.1:8000/health -t 60000
@@ -439,7 +439,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Summarize pool comparison
+      - name: Upload dual-worker benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-pool-dual
+          path: spotlight-http-pool-dual.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Summarize pool and worker comparisons
         if: always()
         run: python scripts/spotlight-pool-comparison.py
 
@@ -462,6 +471,7 @@ jobs:
         run: |
           tail -200 be.log || true
           tail -200 be-pool-candidate.log || true
+          tail -200 be-pool-dual.log || true
           tail -200 be-pool-baseline.log || true
 
       - name: Tail FE log

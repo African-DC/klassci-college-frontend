@@ -18,13 +18,18 @@ SIZE = 20_000
 TARGET = "SPOTHTTP00000"
 PROFILE = os.environ.get("SPOTLIGHT_POOL_PROFILE", "baseline")
 POSITION = os.environ.get("SPOTLIGHT_POOL_POSITION")
-POOL_PROFILES = {"baseline": ("10", "20"), "candidate": ("20", "10")}
-REPORT = Path("spotlight-http-pool-candidate.json" if PROFILE == "candidate" else "spotlight-http-benchmark.json")
+POOL_PROFILES = {"baseline": ("10", "20", "1"), "candidate": ("20", "10", "1"), "dual": ("10", "5", "2")}
+REPORT = Path({
+    "baseline": "spotlight-http-benchmark.json",
+    "candidate": "spotlight-http-pool-candidate.json",
+    "dual": "spotlight-http-pool-dual.json",
+}[PROFILE])
 
 
 def guard():
     expected = {
         "CI": "true",
+        "GITHUB_ACTIONS": "true",
         "APP_ENV": "test",
         "E2E_SPOTLIGHT_REMOTE": "true",
         "SPOTLIGHT_TIMING_ENABLED": "true",
@@ -32,10 +37,13 @@ def guard():
         "TENANT_ID": "klasscie2e",
         "NEXT_PUBLIC_API_URL": BASE,
     }
-    if (PROFILE, POSITION) not in {("candidate", "1"), ("baseline", "2")}:
-        raise SystemExit("Unexpected reverse-order comparison position")
+    if (PROFILE, POSITION) not in {("candidate", "1"), ("dual", "2"), ("baseline", "3")}:
+        raise SystemExit("Unexpected comparison position")
     pool = POOL_PROFILES.get(PROFILE)
-    if pool is None or (os.environ.get("DB_POOL_SIZE"), os.environ.get("DB_MAX_OVERFLOW")) != pool:
+    if pool is None or (
+        os.environ.get("DB_POOL_SIZE"), os.environ.get("DB_MAX_OVERFLOW"),
+        os.environ.get("SPOTLIGHT_API_WORKERS"),
+    ) != pool:
         raise SystemExit("Unexpected pool comparison configuration")
     if any(os.environ.get(key) != value for key, value in expected.items()):
         raise SystemExit("Benchmark is restricted to the disposable Spotlight CI tenant")
@@ -202,6 +210,10 @@ async def main():
         "mysql_before": mysql_status(),
         "pool_size": int(POOL_PROFILES[PROFILE][0]),
         "max_overflow": int(POOL_PROFILES[PROFILE][1]),
+        "api_workers": int(POOL_PROFILES[PROFILE][2]),
+        "nominal_total_connection_cap": int(POOL_PROFILES[PROFILE][2]) * (
+            int(POOL_PROFILES[PROFILE][0]) + int(POOL_PROFILES[PROFILE][1])
+        ),
         "synthetic_students": SIZE,
         "concurrent_clients": WORKERS,
         "identity_count": 1,
@@ -227,6 +239,7 @@ async def main():
     durations = {name: 0.0 for name, *_ in scenarios}
     pooled_phases = {name: [] for name, *_ in scenarios}
     pooled_tail = {name: [] for name, *_ in scenarios}
+    worker_counts = {}
     try:
         async with httpx.AsyncClient(
             base_url=BASE, timeout=15,
@@ -251,6 +264,7 @@ async def main():
                 for name, payload, expected_type, expected_number in ordered_scenarios:
                     phase_samples = []
                     tail_samples = []
+                    scenario_workers = {}
 
                     async def sample():
                         start = perf_counter()
@@ -266,6 +280,10 @@ async def main():
                                 phases = parse_phases(response.headers.get("server-timing", ""), elapsed)
                                 if name in {"all_providers", "mixed_providers"} and "directories" not in phases:
                                     raise ValueError("Missing strict batch timing")
+                                marker = response.headers.get("x-spotlight-worker", "")
+                                if not marker.isascii() or not marker.isdigit() or int(marker) <= 0:
+                                    raise ValueError("Missing test worker marker")
+                                scenario_workers[marker] = scenario_workers.get(marker, 0) + 1
                                 phase_samples.append(phases)
                                 tail_samples.append((elapsed, phases))
                             except ValueError:
@@ -306,6 +324,7 @@ async def main():
                         raise RuntimeError(f"Warm-up failed: {name}: {warmup[1]}")
                     phase_samples.clear()  # exclude warm-up from phase summaries
                     tail_samples.clear()
+                    scenario_workers.clear()
                     observations = []
                     started = perf_counter()
                     for _ in range(REPETITIONS):
@@ -318,6 +337,9 @@ async def main():
                     metrics["phase_ms"] = summarize_phases(phase_samples)
                     pooled_phases[name].extend(phase_samples)
                     metrics["slowest_5_percent"] = summarize_tail(tail_samples)
+                    metrics["worker_request_counts"] = sorted(scenario_workers.values(), reverse=True)
+                    for marker, count in scenario_workers.items():
+                        worker_counts[marker] = worker_counts.get(marker, 0) + count
                     pooled_tail[name].extend(tail_samples)
                     failures += sum(metrics["errors"].values())
                     report["round_results"].append(metrics)
@@ -334,10 +356,15 @@ async def main():
                 print("SPOTLIGHT_HTTP " + json.dumps(metrics), flush=True)
 
     finally:
-        report["mysql_after"] = mysql_status()
-        report["mysql_connections_delta"] = report["mysql_after"]["Connections"] - report["mysql_before"]["Connections"]
-        REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        cleanup()
+        try:
+            report["worker_request_counts"] = sorted(worker_counts.values(), reverse=True)
+            report["mysql_after"] = mysql_status()
+            report["mysql_connections_delta"] = report["mysql_after"]["Connections"] - report["mysql_before"]["Connections"]
+            REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        finally:
+            cleanup()
+    if len(worker_counts) != report["api_workers"]:
+        raise SystemExit("Unexpected number of participating API processes")
     if failures:
         raise SystemExit(f"Spotlight HTTP benchmark failed {failures} requests")
 
