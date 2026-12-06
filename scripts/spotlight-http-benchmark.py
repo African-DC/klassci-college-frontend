@@ -37,7 +37,7 @@ def guard():
         "TENANT_ID": "klasscie2e",
         "NEXT_PUBLIC_API_URL": BASE,
     }
-    if (PROFILE, POSITION) not in {("candidate", "1"), ("dual", "2"), ("baseline", "3")}:
+    if (PROFILE, POSITION) not in {("baseline", "1"), ("candidate", "2"), ("dual", "3")}:
         raise SystemExit("Unexpected comparison position")
     pool = POOL_PROFILES.get(PROFILE)
     if pool is None or (

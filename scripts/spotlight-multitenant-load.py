@@ -9,7 +9,11 @@ from time import perf_counter
 import httpx
 
 BASE = "http://127.0.0.1:8000"
-REPORT = Path("spotlight-multitenant-load.json")
+PROFILE = os.environ.get("SPOTLIGHT_POOL_PROFILE", "")
+REPORT = Path({
+    "baseline": "spotlight-multitenant-load.json",
+    "dual": "spotlight-multitenant-load-dual.json",
+}.get(PROFILE, "spotlight-multitenant-invalid.json"))
 TENANTS = ("klasscie2e", "klasscie2e2", "klasscie2e3")
 ROUNDS = 3
 WAVES = 5
@@ -33,6 +37,14 @@ def guard():
         "DATABASE_URL": "mysql+aiomysql://root:root@127.0.0.1:3306/{tenant}",
         "TENANT_ID": TENANTS[0],
     }
+    profiles = {"baseline": ("10", "20", "1"), "dual": ("10", "5", "2")}
+    actual = tuple(os.environ.get(key) for key in (
+        "DB_POOL_SIZE", "DB_MAX_OVERFLOW", "SPOTLIGHT_API_WORKERS"
+    ))
+    if PROFILE not in profiles or actual != profiles[PROFILE]:
+        raise SystemExit("Unexpected isolation profile")
+    if os.environ.get("SPOTLIGHT_TIMING_ENABLED") != "true":
+        raise SystemExit("Test worker marker required")
     if any(os.environ.get(key) != value for key, value in required.items()):
         raise SystemExit("Restricted to disposable Spotlight CI")
 
@@ -42,6 +54,7 @@ async def sample(client, headers, case):
     start = perf_counter()
     error = None
     size = 0
+    marker = None
     try:
         response = await client.post(
             "/admin/search",
@@ -56,6 +69,9 @@ async def sample(client, headers, case):
             if "Spotlight remote disabled" not in response.json().get("detail", ""):
                 error = "wrong_denial"
         else:
+            marker = response.headers.get("x-spotlight-worker", "")
+            if not marker.isascii() or not marker.isdigit() or int(marker) <= 0:
+                raise ValueError("Missing test worker marker")
             results = response.json()["results"]
             if own:
                 if not results or results[0].get("subtitle") != query or results[0].get("type") != "student" or results[0].get("id") != 910001:
@@ -67,7 +83,15 @@ async def sample(client, headers, case):
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         elapsed = (perf_counter() - start) * 1000
         error = "request_or_contract_error"
-    return name, elapsed, error, size
+    return name, elapsed, error, size, marker
+
+
+def worker_counts(rows):
+    counts = {}
+    for row in rows:
+        if row[2] is None and row[4] is not None:
+            counts[row[4]] = counts.get(row[4], 0) + 1
+    return sorted(counts.values(), reverse=True)
 
 
 def summarize(rows):
@@ -117,16 +141,28 @@ async def main():
             })
     report = {
         "fixture": "three-synthetic-tenants",
+        "profile": PROFILE,
+        "worker_request_counts": worker_counts(rows),
+        "enabled_tenant_worker_counts": {
+            tenant: worker_counts([row for row in rows if row[0].startswith(tenant + "_")])
+            for tenant in ("a", "b")
+        },
         "concurrent_clients": len(CASES) * REPLICAS,
         "rounds": rounds,
         "total": summarize(rows),
         "cases": {case[0]: summarize([row for row in rows if row[0] == case[0]]) for case in CASES},
-        "limitation": "small existing fixtures, three identities, baseline pool; not a production capacity test",
+        "limitation": "small existing fixtures, three identities; worker markers on successful enabled-tenant requests only; not a production capacity test",
     }
     REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("SPOTLIGHT_MULTITENANT_LOAD " + json.dumps(report), flush=True)
     if len(rows) != 300 or report["total"]["passed"] != 300:
         raise SystemExit("Concurrent tenant isolation or response contract failed")
+    expected_workers = 2 if PROFILE == "dual" else 1
+    if len(report["worker_request_counts"]) != expected_workers or sum(report["worker_request_counts"]) != 240:
+        raise SystemExit("Unexpected worker participation")
+    for counts in report["enabled_tenant_worker_counts"].values():
+        if len(counts) != expected_workers or sum(counts) != 120:
+            raise SystemExit("Enabled tenant did not exercise every expected process")
 
 
 if __name__ == "__main__":

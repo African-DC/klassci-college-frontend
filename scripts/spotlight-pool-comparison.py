@@ -11,7 +11,7 @@ if not baseline.exists() or not candidate.exists():
 a, b = (json.loads(path.read_text()) for path in (baseline, candidate))
 assert (a["pool_size"], a["max_overflow"]) == (10, 20)
 assert (b["pool_size"], b["max_overflow"]) == (20, 10)
-assert (b["pool_position"], a["pool_position"]) == (1, 3)
+assert (a["pool_position"], b["pool_position"]) == (1, 2)
 assert a["api_workers"] == b["api_workers"] == 1
 for key in ("synthetic_students", "concurrent_clients", "identity_count", "rounds", "samples_per_scenario", "target_http_p95_ms"):
     assert a[key] == b[key], key
@@ -52,20 +52,20 @@ for x, y in zip(a["scenarios"], b["scenarios"]):
         },
     })
 print("SPOTLIGHT_POOL_COMPARISON " + json.dumps({
-    "order": ["candidate", "dual", "baseline"],
+    "order": ["baseline", "candidate", "dual"],
     "baseline_mysql_connections_delta": a["mysql_connections_delta"],
     "candidate_mysql_connections_delta": b["mysql_connections_delta"],
     "baseline_stable": sum(row["baseline_stable"] for row in rows),
     "candidate_stable": sum(row["candidate_stable"] for row in rows),
     "scenarios": rows,
-    "limitation": "reverse order; fresh API per profile; MySQL global connection counts include probes and background activity; exploratory only",
+    "limitation": "changed order; fresh API per profile; MySQL global connection counts include probes and background activity; exploratory only",
 }))
 
 # Compare the single-process candidate with the same nominal aggregate pool
 # split across two processes. Keep the existing pool comparison above intact.
 dual_path = Path("spotlight-http-pool-dual.json")
 d = json.loads(dual_path.read_text())
-assert (d["pool_size"], d["max_overflow"], d["api_workers"], d["pool_position"]) == (10, 5, 2, 2)
+assert (d["pool_size"], d["max_overflow"], d["api_workers"], d["pool_position"]) == (10, 5, 2, 3)
 assert a["nominal_total_connection_cap"] == b["nominal_total_connection_cap"] == d["nominal_total_connection_cap"] == 30
 for key in ("synthetic_students", "concurrent_clients", "identity_count", "rounds", "samples_per_scenario", "target_http_p95_ms"):
     assert b[key] == d[key], key
@@ -99,5 +99,8 @@ print("SPOTLIGHT_WORKER_COMPARISON " + json.dumps({
     "one_stable": sum(row["one_stable"] for row in worker_rows),
     "two_stable": sum(row["two_stable"] for row in worker_rows),
     "scenarios": worker_rows,
-    "limitation": "fixed order; same nominal aggregate cap for one tenant; per-process pools, caches and scheduling differ; not a production capacity guarantee",
+    "order": ["baseline", "candidate", "dual"],
+    "dual_all_rounds_target_met": all(row["two_stable"] for row in worker_rows),
+    "dual_worst_round_p95_ms": max(max(row["two_rounds_ms"]) for row in worker_rows),
+    "limitation": "changed order from prior CI; same nominal aggregate cap for one tenant; per-process pools, caches and scheduling differ; not a production capacity guarantee",
 }))

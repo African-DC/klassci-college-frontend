@@ -384,9 +384,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Verify platform pilot activation and atomic audit on synthetic tenant
-        run: python scripts/spotlight-pilot-recipe.py
-
       - name: Measure Spotlight Top 3 relevance on fixed synthetic corpus
         run: python scripts/spotlight-relevance.py
 
@@ -403,11 +400,12 @@ jobs:
         run: |
           set -euo pipefail
           # Fresh API per profile. Nominal cap per tenant is 30 in all three.
-          for profile in candidate dual baseline; do
+          # Change order from candidate/dual/baseline; dual now runs last.
+          for profile in baseline candidate dual; do
             case "$profile" in
-              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 ;;
-              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=2 ;;
-              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=1 ;;
+              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 ;;
+              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=1 ;;
+              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=2 ;;
             esac
             export SPOTLIGHT_POOL_PROFILE="$profile"
             kill "$(cat be-repo/be.pid)"
@@ -419,7 +417,13 @@ jobs:
             )
             npx wait-on http-get://127.0.0.1:8000/health -t 60000
             python scripts/spotlight-http-benchmark.py
+            if [ "$profile" = baseline ] || [ "$profile" = dual ]; then
+              python scripts/spotlight-multitenant-load.py
+            fi
           done
+
+      - name: Verify platform pilot activation and atomic audit on dual API
+        run: python scripts/spotlight-pilot-recipe.py
 
       - name: Upload Spotlight HTTP benchmark
         if: always()
@@ -452,15 +456,21 @@ jobs:
         if: always()
         run: python scripts/spotlight-pool-comparison.py
 
-      - name: Verify concurrent tenant isolation on baseline pool
-        run: python scripts/spotlight-multitenant-load.py
-
       - name: Upload concurrent tenant isolation report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: spotlight-multitenant-load
           path: spotlight-multitenant-load.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload dual-worker concurrent tenant isolation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-multitenant-load-dual
+          path: spotlight-multitenant-load-dual.json
           if-no-files-found: ignore
           retention-days: 14
 
