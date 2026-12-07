@@ -87,7 +87,7 @@ export function usePaymentFilters() {
 
   /**
    * Retire une seule puce, et ce qui ne tient pas sans elle. La puce de
-   * périmètre ramène à l'année courante, dates comprises.
+   * périmètre ramène à l'année courante.
    */
   const retirer = useCallback(
     (cle: CleJournal) => {

@@ -97,6 +97,15 @@ describe("useFiltresUrl : écritures composées", () => {
     expect(routeur.ecrites.at(-1)).toBe("/admin/payments/test?statut=pending&classe=2")
   })
 
+  it("ne ressuscite pas une écriture abandonnée par un retour arrière", () => {
+    const rendu = renderHook(() => useFiltresUrl(CLES))
+    act(() => rendu.result.current.set({ q: "Aminata" }))
+    // Retour avant que l'adresse n'ait changé : elle reste vide, et le reste.
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate")) })
+    act(() => rendu.result.current.set({ statut: "pending" }))
+    expect(routeur.ecrites.at(-1)).toBe("/admin/payments/test?statut=pending")
+  })
+
   it("ne touche pas aux paramètres qui ne sont pas à lui, même en écritures composées", () => {
     routeur.adresse = "utm=bulletin"
     const rendu = renderHook(() => useFiltresUrl(CLES))

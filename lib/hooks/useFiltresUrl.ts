@@ -25,9 +25,8 @@ import type { Route } from "next"
  * **Deux écritures avant un rendu.** Le routeur met un instant à rendre la
  * nouvelle adresse. Une recherche validée puis un statut cliqué dans la foulée
  * partaient tous deux de l'adresse d'avant, et le second effaçait le premier.
- * Chaque écriture part donc de la dernière qui n'est pas encore visible, et la
- * liste de celles qui attendent s'oublie dès que l'adresse les rejoint, ou
- * dès qu'une adresse étrangère arrive (retour arrière, lien).
+ * Une écriture part donc de la précédente tant que l'adresse n'a pas bougé. Dès
+ * qu'elle bouge, ou qu'on revient en arrière, c'est l'adresse qui fait foi.
  *
  * Les paramètres qui ne sont pas dans `cles` ne sont jamais touchés : cet
  * écran n'est pas propriétaire de l'adresse entière.
@@ -45,15 +44,20 @@ export function useFiltresUrl<K extends string>(cles: readonly K[]) {
   // chaque rendu, et la comparer par identité relancerait tout à chaque fois.
   const signature = params.toString()
 
-  // Les écritures envoyées mais pas encore visibles dans l'adresse, dans l'ordre.
-  const enAttente = useRef<string[]>([])
+  // La dernière écriture envoyée, tant que l'adresse ne l'a pas rejointe.
+  const enAttente = useRef<string | null>(null)
 
-  // L'adresse rejoint une de nos écritures : on oublie celles d'avant, et elle.
-  // Une adresse qu'on n'a pas écrite (retour arrière, lien) remet tout à zéro.
   useEffect(() => {
-    const rang = enAttente.current.indexOf(signature)
-    enAttente.current = rang === -1 ? [] : enAttente.current.slice(rang + 1)
+    enAttente.current = null
   }, [signature])
+
+  // Un retour vers l'adresse déjà affichée ne change pas `signature` : sans
+  // ceci, l'écriture qu'on vient d'abandonner reviendrait avec la suivante.
+  useEffect(() => {
+    const oublier = () => { enAttente.current = null }
+    window.addEventListener("popstate", oublier)
+    return () => window.removeEventListener("popstate", oublier)
+  }, [])
 
   const valeurs = useMemo(() => {
     const lus = new URLSearchParams(signature)
@@ -67,8 +71,7 @@ export function useFiltresUrl<K extends string>(cles: readonly K[]) {
       modifs: Partial<Record<K, string | number | undefined>>,
       { historique = true }: { historique?: boolean } = {},
     ) => {
-      const enCours = enAttente.current
-      const base = enCours.length > 0 ? enCours[enCours.length - 1] : signature
+      const base = enAttente.current ?? signature
       const suivants = new URLSearchParams(base)
       for (const [cle, valeur] of Object.entries(modifs)) {
         // Vide vaut absent : une adresse ne porte pas `?classe=` pour dire
@@ -78,8 +81,7 @@ export function useFiltresUrl<K extends string>(cles: readonly K[]) {
         else suivants.set(cle, String(valeur))
       }
       const qs = suivants.toString()
-      // Une écriture identique à la précédente n'ajoute rien : la liste ne grossit pas à chaque clic.
-      if (enCours[enCours.length - 1] !== qs) enAttente.current = [...enCours, qs]
+      enAttente.current = qs
       // `typedRoutes` refuse une chaîne construite : il ne peut pas vérifier
       // qu'elle désigne une page existante. Ici le chemin vient de
       // `usePathname` — donc de la page courante, qui existe par définition —
