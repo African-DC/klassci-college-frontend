@@ -19,7 +19,7 @@ export type AllocationDraft = Record<number, string>
  */
 export function parseAmount(raw: string | undefined | null): number {
   if (raw === undefined || raw === null) return 0
-  const cleaned = raw.replace(/[\s  ]/g, "").replace(",", ".")
+  const cleaned = raw.replace(/\s/g, "").replace(",", ".")
   if (cleaned === "") return 0
   const value = Number(cleaned)
   if (!Number.isFinite(value) || value < 0) return 0

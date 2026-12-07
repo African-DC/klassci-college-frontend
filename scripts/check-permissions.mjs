@@ -31,7 +31,7 @@
 
 import { readFileSync, existsSync } from "node:fs"
 import { execSync } from "node:child_process"
-import { dirname, join, relative } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { globSync } from "node:fs"
 
