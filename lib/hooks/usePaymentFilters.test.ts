@@ -70,9 +70,16 @@ describe("les filtres du journal des versements", () => {
 
   it("lit en nombre ce que l'adresse porte en texte", () => {
     const { agir, lire } = tenir()
-    agir((h) => h.setFiltre("category", "7"))
-    agir((h) => h.setFiltre("cashier", "55"))
+    agir((h) => h.setFiltre("category", 7))
+    agir((h) => h.setFiltre("cashier", 55))
     expect(lire().params).toMatchObject({ fee_category_id: 7, received_by: 55 })
+  })
+
+  it("ignore une date impossible venue de l'adresse", () => {
+    routeur.adresse = "du=2026-02-31"
+    const { lire } = tenir()
+    expect(lire().filters.dateFrom).toBe("")
+    expect(lire().params).toEqual({})
   })
 
   it("écrit le filtre dans l'adresse, et l'adresse le relit", () => {
@@ -133,6 +140,14 @@ describe("les filtres du journal des versements", () => {
     expect(lire().params).toEqual({ class_id: 3 })
   })
 
+  it("garde l'élève quand on rechoisit la même classe", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("classId", 2))
+    agir((h) => h.setFiltre("studentId", 42))
+    agir((h) => h.setFiltre("classId", 2))
+    expect(lire().params).toEqual({ class_id: 2, student_id: 42 })
+  })
+
   it("retire une seule puce, et la date de fin avec celle de début", () => {
     const { agir, lire } = tenir()
     agir((h) => h.setFiltre("dateFrom", "2026-08-01"))
@@ -152,14 +167,52 @@ describe("les filtres du journal des versements", () => {
     expect(lire().filters.dateFrom).toBe("")
   })
 
-  it("remet tout à zéro d'un seul geste, périmètre et année compris", () => {
+  it("remet les filtres à zéro sans toucher au périmètre ni à l'année", () => {
+    // Le bouton de la liste vide, « Effacer les filtres » et « Réinitialiser » de la feuille font tous ceci.
     const { agir, lire } = tenir()
     agir((h) => h.setFiltre("status", "completed"))
+    agir((h) => h.setFiltre("method", "cash"))
     agir((h) => h.setPerimetre("today"))
     agir((h) => h.setAnnee(9))
     agir((h) => h.reset())
     expect(lire().params).toEqual({})
+    expect(lire().scope).toBe("today")
+    expect(lire().pickedYearId).toBe(9)
+    expect(routeur.adresse).toBe("perimetre=today&annee=9")
+  })
+
+  it("garde le jour comptable du périmètre « date » quand on réinitialise les filtres", () => {
+    routeur.adresse = "perimetre=date&date=2026-08-03&statut=pending"
+    const { agir, lire } = tenir()
+    agir((h) => h.reset())
+    expect(lire().accountingDate).toBe("2026-08-03")
+    expect(lire().scope).toBe("date")
+    expect(lire().filters.status).toBeUndefined()
+  })
+
+  it("retirer la puce de périmètre revient à l'année courante, sans toucher aux filtres", () => {
+    routeur.adresse = "perimetre=all&du=2026-08-01&statut=pending"
+    const { agir, lire } = tenir()
+    agir((h) => h.retirer("perimetre"))
     expect(lire().scope).toBe("current_year")
+    expect(lire().filters.dateFrom).toBe("2026-08-01")
+    expect(lire().filters.status).toBe("pending")
+  })
+
+  it("passer à « toutes années » puis revenir ne ressuscite pas les dates effacées", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("dateFrom", "2026-08-01"))
+    agir((h) => h.setPerimetre("all"))
+    agir((h) => h.setPerimetre("current_year"))
+    expect(lire().filters.dateFrom).toBe("")
+  })
+
+  it("retirer la puce d'année la retire de l'adresse, sans toucher aux filtres", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setAnnee(9))
+    agir((h) => h.setFiltre("status", "completed"))
+    agir((h) => h.retirer("annee"))
     expect(lire().pickedYearId).toBeUndefined()
+    expect(lire().filters.status).toBe("completed")
   })
 })

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useBrouillonUrl } from "@/lib/hooks/useBrouillonUrl"
+import { LIBELLE_STATUT, STATUTS } from "@/lib/payment-journal-url"
 
 interface PaymentsToolbarProps {
   recherche: string
@@ -66,11 +67,9 @@ export function PaymentsToolbar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tous les statuts</SelectItem>
-            <SelectItem value="pending">En attente</SelectItem>
-            <SelectItem value="completed">Validé</SelectItem>
-            <SelectItem value="failed">Échoué</SelectItem>
-            <SelectItem value="refunded">Remboursé</SelectItem>
-            <SelectItem value="cancelled">Annulé</SelectItem>
+            {STATUTS.map((s) => (
+              <SelectItem key={s} value={s}>{LIBELLE_STATUT[s]}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

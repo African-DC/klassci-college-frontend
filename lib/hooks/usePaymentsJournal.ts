@@ -11,14 +11,19 @@ import { usePaymentFilters } from "@/lib/hooks/usePaymentFilters"
 import { useScrollSentinel } from "@/lib/hooks/useScrollSentinel"
 import { todayLocal } from "@/lib/payment-accounting-scope"
 import {
+  CLES_PERIODE,
   construirePuces,
   nombreFiltresFeuille,
   paramsJournal,
   type LibellesJournal,
 } from "@/lib/payment-journal-url"
 
-/** Où en est le périmètre : sans lui, aucune liste n'a de sens à afficher. */
-export type EtatPerimetre = "pret" | "chargement" | "sans-annee"
+/**
+ * Où en est le périmètre : sans lui, aucune liste n'a de sens à afficher.
+ * `annee-inconnue` : l'année demandée par l'adresse n'existe pas, et rien ne
+ * la remplace en silence.
+ */
+export type EtatPerimetre = "pret" | "chargement" | "sans-annee" | "annee-inconnue"
 
 /**
  * Tout ce que le journal affiche, dérivé de l'adresse et des requêtes.
@@ -32,11 +37,21 @@ export function usePaymentsJournal() {
   const { etat, filters, scope } = journal
   const allYears = scope !== "current_year"
 
-  const { academicYearId, years, isLoading: loadingYears } = useCurrentAcademicYearId(journal.pickedYearId)
+  const { academicYearId, anneeInconnue, years, isLoading: loadingYears } = useCurrentAcademicYearId(
+    journal.pickedYearId,
+    { verifiee: true },
+  )
   const selectedYear = years?.find((y) => y.id === academicYearId)
   const anneeHorsCourante = !!selectedYear && !selectedYear.is_current
   const scopeReady = allYears || academicYearId != null
-  const perimetre: EtatPerimetre = scopeReady ? "pret" : loadingYears ? "chargement" : "sans-annee"
+  const anneeIntrouvable = !allYears && anneeInconnue
+  const perimetre: EtatPerimetre = scopeReady
+    ? "pret"
+    : anneeIntrouvable
+      ? "annee-inconnue"
+      : loadingYears
+        ? "chargement"
+        : "sans-annee"
 
   const anneeFiltre = allYears ? undefined : academicYearId
   const scopedParams = useMemo(
@@ -68,18 +83,18 @@ export function usePaymentsJournal() {
   const libelles = useMemo<LibellesJournal>(() => ({
     classe: classes.find((c) => c.id === filters.classId)?.name,
     financeur: organismes.find((o) => o.funding_organization_id === filters.fundingOrganization)?.name,
-    categorie: feeCategories?.find((c) => String(c.id) === filters.category)?.name,
-    encaisseur: cashiers?.find((c) => String(c.id) === filters.cashier)?.name,
+    categorie: feeCategories?.find((c) => c.id === filters.category)?.name,
+    encaisseur: cashiers?.find((c) => c.id === filters.cashier)?.name,
     annee: selectedYear?.name,
   }), [classes, organismes, feeCategories, cashiers, filters, selectedYear])
 
   const puces = useMemo(
-    () => construirePuces(etat, libelles, anneeHorsCourante),
-    [etat, libelles, anneeHorsCourante],
+    () => construirePuces(etat, libelles, { anneeHorsCourante, anneeInconnue: anneeIntrouvable }),
+    [etat, libelles, anneeHorsCourante, anneeIntrouvable],
   )
   // Le compte « Filtres (n) » inclut le périmètre et l'année : ce sont des réglages
   // de la feuille. Seuls les filtres restrictifs comptent pour les chiffres du bandeau.
-  const restrictifs = puces.filter((p) => p.cle !== "perimetre" && p.cle !== "annee")
+  const restrictifs = puces.filter((p) => !CLES_PERIODE.includes(p.cle))
 
   const sousTitre = scope === "current_year" && selectedYear
     ? `Suivi des paiements et tableau de bord financier · Année ${selectedYear.name}`

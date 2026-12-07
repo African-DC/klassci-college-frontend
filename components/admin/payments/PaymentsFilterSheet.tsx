@@ -79,7 +79,7 @@ export function PaymentsFilterSheet({
         </div>
 
         <SheetFooter className="flex-row gap-2 border-t p-4">
-          <Button type="button" variant="outline" className="h-11 flex-1" onClick={journal.resetFeuille}>
+          <Button type="button" variant="outline" className="h-11 flex-1" onClick={journal.reset}>
             Réinitialiser
           </Button>
           <Button type="button" className="h-11 flex-[2]" onClick={() => onOpenChange(false)}>

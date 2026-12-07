@@ -39,6 +39,9 @@ export function PaymentsList(props: PaymentsListProps) {
   if (perimetre === "sans-annee") {
     return <Message titre="Aucune année scolaire" texte="Créez l’année scolaire pour voir les paiements de l’établissement." />
   }
+  if (perimetre === "annee-inconnue") {
+    return <Message titre="Année introuvable" texte="L’année demandée n’existe pas. Retirez sa puce, en haut, pour revenir à l’année en cours." icone />
+  }
   if (perimetre === "chargement" || (enChargement && payments.length === 0 && !erreur)) {
     return <ListeSquelette />
   }

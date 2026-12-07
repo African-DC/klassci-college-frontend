@@ -96,7 +96,7 @@ export function PaymentsJournalFields({
 
       <div className="space-y-1.5">
         <Label htmlFor="payments-category">Catégorie de frais</Label>
-        <Select value={filters.category ?? "all"} onValueChange={(v) => setFiltre("category", v === "all" ? undefined : v)}>
+        <Select value={filters.category != null ? String(filters.category) : "all"} onValueChange={(v) => setFiltre("category", v === "all" ? undefined : Number(v))}>
           <SelectTrigger id="payments-category" className="h-11 w-full">
             <SelectValue placeholder="Catégorie" />
           </SelectTrigger>
@@ -112,7 +112,7 @@ export function PaymentsJournalFields({
       {showCashier && (
         <div className="space-y-1.5">
           <Label htmlFor="payments-cashier">Encaissé par</Label>
-          <Select value={filters.cashier ?? "all"} onValueChange={(v) => setFiltre("cashier", v === "all" ? undefined : v)}>
+          <Select value={filters.cashier != null ? String(filters.cashier) : "all"} onValueChange={(v) => setFiltre("cashier", v === "all" ? undefined : Number(v))}>
             <SelectTrigger id="payments-cashier" className="h-11 w-full">
               <SelectValue placeholder="Encaissé par" />
             </SelectTrigger>

@@ -13,7 +13,19 @@ import { buildAccountingScope, isValidAccountingDate, type PaymentScope } from "
 
 export const PERIMETRES = ["current_year", "today", "date", "week", "all"] as const satisfies readonly PaymentScope[]
 
-const STATUTS = ["pending", "completed", "failed", "refunded", "cancelled"] as const satisfies readonly PaymentStatus[]
+/**
+ * Le libellé de chaque statut : la seule liste. La barre d'outils, la lecture
+ * de l'adresse et les puces s'en servent ; un statut ajouté ici apparaît partout.
+ */
+export const LIBELLE_STATUT = {
+  pending: "En attente",
+  completed: "Validé",
+  failed: "Échoué",
+  refunded: "Remboursé",
+  cancelled: "Annulé",
+} as const satisfies Record<PaymentStatus, string>
+
+export const STATUTS = Object.keys(LIBELLE_STATUT) as PaymentStatus[]
 
 export const CLES_JOURNAL = [
   "q", "statut", "methode", "financeur", "classe", "eleve", "categorie",
@@ -23,13 +35,19 @@ export const CLES_JOURNAL = [
 export type CleJournal = (typeof CLES_JOURNAL)[number]
 export type ValeursJournal = Record<CleJournal, string>
 
+/** Les clés qui disent la période comptable : elles ne se remettent jamais à zéro avec les filtres. */
+export const CLES_PERIODE: readonly CleJournal[] = ["perimetre", "date", "annee"]
+
+/** Les clés que « Effacer les filtres » remet à zéro : tout ce qui n'est pas la période. */
+export const CLES_FILTRES: readonly CleJournal[] = CLES_JOURNAL.filter((cle) => !CLES_PERIODE.includes(cle))
+
 /** Les filtres de versement, tels que l'écran les manipule. */
 export interface PaymentFilters {
   search: string
   status?: PaymentStatus
   method?: PaymentMethod
-  category?: string
-  cashier?: string
+  category?: number
+  cashier?: number
   fundingOrganization?: number
   classId?: number
   studentId?: number
@@ -46,13 +64,15 @@ export interface EtatJournal {
   accountingDate: string
 }
 
+/** Un identifiant doit être un entier strictement positif : tout le reste est absent. */
 function entierPositif(valeur: string): number | undefined {
   const nombre = Number(valeur)
   return valeur !== "" && Number.isInteger(nombre) && nombre > 0 ? nombre : undefined
 }
 
+/** Une date absente, mal formée ou impossible (2026-02-31) vaut « pas de date ». */
 function dateOuVide(valeur: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(valeur) ? valeur : ""
+  return isValidAccountingDate(valeur) ? valeur : ""
 }
 
 function choisir<T extends string>(liste: readonly T[], valeur: string): T | undefined {
@@ -71,8 +91,8 @@ export function lireEtatJournal(valeurs: ValeursJournal, aujourdhui: string): Et
       search: valeurs.q,
       status: choisir(STATUTS, valeurs.statut),
       method: choisir(ALL_PAYMENT_METHODS, valeurs.methode),
-      category: valeurs.categorie || undefined,
-      cashier: valeurs.encaisseur || undefined,
+      category: entierPositif(valeurs.categorie),
+      cashier: entierPositif(valeurs.encaisseur),
       fundingOrganization: entierPositif(valeurs.financeur),
       classId: entierPositif(valeurs.classe),
       studentId: entierPositif(valeurs.eleve),
@@ -91,8 +111,8 @@ export function paramsFiltres(filters: PaymentFilters): PaymentListParams {
     ...(filters.status && { status: filters.status }),
     ...(filters.method && { method: filters.method }),
     ...(filters.search && { search: filters.search }),
-    ...(filters.category && { fee_category_id: Number(filters.category) }),
-    ...(filters.cashier && { received_by: Number(filters.cashier) }),
+    ...(filters.category && { fee_category_id: filters.category }),
+    ...(filters.cashier && { received_by: filters.cashier }),
     ...(filters.fundingOrganization && { funding_organization_id: filters.fundingOrganization }),
     ...(filters.classId && { class_id: filters.classId }),
     ...(filters.studentId && { student_id: filters.studentId }),
@@ -124,6 +144,16 @@ export function paramsJournal(
 export interface PuceJournal {
   cle: CleJournal
   libelle: string
+  /** Un avertissement sur la période : ambre, avec une icône, en tête de rangée. */
+  alerte?: true
+}
+
+/** Ce que l'écran sait de l'année, en plus de ce que dit l'adresse. */
+export interface ContexteJournal {
+  /** L'année choisie existe, mais ce n'est pas l'année en cours. */
+  anneeHorsCourante: boolean
+  /** L'année demandée par l'adresse n'existe pas : aucune liste n'est affichée à sa place. */
+  anneeInconnue: boolean
 }
 
 /** Les noms qu'on ne peut pas relire de l'adresse seule : classe, élève, etc. */
@@ -154,24 +184,30 @@ function dateFr(iso: string): string {
 /**
  * Les puces qui disent, sur l'écran, ce qui restreint la liste. Une puce absente
  * signifie « pas de restriction » : c'est pourquoi les totaux restent fiables
- * même quand la barre de filtres est repliée.
+ * même quand la barre de filtres est repliée. Les avertissements de période
+ * passent devant : une année qui n'est pas la courante ne se cache jamais
+ * derrière les filtres.
  */
 export function construirePuces(
   etat: EtatJournal,
   libelles: LibellesJournal,
-  anneeHorsCourante: boolean,
+  contexte: ContexteJournal,
 ): PuceJournal[] {
   const f = etat.filters
+  const alertes: PuceJournal[] = []
+  if (etat.scope === "current_year" && contexte.anneeInconnue) {
+    alertes.push({ cle: "annee", libelle: `Année n° ${etat.pickedYearId} introuvable, aucune liste affichée`, alerte: true })
+  } else if (etat.scope === "current_year" && contexte.anneeHorsCourante) {
+    alertes.push({ cle: "annee", libelle: `Année ${libelles.annee ?? "choisie"}, pas l'année en cours`, alerte: true })
+  }
+  if (etat.scope !== "current_year") {
+    const detail = etat.scope === "date" || etat.scope === "week" ? ` · ${dateFr(etat.accountingDate)}` : ""
+    alertes.push({ cle: "perimetre", libelle: `Périmètre : ${LIBELLE_PERIMETRE[etat.scope]}${detail}`, alerte: true })
+  }
+
   const puces: PuceJournal[] = []
   if (f.search) puces.push({ cle: "q", libelle: `Recherche : « ${f.search} »` })
   if (f.status) puces.push({ cle: "statut", libelle: `Statut : ${LIBELLE_STATUT[f.status]}` })
-  if (etat.scope !== "current_year") {
-    const detail = etat.scope === "date" || etat.scope === "week" ? ` · ${dateFr(etat.accountingDate)}` : ""
-    puces.push({ cle: "perimetre", libelle: `Périmètre : ${LIBELLE_PERIMETRE[etat.scope]}${detail}` })
-  }
-  if (anneeHorsCourante) {
-    puces.push({ cle: "annee", libelle: `Année ${libelles.annee ?? "choisie"} · pas l'année en cours` })
-  }
   if (f.dateFrom || f.dateTo) {
     const de = f.dateFrom ? `du ${dateFr(f.dateFrom)}` : "depuis le début"
     const a = f.dateTo ? `au ${dateFr(f.dateTo)}` : "jusqu'à aujourd'hui"
@@ -183,18 +219,10 @@ export function construirePuces(
   if (f.studentId) puces.push({ cle: "eleve", libelle: `Élève : ${libelles.eleve ?? `n° ${f.studentId}`}` })
   if (f.category) puces.push({ cle: "categorie", libelle: `Catégorie : ${libelles.categorie ?? `n° ${f.category}`}` })
   if (f.cashier) puces.push({ cle: "encaisseur", libelle: `Encaissé par : ${libelles.encaisseur ?? `n° ${f.cashier}`}` })
-  return puces
+  return [...alertes, ...puces]
 }
 
 /** Les puces qui relèvent de la feuille « Filtres » : tout sauf la recherche et le statut. */
 export function nombreFiltresFeuille(puces: PuceJournal[]): number {
   return puces.filter((p) => p.cle !== "q" && p.cle !== "statut").length
-}
-
-const LIBELLE_STATUT: Record<PaymentStatus, string> = {
-  pending: "En attente",
-  completed: "Validé",
-  failed: "Échoué",
-  refunded: "Remboursé",
-  cancelled: "Annulé",
 }
