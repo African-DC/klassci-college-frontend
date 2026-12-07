@@ -9,6 +9,8 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé *(administration)* (#592)
+- Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus *(administration)* (#592)
 - Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.
 - Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation *(direction, administration)*
 - Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil *(direction, administration)*
@@ -466,6 +468,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ### Security
 - Le mot de passe d'un enseignant créé depuis l'emploi du temps n'est plus déductible de son adresse, et s'affiche une fois pour être transmis *(admin)*
 - Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur *(tous)*
+- Mise à jour de sécurité d'outils techniques de la plateforme (connexion, affichage, traitement des images) pour corriger des failles connues, sans changement visible *(tous)*
 
 - Endpoint d'exposition des permissions effectives sécurisé par JWT et tenant scope, consommé par le portail pour le gating UI *(tous)* (#108).
 
