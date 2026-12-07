@@ -23,6 +23,7 @@ import { PaymentConfirmDialog, type PaymentConfirmAction } from "@/components/ad
 import { PaymentReceiptDialog } from "@/components/admin/payments/PaymentReceiptDialog"
 import { PaymentsTable } from "@/components/admin/payments/PaymentsTable"
 import { PaymentsCardList } from "@/components/admin/payments/PaymentsCardList"
+import { FundingSummarySection } from "@/components/admin/payments/FundingSummarySection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
 import { PageHero, heroAccentBtn, heroGlassBtn, type HeroKpi } from "@/components/shared/PageHero"
@@ -45,6 +46,9 @@ export function PaymentsPageClient() {
   const { has } = usePermissions()
   const fundingDecision = useFundingDecision()
   const canCheckFunding = has("funding:validate")
+  // Le récapitulatif par organisme suit le droit de lecture des financeurs,
+  // le même qui ouvre le catalogue des organismes dans les paramètres.
+  const canSeeFunding = has("funding:read")
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<PaymentConfirmAction | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
@@ -353,6 +357,12 @@ export function PaymentsPageClient() {
         kpis={heroKpis}
       />
 
+      {filters.category && (
+        <p role="note" className="text-xs text-muted-foreground">
+          Filtre catégorie actif : le CSV garde toutes les imputations des versements retenus, y compris celles hors de cette catégorie.
+        </p>
+      )}
+
       <div className="rounded-xl border border-border bg-card p-3 sm:p-4 space-y-3" aria-label="Périmètre comptable des paiements">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <span className="text-sm font-medium">Périmètre comptable</span>
@@ -409,6 +419,15 @@ export function PaymentsPageClient() {
         academicYearId={allYears ? undefined : academicYearId ?? undefined}
         linkedYearOnly={!allYears}
       />
+
+      {canSeeFunding && (
+        <FundingSummarySection
+          academicYearId={allYears ? undefined : academicYearId}
+          filtres={scopedParams}
+          enabled={scopeReady}
+          cloisonne={cloisonne}
+        />
+      )}
 
       {/* Tableau des paiements premium */}
       <Card className="border-0 shadow-sm ring-1 ring-border overflow-hidden">

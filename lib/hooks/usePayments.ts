@@ -26,6 +26,8 @@ export const paymentKeys = {
   list: (params: PaymentListParams) => ["payments", "list", params] as const,
   summary: (academicYearId?: number, filtres?: PaymentListParams) =>
     ["payments", "summary", academicYearId, filtres] as const,
+  fundingSummary: (academicYearId?: number, filtres?: PaymentListParams) =>
+    ["payments", "funding-summary", academicYearId, filtres] as const,
   cashiers: ["payments", "cashiers"] as const,
   byEnrollment: (enrollmentId: number) =>
     ["payments", "enrollment", enrollmentId] as const,
