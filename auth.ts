@@ -143,6 +143,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return session
       }
 
+      session.tenantId = getTokenTenant(token.accessToken) ?? undefined
       session.user.id = token.id
       session.user.email = token.email
       session.user.role = token.role

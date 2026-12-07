@@ -9,6 +9,13 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit *(super-admin)* (#588)
+- Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles *(administration, enseignant, parent, élève)* (#588)
+- Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits *(administration)* (#588)
+- Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles *(enseignant)* (#588)
+- Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez et téléchargez vos reçus de versement par référence *(parent, élève)* (#588)
+- Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur *(enseignant)* (#588)
+- Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits ; retrouvez aussi un reçu de versement par référence et les activités scolaires récurrentes ; posez une question scolaire simple en français *(administration)* (#588)
 - La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur *(administration)*
 - Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié *(administration)* (#568)
 - Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique *(admin et support KLASSCI)*
@@ -67,6 +74,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe *(secrétariat, éducateur)*
 
 ### Fixed
+- Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés *(administration)* (#588)
 - Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement *(administration, direction)*
 - Inscriptions : le bandeau et le sous-titre comptent l'année choisie dans la liste, l'année en cours par défaut, au lieu de toutes les années mêlées *(administration, direction)*
 - Suivi des échéanciers sur téléphone : les montants des indicateurs s'affichent en entier et chaque élève soldé porte le badge « Soldé » *(direction, administration)*

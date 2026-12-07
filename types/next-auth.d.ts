@@ -46,6 +46,8 @@ declare module "next-auth" {
       mustChangePassword?: boolean
     }
     accessToken: string
+    /** Identifies the school even when multiple tenants share one host. */
+    tenantId?: string
     error?: string
   }
 }

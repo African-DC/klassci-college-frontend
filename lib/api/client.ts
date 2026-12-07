@@ -201,6 +201,8 @@ async function readApiError(res: Response, fallback: string): Promise<ApiError> 
 }
 
 interface BlobRequestOptions {
+  accessToken?: string
+  signal?: AbortSignal
   method?: string
   /** Corps JSON déjà sérialisé. Sa présence conserve le Content-Type. */
   body?: string
@@ -213,14 +215,19 @@ interface BlobRequestOptions {
  * la lecture du `detail` backend restent les mêmes.
  */
 export async function apiFetchBlob(path: string, options: BlobRequestOptions = {}): Promise<Blob> {
-  const headers = await authHeaders()
+  const headers: Record<string, string> = options.accessToken
+    ? { Authorization: `Bearer ${options.accessToken}`, "Content-Type": "application/json" }
+    : await authHeaders()
   if (options.body === undefined) delete headers["Content-Type"]
   const hadToken = "Authorization" in headers
   const res = await fetch(`${getBaseUrl()}${path}`, {
     method: options.method ?? "GET",
     body: options.body,
     headers,
+    signal: options.signal,
+    ...(options.accessToken ? { cache: "no-store" as const } : {}),
   })
+  options.signal?.throwIfAborted()
   throwIfSessionExpired(res, hadToken)
   if (!res.ok) {
     // Surface the BE detail when available so the caller can toast a useful
@@ -238,10 +245,19 @@ export async function apiFetchBlob(path: string, options: BlobRequestOptions = {
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { schema, ...fetchOptions } = options
-  const headers = { ...(await authHeaders()), ...fetchOptions.headers }
+  // A session-scoped caller already owns the token. Do not consult a cached
+  // session that might belong to the previous account or school.
+  const explicitAuth = fetchOptions.headers?.Authorization
+  const headers = {
+    ...(explicitAuth ? { "Content-Type": "application/json" } : await authHeaders()),
+    ...fetchOptions.headers,
+  }
   const hadToken = "Authorization" in headers
+  fetchOptions.signal?.throwIfAborted()
   const res = await fetch(`${getBaseUrl()}${path}`, { ...fetchOptions, headers })
 
+  // An abandoned request must not sign out the replacement session on 401.
+  fetchOptions.signal?.throwIfAborted()
   throwIfSessionExpired(res, hadToken)
 
   if (!res.ok) {

@@ -25,6 +25,8 @@ vi.mock("next-auth/react", () => ({
 }))
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: "light", setTheme: vi.fn() }) }))
 vi.mock("@/lib/hooks/useProfile", () => ({ useMyProfile: () => profil() }))
+// The avatar test is isolated from the separate search dialog and its providers.
+vi.mock("@/components/spotlight/SpotlightNavigation", () => ({ SpotlightNavigation: () => null }))
 vi.mock("@/components/shared/NotificationBell", () => ({ NotificationBell: () => null }))
 // Meme traitement que la cloche : ce test regarde l'avatar, et les deux
 // declencheurs de la barre vont chercher leurs donnees. Les monter ici
