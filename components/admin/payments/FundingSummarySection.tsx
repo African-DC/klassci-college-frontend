@@ -3,7 +3,6 @@
 import { Landmark } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DataError } from "@/components/shared/DataError"
-import { usePermissions } from "@/lib/hooks/usePermissions"
 import { usePaymentFundingSummary } from "@/lib/hooks/usePaymentFundingSummary"
 import type { PaymentListParams } from "@/lib/contracts/payment"
 import { FundingSummaryTable } from "./FundingSummaryTable"
@@ -26,17 +25,16 @@ interface FundingSummarySectionProps {
  * un versement à un organisme reste sur la fiche de chaque versement.
  */
 export function FundingSummarySection({ academicYearId, filtres, enabled, cloisonne }: FundingSummarySectionProps) {
-  // Le droit qui ouvre déjà le catalogue des organismes dans les paramètres.
-  const visible = usePermissions().has("funding:read") && enabled
   const { data, isError, error, refetch } = usePaymentFundingSummary(
     academicYearId,
     filtres,
-    visible,
+    enabled,
   )
 
   // Rien à montrer tant qu'aucune prise en charge n'existe : une école qui n'a
   // pas activé la fonction ne doit voir ni bloc vide, ni squelette qui clignote.
-  if (!visible || (!isError && !data?.organizations.length)) return null
+  // Pas de droit en plus : le journal montre déjà ces versements un par un.
+  if (!enabled || (!isError && !data?.organizations.length)) return null
 
   return (
     <Card className="border-0 shadow-sm ring-1 ring-border" aria-labelledby="funding-summary-title">

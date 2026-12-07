@@ -356,7 +356,7 @@ export function PaymentsPageClient() {
 
       {filters.category && (
         <p role="note" className="text-xs text-muted-foreground">
-          Filtre catégorie actif : le CSV garde toutes les imputations des versements retenus, y compris celles hors de cette catégorie.
+          Filtre catégorie actif : les totaux ne comptent que la part de cette catégorie. La liste et le CSV gardent les versements entiers.
         </p>
       )}
 

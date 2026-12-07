@@ -1,5 +1,5 @@
 /**
- * Les états du récapitulatif par organisme : invisible sans droit ni donnée,
+ * Les états du récapitulatif par organisme : invisible sans donnée,
  * erreur avec reprise, données, périmètre incomplet et caisse cloisonnée.
  *
  * Le service réseau est remplacé, pas le composant ni le hook : le rendu, la
@@ -17,9 +17,6 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/admin/payments" }))
 vi.mock("@/lib/api/payments-funding-summary", () => ({
   paymentFundingSummaryApi: { get: vi.fn() },
 }))
-
-const droits = vi.hoisted(() => ({ has: vi.fn((_droit: string) => true) }))
-vi.mock("@/lib/hooks/usePermissions", () => ({ usePermissions: () => droits }))
 
 const get = vi.mocked(paymentFundingSummaryApi.get)
 
@@ -90,7 +87,6 @@ function rendre(props: Partial<Parameters<typeof FundingSummarySection>[0]> = {}
 describe("FundingSummarySection", () => {
   beforeEach(() => {
     get.mockReset()
-    droits.has.mockImplementation(() => true)
   })
 
   afterEach(() => {
@@ -101,13 +97,6 @@ describe("FundingSummarySection", () => {
     get.mockResolvedValue(VIDE)
     const { container } = rendre()
     await waitFor(() => expect(get).toHaveBeenCalled())
-    expect(container.textContent).toBe("")
-  })
-
-  it("n'affiche et ne demande rien sans le droit funding:read", () => {
-    droits.has.mockImplementation((droit: string) => droit !== "funding:read")
-    const { container } = rendre()
-    expect(get).not.toHaveBeenCalled()
     expect(container.textContent).toBe("")
   })
 
