@@ -36,11 +36,14 @@ export const SELECTABLE_PAYMENT_METHODS = [
  * à une famille cesserait de correspondre au papier qu'elle détient. Ils restent
  * donc lisibles et affichés tels quels.
  */
+export const INSTITUTIONAL_FUNDING = "institutional_funding" as const
+export const CONFIGURABLE_PAYMENT_METHODS = [...SELECTABLE_PAYMENT_METHODS, INSTITUTIONAL_FUNDING] as const
+
 export const HISTORICAL_PAYMENT_METHODS = ["mobile_money"] as const
 
 /** Tout ce qu'un écran peut rencontrer. L'historique ferme la marche. */
 export const ALL_PAYMENT_METHODS = [
-  ...SELECTABLE_PAYMENT_METHODS,
+  ...CONFIGURABLE_PAYMENT_METHODS,
   ...HISTORICAL_PAYMENT_METHODS,
 ] as const
 
@@ -62,6 +65,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   moov_money: "Moov Money",
   bank_transfer: "Virement bancaire",
   cheque: "Chèque",
+  institutional_funding: "Prise en charge",
   mobile_money: "Mobile Money",
 }
 

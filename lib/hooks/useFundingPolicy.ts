@@ -27,6 +27,7 @@ export function useFundingPolicy(enabled: boolean) {
     onSuccess: (data) => {
       client.setQueryData(key, data)
       void client.invalidateQueries({ queryKey: key })
+      void client.invalidateQueries({ queryKey: ["payment-methods"] })
     },
   })
   return { query, update }

@@ -144,7 +144,7 @@ export function useRecordEnrollmentPayment(enrollmentId: number) {
         allocCount > 0
           ? ` (${allocCount} frais alloué${allocCount > 1 ? "s" : ""})`
           : ""
-      toast.success("Versement enregistré", {
+      toast.success(payment.method === "institutional_funding" && payment.status === "pending" ? "Prise en charge en attente de validation" : "Versement enregistré", {
         description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF${breakdown}`,
       })
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })

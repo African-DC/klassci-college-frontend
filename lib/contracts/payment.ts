@@ -1,6 +1,8 @@
 import { z } from "zod"
 import {
   ALL_PAYMENT_METHODS,
+  CONFIGURABLE_PAYMENT_METHODS,
+  INSTITUTIONAL_FUNDING,
   SELECTABLE_PAYMENT_METHODS,
 } from "@/lib/payment-methods"
 
@@ -15,7 +17,7 @@ export const PaymentMethodSchema = z.enum([...ALL_PAYMENT_METHODS])
 
 // Ce qu'un formulaire peut soumettre. Plus restreint : on ne saisit plus
 // `mobile_money`, on nomme l'operateur.
-export const PaymentMethodInputSchema = z.enum([...SELECTABLE_PAYMENT_METHODS])
+export const PaymentMethodInputSchema = z.enum([...CONFIGURABLE_PAYMENT_METHODS])
 
 export const PaymentStatusSchema = z.enum([
   "pending",
@@ -81,6 +83,12 @@ export const PaymentSchema = z.object({
   reference: z.string().nullable(),
   notes: z.string().nullable().optional(),
   received_by: z.number().nullable().optional(),
+  funding_organization_id: z.number().nullable().optional(),
+  funding_organization_name: z.string().nullable().optional(),
+  funding_category_name: z.string().nullable().optional(),
+  funding_validated_by: z.number().nullable().optional(),
+  funding_validated_at: z.string().nullable().optional(),
+  funding_validation_reason: z.string().nullable().optional(),
   // Qui a encaissé, en clair. Sans lui, la colonne « Encaissé par » afficherait
   // un identifiant, ce qui ne répond pas à la question qu'on lui pose.
   received_by_name: z.string().nullable().optional(),
@@ -127,7 +135,7 @@ export const PaymentCreateSchema = z.object({
     .number({ required_error: "Le frais d'inscription est requis" })
     .positive(),
   amount: z.string({ required_error: "Le montant est requis" }),
-  method: PaymentMethodInputSchema,
+  method: z.enum([...SELECTABLE_PAYMENT_METHODS]),
   reference: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
 })
@@ -157,8 +165,20 @@ export const EnrollmentPaymentCreateSchema = z.object({
   reference: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   allocations: z.array(PaymentAllocationInputSchema).optional(),
+  funding_organization_id: z.number().int().positive().nullish(),
   /** Clé d'envoi : renvoyée identique après une coupure, voir `newSubmissionKey`. */
   idempotency_key: z.string().min(8).max(64).optional(),
+}).superRefine((data, ctx) => {
+  if (data.method === INSTITUTIONAL_FUNDING) {
+    if (!data.funding_organization_id) ctx.addIssue({
+      code: z.ZodIssueCode.custom, path: ["funding_organization_id"], message: "Sélectionnez un organisme financeur.",
+    })
+    if (!data.reference?.trim() || data.reference.trim().length > 100) ctx.addIssue({
+      code: z.ZodIssueCode.custom, path: ["reference"], message: "Référence justificative obligatoire (100 caractères maximum).",
+    })
+  } else if (data.funding_organization_id != null) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["funding_organization_id"], message: "Un financeur est réservé aux prises en charge." })
+  }
 })
 
 // Preview de l'allocation avant submit (UX caissier).

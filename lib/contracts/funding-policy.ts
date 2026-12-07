@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 export const FundingPolicySchema = z.object({
+  funding_enabled: z.boolean(),
   funding_validation_required: z.boolean(),
   funding_allow_self_validation: z.boolean(),
 }).strict().refine(

@@ -4,6 +4,7 @@ import { FundingPolicySchema } from "./funding-policy"
 describe("Politique de validation institutionnelle", () => {
   it("refuse une dérogation sans validation obligatoire", () => {
     expect(FundingPolicySchema.safeParse({
+      funding_enabled: false,
       funding_validation_required: false,
       funding_allow_self_validation: true,
     }).success).toBe(false)
@@ -11,6 +12,7 @@ describe("Politique de validation institutionnelle", () => {
   it("exige les deux réglages explicites", () => {
     expect(FundingPolicySchema.safeParse({ funding_validation_required: true }).success).toBe(false)
     expect(FundingPolicySchema.safeParse({
+      funding_enabled: false,
       funding_validation_required: true,
       funding_allow_self_validation: false,
     }).success).toBe(true)

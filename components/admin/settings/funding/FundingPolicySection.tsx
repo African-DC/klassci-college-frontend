@@ -44,6 +44,20 @@ function PolicyForm({ current, canEdit, pending, onSave }: {
   return (
     <Form {...form}>
       <form className="space-y-4" onSubmit={form.handleSubmit(submit)}>
+        <FormField control={form.control} name="funding_enabled" render={({ field }) => (
+          <FormItem className="rounded-lg border p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <FormLabel>Activer les prises en charge</FormLabel>
+                <p className="text-sm text-muted-foreground">Autoriser ce moyen dans les parcours compatibles, après attribution explicite des droits par profil.</p>
+              </div>
+              <FormControl>
+                <Switch checked={field.value} disabled={readOnly} onCheckedChange={field.onChange} />
+              </FormControl>
+            </div>
+            <FormMessage />
+          </FormItem>
+        )} />
         <FormField control={form.control} name="funding_validation_required" render={({ field }) => (
           <FormItem className="rounded-lg border p-4">
             <div className="flex items-start justify-between gap-4">
@@ -81,8 +95,8 @@ function PolicyForm({ current, canEdit, pending, onSave }: {
           </FormItem>
         )} />
         <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Ces réglages préparent le circuit de validation. Le moyen de paiement institutionnel
-          ne sera utilisable qu’après livraison du moteur d’encaissement et attribution des droits.
+          Le moyen est désactivé par défaut. Une fois activé, seuls les profils autorisés dans
+          Moyens de paiement peuvent saisir un règlement confirmé. Une promesse de financement n’est pas un versement.
         </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!canEdit && <p className="text-sm text-muted-foreground">Consultation uniquement.</p>}
@@ -112,7 +126,7 @@ export function FundingPolicySection() {
         <CardDescription>Définissez les contrôles financiers propres à votre établissement.</CardDescription>
       </CardHeader>
       <CardContent>
-        <PolicyForm key={`${policy.funding_validation_required}-${policy.funding_allow_self_validation}`}
+        <PolicyForm key={`${policy.funding_enabled}-${policy.funding_validation_required}-${policy.funding_allow_self_validation}`}
           current={policy} canEdit={has("funding:policy:update")} pending={update.isPending}
           onSave={async (data) => { await update.mutateAsync(data) }} />
       </CardContent>
