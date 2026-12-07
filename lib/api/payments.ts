@@ -55,8 +55,9 @@ function unwrapPayment(json: unknown): unknown {
 }
 
 export const paymentsApi = {
-  fundingOptions: async (q: string, page: number) => {
-    const url = `/payments/funding-organizations${toQuery({ q, page, size: 25 })}`
+  fundingOptions: async (q: string, page: number, historical = false) => {
+    const endpoint = historical ? "journal-funding-organizations" : "funding-organizations"
+    const url = `/payments/${endpoint}${toQuery({ q, page, size: 25 })}`
     return safeValidate(FundingOptionPageSchema, await apiFetch<unknown>(url), url)
   },
   fundingDecision: async (id: number, decision: "validate" | "reject", reason: string): Promise<Payment> => {

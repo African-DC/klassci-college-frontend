@@ -18,20 +18,22 @@ interface Props {
   value: number | null
   onChange: (value: number) => void
   id?: string
+  historical?: boolean
+  "aria-label"?: string
   "aria-invalid"?: boolean
   "aria-describedby"?: string
 }
 
 export const FundingOrganizationSelect = forwardRef<HTMLButtonElement, Props>(
-  function FundingOrganizationSelect({ value, onChange, ...props }, ref) {
+  function FundingOrganizationSelect({ value, onChange, historical = false, ...props }, ref) {
     const [open, setOpen] = useState(false)
     const [search, setSearch] = useState("")
     const [selected, setSelected] = useState<{ id: number; name: string } | null>(null)
     const { data: session, status } = useSession()
     const q = useDebounce(search.trim())
     const query = useInfiniteQuery({
-      queryKey: ["funding-payment-options", session?.tenantId, session?.user?.id, q],
-      queryFn: ({ pageParam }) => paymentsApi.fundingOptions(q, pageParam),
+      queryKey: ["funding-payment-options", session?.tenantId, session?.user?.id, historical, q],
+      queryFn: ({ pageParam }) => paymentsApi.fundingOptions(q, pageParam, historical),
       initialPageParam: 1,
       getNextPageParam: (last, pages) => pageSuivante(last, pages.length),
       enabled: open && status === "authenticated" && !!session?.tenantId && !session?.error,
@@ -42,9 +44,10 @@ export const FundingOrganizationSelect = forwardRef<HTMLButtonElement, Props>(
       actif: open && !!query.hasNextPage && !query.isFetchingNextPage && !query.isError,
       onApproche: () => { void query.fetchNextPage() },
     })
-    const label = rows.find((row) => row.id === value)?.name ??
-      (selected && selected.id === value ? selected.name : null) ??
-      (value ? `Organisme n° ${value}` : "Sélectionner un financeur")
+    const name = rows.find((row) => row.id === value)?.name ??
+      (selected && selected.id === value ? selected.name : null)
+    const label = name ? (historical ? `${name} · n° ${value}` : name) :
+      (value ? `Organisme n° ${value}` : historical ? "Tous les financeurs" : "Sélectionner un financeur")
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -65,12 +68,12 @@ export const FundingOrganizationSelect = forwardRef<HTMLButtonElement, Props>(
                 className="h-auto min-h-11 w-full justify-between py-2"
                 onClick={() => { setSelected(row); onChange(row.id); setOpen(false); setSearch("") }}>
                 <span className="min-w-0 text-left">
-                  <span className="block truncate">{row.name}</span>
+                  <span className="block truncate">{row.name}{historical ? ` · n° ${row.id}` : ""}</span>
                   <span className="block truncate text-xs text-muted-foreground">{row.category_name}</span>
                 </span>
                 {value === row.id && <Check aria-hidden className="size-4 shrink-0" />}
               </Button>)}
-              {!rows.length && <p className="p-2 text-sm text-muted-foreground">Aucun financeur actif disponible.</p>}
+              {!rows.length && <p className="p-2 text-sm text-muted-foreground">{historical ? "Aucun financeur dans votre journal." : "Aucun financeur actif disponible."}</p>}
               <div ref={sentinel} aria-hidden />
               {query.hasNextPage && <Button type="button" variant="outline" className="w-full"
                 disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>

@@ -78,6 +78,16 @@ describe("les filtres du journal des versements", () => {
     expect(result.current.params).toMatchObject({ status: "completed", method: "cash" })
   })
 
+  it("transmet l'identifiant exact du financeur et le réinitialise", () => {
+    const { result } = renderHook(() => usePaymentFilters())
+    act(() => { result.current.set("fundingOrganization", 42) })
+    expect(result.current.params).toEqual({ funding_organization_id: 42 })
+    expect(result.current.activeCount).toBe(1)
+    act(() => { result.current.reset() })
+    expect(result.current.params).toEqual({})
+    expect(result.current.activeCount).toBe(0)
+  })
+
   it("remet tout à zéro d'un seul geste", () => {
     const { result } = renderHook(() => usePaymentFilters())
     act(() => { result.current.set("status", "completed") })

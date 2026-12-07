@@ -252,6 +252,7 @@ export const PaymentListParamsSchema = z.object({
   status: PaymentStatusSchema.optional(),
   method: PaymentMethodSchema.optional(),
   fee_category_id: z.number().optional(),
+  funding_organization_id: z.number().int().positive().optional(),
   enrollment_id: z.number().optional(),
   academic_year_id: z.number().optional(),
   linked_year_only: z.boolean().optional(),
