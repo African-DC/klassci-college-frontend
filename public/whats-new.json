@@ -3,9 +3,17 @@
   "generated_at": "2026-12-04T01:13:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 393,
+  "total": 394,
   "sections": {
     "Added": [
+      {
+        "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
+        "audience": [
+          "direction",
+          "administration"
+        ],
+        "pull_request": null
+      },
       {
         "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
         "audience": [
@@ -42,13 +50,6 @@
         "audience": [
           "parent",
           "élève"
-        ],
-        "pull_request": 588
-      },
-      {
-        "text": "Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur",
-        "audience": [
-          "enseignant"
         ],
         "pull_request": 588
       }

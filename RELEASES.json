@@ -11,6 +11,14 @@
       "sections": {
         "Added": [
           {
+            "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
             "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
             "audience": [
               "super-admin"
