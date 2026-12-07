@@ -144,9 +144,15 @@ export function useRecordEnrollmentPayment(enrollmentId: number) {
         allocCount > 0
           ? ` (${allocCount} frais alloué${allocCount > 1 ? "s" : ""})`
           : ""
-      toast.success(payment.method === "institutional_funding" && payment.status === "pending" ? "Prise en charge en attente de validation" : "Versement enregistré", {
-        description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF${breakdown}`,
-      })
+      if (payment.method === "institutional_funding" && payment.status !== "completed") {
+        toast.info(payment.status === "pending" ? "Prise en charge en attente de validation" : "Prise en charge non encaissée", {
+          description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF · Consultez le statut du versement.`,
+        })
+      } else {
+        toast.success("Versement enregistré", {
+          description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF${breakdown}`,
+        })
+      }
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({
         queryKey: paymentKeys.byEnrollment(enrollmentId),

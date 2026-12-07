@@ -7,7 +7,7 @@
   "sections": {
     "Added": [
       {
-        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation.",
+        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement.",
         "audience": [],
         "pull_request": null
       },
