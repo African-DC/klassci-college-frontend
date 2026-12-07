@@ -9,7 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
-- Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés.
+- Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.
 - Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation *(direction, administration)*
 - Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil *(direction, administration)*
 - SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit *(super-admin)* (#588)

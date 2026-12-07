@@ -245,7 +245,8 @@ export const CashierOptionSchema = z.object({
 })
 
 export const PaymentListParamsSchema = z.object({
-  class_id: z.number().optional(),
+  class_id: z.number().int().positive().optional(),
+  student_id: z.number().int().positive().optional(),
   received_by: z.number().optional(),
   date_from: z.string().optional(),
   date_to: z.string().optional(),

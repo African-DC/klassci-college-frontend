@@ -12,6 +12,8 @@ export interface PaymentFilters {
   category?: string
   cashier?: string
   fundingOrganization?: number
+  classId?: number
+  studentId?: number
   dateFrom: string
   dateTo: string
 }
@@ -45,6 +47,8 @@ export function usePaymentFilters() {
       ...(filters.category && { fee_category_id: Number(filters.category) }),
       ...(filters.cashier && { received_by: Number(filters.cashier) }),
       ...(filters.fundingOrganization && { funding_organization_id: filters.fundingOrganization }),
+      ...(filters.classId && { class_id: filters.classId }),
+      ...(filters.studentId && { student_id: filters.studentId }),
       ...(filters.dateFrom && { date_from: `${filters.dateFrom}T00:00:00` }),
       ...(filters.dateTo && { date_to: `${filters.dateTo}T23:59:59` }),
     }),
@@ -58,6 +62,8 @@ export function usePaymentFilters() {
     filters.category,
     filters.cashier,
     filters.fundingOrganization,
+    filters.classId,
+    filters.studentId,
     filters.dateFrom,
     filters.dateTo,
   ].filter(Boolean).length
@@ -66,7 +72,7 @@ export function usePaymentFilters() {
     filters,
     /** Modifie un filtre sans toucher aux autres. */
     set: <K extends keyof PaymentFilters>(key: K, value: PaymentFilters[K]) =>
-      setFilters((f) => ({ ...f, [key]: value })),
+      setFilters((f) => ({ ...f, ...(key === "classId" && f.classId !== value ? { studentId: undefined } : {}), [key]: value })),
     reset: () => setFilters(EMPTY),
     params,
     activeCount,

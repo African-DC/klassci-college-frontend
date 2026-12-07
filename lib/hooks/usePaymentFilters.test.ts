@@ -88,6 +88,18 @@ describe("les filtres du journal des versements", () => {
     expect(result.current.activeCount).toBe(0)
   })
 
+  it("envoie classe et élève exacts et efface l'élève au changement de classe", () => {
+    const { result } = renderHook(() => usePaymentFilters())
+    act(() => { result.current.set("classId", 2) })
+    act(() => { result.current.set("studentId", 42) })
+    expect(result.current.params).toEqual({ class_id: 2, student_id: 42 })
+    expect(result.current.activeCount).toBe(2)
+    act(() => { result.current.set("classId", 3) })
+    expect(result.current.params).toEqual({ class_id: 3 })
+    act(() => { result.current.reset() })
+    expect(result.current.params).toEqual({})
+  })
+
   it("remet tout à zéro d'un seul geste", () => {
     const { result } = renderHook(() => usePaymentFilters())
     act(() => { result.current.set("status", "completed") })
