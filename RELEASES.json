@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-07T16:35:07Z",
+  "generated_at": "2026-12-07T18:57:31Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -2981,6 +2981,13 @@
           },
           {
             "text": "Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur",
+            "audience": [
+              "tous"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Mise à jour de sécurité d'outils techniques de la plateforme (connexion, affichage, traitement des images) pour corriger des failles connues, sans changement visible",
             "audience": [
               "tous"
             ],

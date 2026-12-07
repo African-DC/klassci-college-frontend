@@ -468,6 +468,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ### Security
 - Le mot de passe d'un enseignant créé depuis l'emploi du temps n'est plus déductible de son adresse, et s'affiche une fois pour être transmis *(admin)*
 - Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur *(tous)*
+- Mise à jour de sécurité d'outils techniques de la plateforme (connexion, affichage, traitement des images) pour corriger des failles connues, sans changement visible *(tous)*
 
 - Endpoint d'exposition des permissions effectives sécurisé par JWT et tenant scope, consommé par le portail pour le gating UI *(tous)* (#108).
 
