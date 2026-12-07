@@ -8,9 +8,9 @@ import { TEST_USERS, loginAs } from './helpers/auth'
  * d'outils. Le dossier `e2e/` entier est exécuté par le job `e2e` de la CI.
  *
  * La liste et les prises en charge sont fixées (30 organismes, 50 versements) :
- * leur contenu ne dépend ni de la base, ni de l'ordre des données. L'année
- * scolaire, elle, vient de la base de test provisionnée par le job e2e : la
- * page n'affiche la liste qu'une fois cette année connue.
+ * leur contenu ne dépend ni de la base, ni de l'ordre des données. Les années
+ * scolaires aussi : la base du job n'en a aucune, et sans année la page
+ * n'interroge pas les versements.
  */
 
 const PAGES = [
@@ -64,6 +64,16 @@ function montants(i: number) {
   }
 }
 
+const ANNEES = {
+  items: [
+    { id: 1, name: '2026-2027', start_date: '2026-09-01', end_date: '2027-07-15', is_current: true },
+    { id: 2, name: '2025-2026', start_date: '2025-09-01', end_date: '2026-07-15', is_current: false },
+  ],
+  total: 2,
+  page: 1,
+  size: 100,
+}
+
 const LISTE = { items: Array.from({ length: 50 }, (_, i) => versement(i)), total: 50, page: 1, size: 50 }
 
 const PRISES_EN_CHARGE = {
@@ -83,15 +93,17 @@ async function repondre(route: Route, corps: unknown) {
   return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(corps) })
 }
 
+/** L'API et les pages partagent des chemins (`/admin/academic-years`) : on distingue par l'origine. */
+const API = new URL(process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000').origin
+const api = (chemin: string) => (url: URL) => url.origin === API && url.pathname === chemin
+
 /**
- * Fixe la liste et les prises en charge. `requetes` garde les adresses appelées.
- *
- * Le filtre porte sur le chemin exact de l'API : une expression sur `/payments`
- * capturerait aussi la navigation vers `/admin/payments` elle-même.
+ * Fixe les années, la liste et les prises en charge. `requetes` garde les adresses appelées.
  */
 async function mockPaiements(page: Page, requetes: string[] = [], echec = false) {
-  await page.route((url) => url.pathname === '/payments/funding-summary', (route) => repondre(route, PRISES_EN_CHARGE))
-  await page.route((url) => url.pathname === '/payments', (route) => {
+  await page.route(api('/admin/academic-years'), (route) => repondre(route, ANNEES))
+  await page.route(api('/payments/funding-summary'), (route) => repondre(route, PRISES_EN_CHARGE))
+  await page.route(api('/payments'), (route) => {
     requetes.push(route.request().url())
     if (echec && route.request().method() !== 'OPTIONS') return route.abort()
     return repondre(route, LISTE)
@@ -177,6 +189,21 @@ test.describe('Journal des paiements : comportements', () => {
     await expect(page.getByText('Aucun paiement trouvé')).toHaveCount(0)
   })
 
+  test('une autre année que la courante se voit, et « Effacer les filtres » ne la change pas', async ({ page }, info) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    const requetes: string[] = []
+    await mockPaiements(page, requetes)
+    await page.goto('/admin/payments?annee=2&statut=pending')
+
+    await expect(page.locator('[data-testid="paiement-carte"]:visible').first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/2025-2026.*pas l.année en cours/i).first()).toBeVisible()
+    await capturer(page, info, 'année non courante, téléphone')
+    await page.getByRole('button', { name: 'Effacer les filtres' }).click()
+    await expect(page).not.toHaveURL(/statut=/)
+    await expect(page).toHaveURL(/annee=2/)
+    expect(requetes.every((url) => url.includes('academic_year_id=2'))).toBe(true)
+  })
+
   test('les filtres survivent au rechargement', async ({ page }) => {
     const requetes: string[] = []
     await mockPaiements(page, requetes)
@@ -187,7 +214,7 @@ test.describe('Journal des paiements : comportements', () => {
     await page.reload()
     await expect(page).toHaveURL(/statut=pending/)
     await expect(statut).toContainText('En attente')
-    expect(requetes.some((url) => url.includes('status=pending'))).toBe(true)
+    await expect.poll(() => requetes.some((url) => url.includes('status=pending'))).toBe(true)
   })
 
   test('un clic sur un financeur filtre la liste et referme la feuille', async ({ page }, info) => {
@@ -206,6 +233,6 @@ test.describe('Journal des paiements : comportements', () => {
 
     await expect(feuille).toBeHidden()
     await expect(page).toHaveURL(/financeur=\d+/)
-    expect(requetes.some((url) => /funding_organization_id=\d+/.test(url))).toBe(true)
+    await expect.poll(() => requetes.some((url) => /funding_organization_id=\d+/.test(url))).toBe(true)
   })
 })
