@@ -7,6 +7,7 @@ import {
   Receipt, FileSpreadsheet, Loader2,
 } from "lucide-react"
 import { toast } from "sonner"
+import { usePermissions } from "@/lib/hooks/usePermissions"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { buildAccountingScope, isValidAccountingDate, scopeTitle, todayLocal, type PaymentScope } from "@/lib/payment-accounting-scope"
@@ -32,6 +33,7 @@ import {
   useValidatePayment,
   useCancelPayment,
   useCashiers,
+  useFundingDecision,
 } from "@/lib/hooks/usePayments"
 import { useFeeCategories } from "@/lib/hooks/useFees"
 import { paymentsApi } from "@/lib/api/payments"
@@ -40,6 +42,9 @@ import { downloadBlob } from "@/lib/utils"
 import type { Payment } from "@/lib/contracts/payment"
 
 export function PaymentsPageClient() {
+  const { has } = usePermissions()
+  const fundingDecision = useFundingDecision()
+  const canCheckFunding = has("funding:validate")
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<PaymentConfirmAction | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
@@ -153,6 +158,10 @@ export function PaymentsPageClient() {
   }
 
   const handlePreviewReceipt = useCallback(async (payment: Payment) => {
+    if (payment.method === "institutional_funding" && payment.status === "pending") {
+      toast.info("Le reçu sera disponible après validation.")
+      return
+    }
     setDownloadingId(payment.id)
     try {
       const blob = await paymentsApi.downloadReceipt(payment.id)
@@ -186,7 +195,9 @@ export function PaymentsPageClient() {
   function handleConfirmAction(reason: string) {
     if (!confirmAction) return
     const onSuccess = () => setConfirmAction(null)
-    if (confirmAction.type === "validate") {
+    if (confirmAction.payment.method === "institutional_funding" && confirmAction.payment.status === "pending") {
+      fundingDecision.mutate({ id: confirmAction.payment.id, decision: confirmAction.type === "validate" ? "validate" : "reject", reason }, { onSuccess })
+    } else if (confirmAction.type === "validate") {
       validatePayment(confirmAction.payment.id, { onSuccess })
     } else {
       cancelPayment({ id: confirmAction.payment.id, reason }, { onSuccess })
@@ -410,12 +421,14 @@ export function PaymentsPageClient() {
               payments={payments}
               downloadingId={downloadingId}
               onPreviewReceipt={handlePreviewReceipt}
+              mayCheckFunding={canCheckFunding}
               onValidate={(p) => setConfirmAction({ type: "validate", payment: p })}
               onCancel={(p) => setConfirmAction({ type: "cancel", payment: p })}
             />
             <PaymentsCardList
               payments={payments}
               onPreviewReceipt={handlePreviewReceipt}
+              mayCheckFunding={canCheckFunding}
               onValidate={(p) => setConfirmAction({ type: "validate", payment: p })}
               onCancel={(p) => setConfirmAction({ type: "cancel", payment: p })}
             />
@@ -444,7 +457,7 @@ export function PaymentsPageClient() {
         action={confirmAction}
         onClose={() => setConfirmAction(null)}
         onConfirm={handleConfirmAction}
-        busy={validating || cancelling}
+        busy={validating || cancelling || fundingDecision.isPending}
       />
 
       <PaymentReceiptDialog

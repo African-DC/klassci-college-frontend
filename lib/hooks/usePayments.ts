@@ -312,3 +312,19 @@ export function useInfinitePayments(params: PaymentListParams = {}, allowAllYear
     staleTime: 1000 * 60 * 5,
   })
 }
+
+/** Une décision institutionnelle ne modifie les soldes qu'après confirmation serveur. */
+export function useFundingDecision() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, decision, reason }: { id: number; decision: "validate" | "reject"; reason: string }) => paymentsApi.fundingDecision(id, decision, reason),
+    onSuccess: (payment) => {
+      toast.success(payment.status === "completed" ? "Prise en charge validée" : "Prise en charge rejetée")
+      if (payment.enrollment_id != null) invalidateEnrollmentFeeViews(queryClient, [payment.enrollment_id])
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ["students"] })
+      queryClient.invalidateQueries({ queryKey: ["fees"] })
+    },
+    onError: (err) => toast.error("Décision refusée", { description: err.message }),
+  })
+}

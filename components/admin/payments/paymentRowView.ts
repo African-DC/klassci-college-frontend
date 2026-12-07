@@ -43,7 +43,7 @@ export function paymentRowView(payment: Payment): PaymentRowView {
   return {
     statusLabel: status.label,
     statusDot: status.dot,
-    methodLabel: paymentMethodLabel(payment.method),
+    methodLabel: [paymentMethodLabel(payment.method), payment.funding_organization_name].filter(Boolean).join(" · "),
     MethodIcon: paymentMethodIcon(payment.method),
     initials: payment.student_name
       ? payment.student_name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
