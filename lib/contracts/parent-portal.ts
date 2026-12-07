@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { FamilyFundingPaymentSchema } from "@/lib/contracts/family-payment"
 import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
 
 // Contrats pour le portail parent — endpoints /parent/*
@@ -61,6 +62,7 @@ export const ParentChildFeeItemSchema = z.object({
   remaining: z.coerce.number(),
   status: z.enum(["paye", "partiel", "impaye", "depose", "exonere"]),
   last_payment_date: z.string().nullish(),
+  funding_payments: z.array(FamilyFundingPaymentSchema).optional(),
 })
 
 export const ParentChildFeesResponseSchema = z.object({
