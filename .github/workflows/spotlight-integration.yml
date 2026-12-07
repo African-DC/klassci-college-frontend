@@ -7,8 +7,17 @@ name: Spotlight Integration E2E
 # test that needed an authenticated session timed out at the URL assertion.
 
 on:
+  # Manual qualification of one explicit backend/frontend pair. GitHub offers
+  # this trigger only once the file is on the default branch (main).
+  workflow_dispatch:
+    inputs:
+      backend_sha:
+        description: 'Full 40-character lowercase SHA of the backend commit to qualify with this frontend commit'
+        required: true
+        type: string
+  # Release candidates. Fork pull requests never reach a job (see resolve-pair).
   pull_request:
-    branches: [develop, staging, main]
+    branches: [staging, main]
 
 # Une execution annulee est une execution payee pour rien : quand une nouvelle
 # poussee arrive sur la meme reference, la precedente n'apprend plus rien.
@@ -20,10 +29,40 @@ permissions:
   contents: read
 
 jobs:
+  # Resolves and validates the backend SHA before any service starts. Fork
+  # pull requests are filtered out here: this cross-repo fixture never runs on forks.
+  resolve-pair:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend_sha: ${{ steps.pair.outputs.backend_sha }}
+    steps:
+      - name: Checkout FE
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Resolve and validate the backend SHA
+        id: pair
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_BACKEND_SHA: ${{ inputs.backend_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            backend_sha="$DISPATCH_BACKEND_SHA"
+          else
+            backend_sha="$(tr -d '[:space:]' < .github/spotlight-qualified-backend.sha)"
+          fi
+          if [[ ! "$backend_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Backend SHA must be a full 40-character lowercase hex commit SHA."
+            exit 1
+          fi
+          echo "backend_sha=$backend_sha" >> "$GITHUB_OUTPUT"
+
   e2e:
-    # Temporary paired-PR gate; remove the branch restriction and use develop
-    # after backend #577 is merged. Never execute this cross-repo fixture on forks.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/587-spotlight-navigation'
+    needs: resolve-pair
     timeout-minutes: 25
     # Fixé et non `ubuntu-latest` : quand l'image est passée en 26.04, Playwright
     # a refusé d'y installer Chromium et le job tombait avant le premier test.
@@ -78,19 +117,49 @@ jobs:
       # `Unknown database 'local'` since we only created klasscie2e.
       TENANT_ID: klasscie2e
       LOCAL_TENANT_ID: klasscie2e
+      # Launcher topology (app.core.serve, the image CMD). The middleware budgets
+      # 4 / API_WORKERS upload slots per process; each pool profile sets it.
+      API_WORKERS: '1'
 
     steps:
       # ─── Checkout FE + sibling BE ──────────────────────────────────────
       - name: Checkout FE
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Checkout BE (sibling clone)
         uses: actions/checkout@v6
         with:
           repository: African-DC/klassci-college-backend
-          # Immutable reviewed backend revision for the paired PR.
-          ref: 04c8019dfef0af791edc63a261cbbc6c31f4ccf6
+          # Validated by resolve-pair: the exact backend commit under qualification.
+          ref: ${{ needs.resolve-pair.outputs.backend_sha }}
           path: be-repo
+
+      - name: Verify and record the qualified pair
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FE_SHA_EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          BE_SHA_EXPECTED: ${{ needs.resolve-pair.outputs.backend_sha }}
+        run: |
+          set -euo pipefail
+          fe_actual="$(git rev-parse HEAD)"
+          be_actual="$(git -C be-repo rev-parse HEAD)"
+          if [ "$fe_actual" != "$FE_SHA_EXPECTED" ]; then
+            echo "::error::Frontend checkout is $fe_actual, expected $FE_SHA_EXPECTED"
+            exit 1
+          fi
+          if [ "$be_actual" != "$BE_SHA_EXPECTED" ]; then
+            echo "::error::Backend checkout is $be_actual, expected $BE_SHA_EXPECTED"
+            exit 1
+          fi
+          {
+            echo "## Spotlight release pair"
+            echo ""
+            echo "- Trigger: $EVENT_NAME"
+            echo "- Frontend SHA: \`$fe_actual\`"
+            echo "- Backend SHA: \`$be_actual\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # ─── Toolchains ────────────────────────────────────────────────────
       - uses: pnpm/action-setup@v4
@@ -314,11 +383,10 @@ jobs:
           SELECT e.id, 910003, 910003, 10000, 'in_kind' FROM enrollments e WHERE e.student_id = 910001;
           SQL
 
-      - name: Start BE (FastAPI)
+      - name: Start BE (FastAPI, supported launcher)
         working-directory: be-repo
         run: |
-          nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 \
-            > be.log 2>&1 &
+          API_WORKERS=1 nohup python -m app.core.serve > be.log 2>&1 &
           echo $! > be.pid
 
       - name: Wait for BE healthy
@@ -399,20 +467,28 @@ jobs:
       - name: Compare pool and API process profiles
         run: |
           set -euo pipefail
-          # Fresh API per profile. Nominal cap per tenant is 30 in all three.
+          # Fresh API per profile, started through the supported launcher
+          # (app.core.serve, also the image CMD). API_WORKERS sets the Uvicorn
+          # worker count and the upload slot budget (4 / API_WORKERS per
+          # process), so it must equal SPOTLIGHT_API_WORKERS in every profile.
+          # Nominal cap per tenant is 30 in all three.
           # Change order from candidate/dual/baseline; dual now runs last.
           for profile in baseline candidate dual; do
             case "$profile" in
-              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 ;;
-              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=1 ;;
-              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=2 ;;
+              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 API_WORKERS=1 ;;
+              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=1 API_WORKERS=1 ;;
+              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=2 API_WORKERS=2 ;;
             esac
+            if [ "$API_WORKERS" != "$SPOTLIGHT_API_WORKERS" ]; then
+              echo "::error::API_WORKERS ($API_WORKERS) must equal SPOTLIGHT_API_WORKERS ($SPOTLIGHT_API_WORKERS) for $profile"
+              exit 1
+            fi
             export SPOTLIGHT_POOL_PROFILE="$profile"
             kill "$(cat be-repo/be.pid)"
             npx wait-on -r tcp:127.0.0.1:8000 -t 30000
             (
               cd be-repo
-              nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "$SPOTLIGHT_API_WORKERS" > "be-pool-$profile.log" 2>&1 &
+              nohup python -m app.core.serve > "be-pool-$profile.log" 2>&1 &
               echo $! > be.pid
             )
             npx wait-on http-get://127.0.0.1:8000/health -t 60000
