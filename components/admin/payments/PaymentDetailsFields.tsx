@@ -1,6 +1,6 @@
 "use client"
 
-import { type Control } from "react-hook-form"
+import { type Control, useFormContext, useWatch } from "react-hook-form"
 import {
   FormControl,
   FormField,
@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { PaymentMethodSelect } from "@/components/admin/payments/PaymentMethodSelect"
 import type { EnrollmentPaymentCreate } from "@/lib/contracts/payment"
+import { INSTITUTIONAL_FUNDING } from "@/lib/payment-methods"
+import { FundingOrganizationSelect } from "./FundingOrganizationSelect"
 
 /**
  * Le pied de la saisie d'un versement : moyen, référence, note interne.
@@ -25,6 +27,8 @@ export function PaymentDetailsFields({
 }: {
   control: Control<EnrollmentPaymentCreate>
 }) {
+  const { setValue } = useFormContext<EnrollmentPaymentCreate>()
+  const institutional = useWatch({ control, name: "method" }) === INSTITUTIONAL_FUNDING
   return (
     <>
       <FormField
@@ -36,7 +40,11 @@ export function PaymentDetailsFields({
             <FormControl>
               <PaymentMethodSelect
                 value={field.value}
-                onChange={(v) => field.onChange(v as EnrollmentPaymentCreate["method"])}
+                allowInstitutional
+                onChange={(v) => {
+                  if (v !== INSTITUTIONAL_FUNDING) setValue("funding_organization_id", null, { shouldValidate: true })
+                  field.onChange(v as EnrollmentPaymentCreate["method"])
+                }}
               />
             </FormControl>
             <FormMessage />
@@ -44,20 +52,37 @@ export function PaymentDetailsFields({
         )}
       />
 
+      {institutional && <FormField
+        control={control}
+        name="funding_organization_id"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Organisme financeur *</FormLabel>
+            <FormControl>
+              <FundingOrganizationSelect value={field.value ?? null} onChange={field.onChange} />
+            </FormControl>
+            <FormMessage />
+            <p className="text-xs text-muted-foreground">Seuls les organismes et catégories actifs sont proposés.</p>
+          </FormItem>
+        )}
+      />}
+
       <FormField
         control={control}
         name="reference"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Référence</FormLabel>
+            <FormLabel>{institutional ? "Référence justificative *" : "Référence"}</FormLabel>
             <FormControl>
               <Input
                 className="h-11"
-                placeholder="Numéro de reçu ou de transaction (optionnel)"
+                placeholder={institutional ? "Référence du règlement confirmé" : "Numéro de reçu ou de transaction (optionnel)"}
+                maxLength={institutional ? 100 : undefined}
                 {...field}
                 value={field.value ?? ""}
               />
             </FormControl>
+            <FormMessage />
           </FormItem>
         )}
       />

@@ -144,9 +144,15 @@ export function useRecordEnrollmentPayment(enrollmentId: number) {
         allocCount > 0
           ? ` (${allocCount} frais alloué${allocCount > 1 ? "s" : ""})`
           : ""
-      toast.success("Versement enregistré", {
-        description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF${breakdown}`,
-      })
+      if (payment.method === "institutional_funding" && payment.status !== "completed") {
+        toast.info(payment.status === "pending" ? "Prise en charge en attente de validation" : "Prise en charge non encaissée", {
+          description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF · Consultez le statut du versement.`,
+        })
+      } else {
+        toast.success("Versement enregistré", {
+          description: `${Number(payment.amount).toLocaleString("fr-FR")} XOF${breakdown}`,
+        })
+      }
       queryClient.invalidateQueries({ queryKey: paymentKeys.all })
       queryClient.invalidateQueries({
         queryKey: paymentKeys.byEnrollment(enrollmentId),
@@ -310,5 +316,21 @@ export function useInfinitePayments(params: PaymentListParams = {}, allowAllYear
     // et le bandeau clignoterait un collecté gonflé le temps que l'année arrive.
     enabled: params.academic_year_id != null || allowAllYears,
     staleTime: 1000 * 60 * 5,
+  })
+}
+
+/** Une décision institutionnelle ne modifie les soldes qu'après confirmation serveur. */
+export function useFundingDecision() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, decision, reason }: { id: number; decision: "validate" | "reject"; reason: string }) => paymentsApi.fundingDecision(id, decision, reason),
+    onSuccess: (payment) => {
+      toast.success(payment.status === "completed" ? "Prise en charge validée" : "Prise en charge rejetée")
+      if (payment.enrollment_id != null) invalidateEnrollmentFeeViews(queryClient, [payment.enrollment_id])
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ["students"] })
+      queryClient.invalidateQueries({ queryKey: ["fees"] })
+    },
+    onError: (err) => toast.error("Décision refusée", { description: err.message }),
   })
 }

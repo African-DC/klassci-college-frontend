@@ -35,6 +35,24 @@ export function PaymentSuccessPanel({
   // Lu en base par le serveur, y compris quand il rend un versement déjà écrit.
   const resteApres = payment.enrollment_remaining_after ?? null
   const allocations = payment.allocations ?? []
+  if (payment.method === "institutional_funding" && payment.status !== "completed") {
+    const pending = payment.status === "pending"
+    const title = pending ? "Prise en charge en attente de validation" :
+      payment.status === "cancelled" ? "Prise en charge annulée" :
+      payment.status === "refunded" ? "Prise en charge remboursée" : "Prise en charge non aboutie"
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl border bg-muted/40 p-4 space-y-2">
+          <p className="font-medium">{title}</p>
+          <p className="text-2xl font-bold tabular-nums">{formatXof(Number(payment.amount))}</p>
+          <p className="text-sm">{studentName} · {payment.funding_organization_name}</p>
+          <p className="text-sm text-muted-foreground">{pending ? "Le solde reste inchangé. Le reçu et la validation de l’inscription ne sont pas proposés avant le contrôle financier." : "Ce versement ne constitue pas un encaissement valide. Consultez son historique avant toute nouvelle saisie."}</p>
+          {resteApres !== null && <p className="text-sm">Reste à payer : {formatXof(resteApres)}</p>}
+        </div>
+        <Button type="button" onClick={onDone} className="h-11 w-full">Terminer</Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -44,7 +62,7 @@ export function PaymentSuccessPanel({
           <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">Versement enregistré</p>
           <p className="text-2xl font-bold tabular-nums">{formatXof(Number(payment.amount))}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {studentName} · {paymentMethodLabel(payment.method)}
+            {studentName} · {paymentMethodLabel(payment.method)}{payment.funding_organization_name ? ` — ${payment.funding_organization_name}` : ""}
           </p>
         </div>
       </div>

@@ -9,6 +9,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports.
+- Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation *(direction, administration)*
+- Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil *(direction, administration)*
 - SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit *(super-admin)* (#588)
 - Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles *(administration, enseignant, parent, élève)* (#588)
 - Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits *(administration)* (#588)

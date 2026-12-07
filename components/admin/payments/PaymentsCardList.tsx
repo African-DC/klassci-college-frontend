@@ -11,6 +11,7 @@ interface PaymentsCardListProps {
   onPreviewReceipt: (payment: Payment) => void
   onValidate: (payment: Payment) => void
   onCancel: (payment: Payment) => void
+  mayCheckFunding?: boolean
 }
 
 /**
@@ -26,6 +27,7 @@ export function PaymentsCardList({
   onPreviewReceipt,
   onValidate,
   onCancel,
+  mayCheckFunding = false,
 }: PaymentsCardListProps) {
   return (
     <div className="space-y-2 p-3 md:hidden">
@@ -90,6 +92,7 @@ export function PaymentsCardList({
               payment={payment}
               onValidate={onValidate}
               onCancel={onCancel}
+                      mayCheckFunding={mayCheckFunding}
             />
           </div>
         )

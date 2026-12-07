@@ -9,6 +9,7 @@ interface PaymentCardActionsProps {
   payment: Payment
   onValidate: (payment: Payment) => void
   onCancel: (payment: Payment) => void
+  mayCheckFunding?: boolean
 }
 
 /**
@@ -33,9 +34,11 @@ interface PaymentCardActionsProps {
  * annonce « Annulerle versement ». Le défaut est muet à l'œil et n'apparaît
  * que si on lit le nom calculé.
  */
-export function PaymentCardActions({ payment, onValidate, onCancel }: PaymentCardActionsProps) {
-  const canValidate = canValidatePayment(payment.status)
-  const canCancel = canCancelPayment(payment.status)
+export function PaymentCardActions({ payment, onValidate, onCancel, mayCheckFunding = false }: PaymentCardActionsProps) {
+  const pendingFunding = payment.method === "institutional_funding" && payment.status === "pending"
+  const mayDecide = !pendingFunding || mayCheckFunding
+  const canValidate = mayDecide && canValidatePayment(payment.status)
+  const canCancel = mayDecide && canCancelPayment(payment.status)
   if (!canValidate && !canCancel) return null
 
   const subject = paymentSubject(payment)
@@ -61,10 +64,10 @@ export function PaymentCardActions({ payment, onValidate, onCancel }: PaymentCar
           variant="ghost"
           className="h-11 flex-1 text-destructive hover:text-destructive"
           onClick={() => onCancel(payment)}
-          aria-label={`Annuler le versement ${subject}`}
+          aria-label={`${pendingFunding ? "Rejeter" : "Annuler"} le versement ${subject}`}
         >
           <XCircle className="h-4 w-4" aria-hidden="true" />
-          <span>Annuler</span>
+          <span>{pendingFunding ? "Rejeter" : "Annuler"}</span>
         </Button>
       )}
     </div>

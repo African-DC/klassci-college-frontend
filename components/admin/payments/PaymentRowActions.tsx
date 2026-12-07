@@ -9,6 +9,7 @@ interface PaymentRowActionsProps {
   payment: Payment
   onValidate: (payment: Payment) => void
   onCancel: (payment: Payment) => void
+  mayCheckFunding?: boolean
   onPreviewReceipt: (payment: Payment) => void
   /** Le reçu en cours de préparation, pour désactiver le seul bouton concerné. */
   previewBusy?: boolean
@@ -31,12 +32,15 @@ export function PaymentRowActions({
   onCancel,
   onPreviewReceipt,
   previewBusy = false,
+  mayCheckFunding = false,
 }: PaymentRowActionsProps) {
+  const pendingFunding = payment.method === "institutional_funding" && payment.status === "pending"
+  const mayDecide = !pendingFunding || mayCheckFunding
   const subject = paymentSubject(payment)
 
   return (
     <div className="flex justify-end gap-2">
-      {canValidatePayment(payment.status) && (
+      {mayDecide && canValidatePayment(payment.status) && (
         <Button
           type="button"
           size="icon"
@@ -50,15 +54,15 @@ export function PaymentRowActions({
         </Button>
       )}
 
-      {canCancelPayment(payment.status) && (
+      {mayDecide && canCancelPayment(payment.status) && (
         <Button
           type="button"
           size="icon"
           variant="ghost"
           className="h-8 w-8 text-destructive hover:text-destructive"
           onClick={() => onCancel(payment)}
-          title={`Annuler le versement ${subject}`}
-          aria-label={`Annuler le versement ${subject}`}
+          title={`${pendingFunding ? "Rejeter" : "Annuler"} le versement ${subject}`}
+          aria-label={`${pendingFunding ? "Rejeter" : "Annuler"} le versement ${subject}`}
         >
           <XCircle className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -70,7 +74,7 @@ export function PaymentRowActions({
         variant="ghost"
         className="h-8 w-8"
         onClick={() => onPreviewReceipt(payment)}
-        disabled={previewBusy}
+        disabled={previewBusy || pendingFunding}
         title={`Voir le reçu ${subject}`}
         aria-label={`Voir le reçu ${subject}`}
       >

@@ -97,7 +97,9 @@ export function StepRecordPayment({
   // même, et le serveur rend le versement déjà écrit au lieu d'un doublon.
   const method = form.watch("method")
   const reference = form.watch("reference")
-  const signature = JSON.stringify({ montant, method, reference, a: controller.allocations ?? null })
+  const funding = form.watch("funding_organization_id")
+  const notes = form.watch("notes")
+  const signature = JSON.stringify({ montant, method, reference, funding, notes, a: controller.allocations ?? null })
   // Dans un ref et non un `useMemo` : React peut recalculer un memo à sa
   // guise, et une clé neuve sur un renvoi, c'est un second versement.
   const cleRef = useRef<{ signature: string; cle: string } | null>(null)
