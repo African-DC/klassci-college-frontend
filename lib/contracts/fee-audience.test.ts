@@ -10,7 +10,6 @@ import {
 } from "./fee-audience"
 
 const SCOLARITE = 1
-const TENUE = 2
 
 const NOUVEAU_NON_AFFECTE: FeeAudience = {
   assignment_scope: "non_affecte",
