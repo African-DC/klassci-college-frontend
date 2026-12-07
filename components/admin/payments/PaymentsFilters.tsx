@@ -16,6 +16,7 @@ import type { PaymentFiltersControls } from "@/lib/hooks/usePaymentFilters"
 import type { PaymentMethod, PaymentStatus } from "@/lib/contracts/payment"
 import type { FeeCategory } from "@/lib/contracts/fee"
 import { FundingOrganizationSelect } from "./FundingOrganizationSelect"
+import { JournalDimensionSelect } from "./JournalDimensionSelect"
 
 interface PaymentsFiltersProps extends Pick<PaymentFiltersControls, "filters" | "set" | "reset" | "activeCount"> {
   feeCategories?: FeeCategory[]
@@ -23,6 +24,8 @@ interface PaymentsFiltersProps extends Pick<PaymentFiltersControls, "filters" | 
   /** Un guichet unique n'a personne à distinguer : le filtre disparaît. */
   showCashier: boolean
   showDateRange?: boolean
+  academicYearId?: number
+  linkedYearOnly?: boolean
 }
 
 /**
@@ -42,6 +45,8 @@ export function PaymentsFilters({
   cashiers,
   showCashier,
   showDateRange = true,
+  academicYearId,
+  linkedYearOnly,
 }: PaymentsFiltersProps) {
   return (
       <Card className="border-0 shadow-sm ring-1 ring-border">
@@ -121,6 +126,13 @@ export function PaymentsFilters({
                 </Button>
               )}
             </div>
+
+            <JournalDimensionSelect kind="classes" value={filters.classId}
+              onChange={(id) => set("classId", id)}
+              academicYearId={academicYearId} linkedYearOnly={linkedYearOnly} />
+            <JournalDimensionSelect kind="students" value={filters.studentId}
+              onChange={(id) => set("studentId", id)} classId={filters.classId}
+              academicYearId={academicYearId} linkedYearOnly={linkedYearOnly} />
 
             {/* Filtre catégorie de frais */}
             <Select
