@@ -42,14 +42,15 @@ import { GradesFilters } from "./GradesFilters"
 import { GradesTable } from "./GradesTable"
 import { TAB_LABELS, isDone, isOverdue, type FilterTab } from "./grades-helpers"
 
-export function GradesSupervisor() {
+export function GradesSupervisor({ initialClassId, initialTab = "all" }: { initialClassId?: number; initialTab?: FilterTab } = {}) {
   const { data: classesData } = useClasses({ size: 100 })
   const classes = classesData?.items ?? []
 
-  const [classId, setClassId] = useState<number | null>(null)
+  const [pickedClassId, setClassId] = useState<number | null>(initialClassId ?? null)
+  const classId = classes.some(c => c.id === pickedClassId) ? pickedClassId : null
   const [subjectId, setSubjectId] = useState<number | null>(null)
   const [trimester, setTrimester] = useState<number | null>(null)
-  const [tab, setTab] = useState<FilterTab>("all")
+  const [tab, setTab] = useState<FilterTab>(initialTab)
   const [createOpen, setCreateOpen] = useState(false)
   const [downloadingReport, setDownloadingReport] = useState(false)
   const [downloadingSheet, setDownloadingSheet] = useState(false)
@@ -329,21 +330,21 @@ export function GradesSupervisor() {
         </CardContent>
       </Card>
 
-      {/* Onglets de filtrage */}
-      {!noClass && (
-        <Tabs value={tab} onValueChange={(v) => setTab(v as FilterTab)}>
-          <TabsList>
-            {tabsOrder.map((t) => (
-              <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
-                {TAB_LABELS[t.key]}
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
-                  {t.count}
-                </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      )}
+      {/* Le filtre reste visible avant de choisir une classe : Spotlight
+          peut ouvrir directement « À saisir ». Sans classe, aucun compteur
+          n’est présenté comme un zéro réel. */}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as FilterTab)}>
+        <TabsList>
+          {tabsOrder.map((t) => (
+            <TabsTrigger key={t.key} value={t.key} className="gap-1.5">
+              {TAB_LABELS[t.key]}
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                {noClass ? dash : t.count}
+              </span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <GradesTable
         evaluations={filtered}

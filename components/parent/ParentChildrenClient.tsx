@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
 import { Users, GraduationCap, Wallet, AlertCircle, FileText, FileBadge, Calendar, Clock, UserCheck } from "lucide-react"
@@ -16,8 +17,10 @@ import { cn } from "@/lib/utils"
 /** Seuil d'absences au-delà duquel on affiche un avertissement */
 const ABSENCES_WARNING_THRESHOLD = 5
 
-export function ParentChildrenClient() {
+export function ParentChildrenClient({ spotlightChildId }: { spotlightChildId?: number } = {}) {
   const { data: children, isLoading, isError, refetch } = useParentChildren()
+  const [selectedId, setSelectedId] = useState(spotlightChildId)
+  const visibleChildren = children?.filter(child => selectedId === undefined || child.id === selectedId)
 
   // Subtitle adapté : si tous enfants inscrits → "X enfants", sinon breakdown
   // "X inscrits · Y en attente" pour clarifier le statut tri-état.
@@ -39,6 +42,7 @@ export function ParentChildrenClient() {
         kpis={children && children.length > 0 ? childrenKpis(children) : undefined}
       />
 
+      {selectedId !== undefined && <button type="button" className="min-h-11 text-sm font-medium text-primary underline" onClick={() => setSelectedId(undefined)}>Afficher tous mes enfants</button>}
       {isLoading ? (
         <ChildrenSkeleton />
       ) : isError ? (
@@ -53,9 +57,11 @@ export function ParentChildrenClient() {
             </p>
           </CardContent>
         </Card>
+      ) : !visibleChildren?.length ? (
+        <p role="status" className="text-sm text-muted-foreground">Aucun enfant correspondant dans votre espace.</p>
       ) : (
         <div className="space-y-3">
-          {children.map((child) => (
+          {visibleChildren.map((child) => (
             <ChildDetailCard key={child.id} child={child} />
           ))}
         </div>

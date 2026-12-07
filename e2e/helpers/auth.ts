@@ -16,6 +16,7 @@ export async function loginAs(
   page: Page,
   email: string,
   password: string,
+  schoolCode = process.env.E2E_SCHOOL_CODE ?? 'klasscie2e',
 ): Promise<void> {
   await page.goto('/login')
   // Le code de l’établissement decide de la base que le backend ouvre.
@@ -23,7 +24,7 @@ export async function loginAs(
   // TENANT_ID) ; taper `local` faisait chercher une base qui n’existe pas,
   // et le backend répondait 500 sur chaque connexion : les douze tests
   // échouaient sur la meme cause, en restant sur /login.
-  await page.getByPlaceholder('ROSTAN').fill(process.env.E2E_SCHOOL_CODE ?? 'klasscie2e')
+  await page.getByPlaceholder('ROSTAN').fill(schoolCode)
   await page.getByPlaceholder('nom@etablissement.ci').fill(email)
   await page.getByPlaceholder('Entrez votre mot de passe').fill(password)
   await page.getByRole('button', { name: /Se connecter/i }).click()

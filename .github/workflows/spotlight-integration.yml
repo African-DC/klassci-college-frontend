@@ -1,0 +1,497 @@
+name: Spotlight Integration E2E
+
+# Bootstraps a real BE (FastAPI + MySQL + Redis) alongside the FE so that
+# Playwright can drive the full login → portal flow. The previous version
+# only started Next.js on :3000 — NextAuth's authorize() call to
+# `${NEXT_PUBLIC_API_URL}/auth/login` then hit a closed port and every
+# test that needed an authenticated session timed out at the URL assertion.
+
+on:
+  pull_request:
+    branches: [develop, staging, main]
+
+# Une execution annulee est une execution payee pour rien : quand une nouvelle
+# poussee arrive sur la meme reference, la precedente n'apprend plus rien.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    # Temporary paired-PR gate; remove the branch restriction and use develop
+    # after backend #577 is merged. Never execute this cross-repo fixture on forks.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/587-spotlight-navigation'
+    timeout-minutes: 25
+    # Fixé et non `ubuntu-latest` : quand l'image est passée en 26.04, Playwright
+    # a refusé d'y installer Chromium et le job tombait avant le premier test.
+    # Relever cette version quand Playwright supportera la suivante.
+    runs-on: ubuntu-24.04
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: klasscie2e
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      # Browser-side base URL — Playwright drives http://localhost:3000.
+      E2E_BASE_URL: http://localhost:3000
+      E2E_NO_SERVER: 'true'
+      E2E_SPOTLIGHT_REMOTE: 'true'
+      NEXT_PUBLIC_SPOTLIGHT_REMOTE_SEARCH: 'true'
+      # FE → BE wiring. The Next.js webServer reads these at build time.
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: test-secret-only-for-ci
+      AUTH_TRUST_HOST: 'true'
+      # BE process env. `{tenant}` is interpolated by app.core.config.
+      DATABASE_URL: mysql+aiomysql://root:root@127.0.0.1:3306/{tenant}
+      REDIS_URL: redis://127.0.0.1:6379
+      SECRET_KEY: test-secret-key-for-ci-only-must-be-32-chars-or-more
+      APP_ENV: test
+      SPOTLIGHT_TIMING_ENABLED: 'true'
+      DB_POOL_SIZE: '10'
+      DB_MAX_OVERFLOW: '20'
+      SPOTLIGHT_POOL_PROFILE: baseline
+      # `TENANT_ID` is read by the seed scripts to pick the target DB.
+      # `LOCAL_TENANT_ID` is read by the BE TenantMiddleware as the fallback
+      # when no JWT / X-Tenant-Slug / subdomain identifies a tenant. Without
+      # it, requests against http://127.0.0.1 land on `local` and crash on
+      # `Unknown database 'local'` since we only created klasscie2e.
+      TENANT_ID: klasscie2e
+      LOCAL_TENANT_ID: klasscie2e
+
+    steps:
+      # ─── Checkout FE + sibling BE ──────────────────────────────────────
+      - name: Checkout FE
+        uses: actions/checkout@v6
+
+      - name: Checkout BE (sibling clone)
+        uses: actions/checkout@v6
+        with:
+          repository: African-DC/klassci-college-backend
+          # Immutable reviewed backend revision for the paired PR.
+          ref: 04c8019dfef0af791edc63a261cbbc6c31f4ccf6
+          path: be-repo
+
+      # ─── Toolchains ────────────────────────────────────────────────────
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: pnpm }
+
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12', cache: pip }
+
+      # ─── BE: install + migrate + seed + start ──────────────────────────
+      - name: Install BE dependencies
+        working-directory: be-repo
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for MySQL service
+        run: |
+          for i in {1..20}; do
+            mysql -h 127.0.0.1 -uroot -proot -e "SELECT 1" && break
+            echo "MySQL not ready yet — retry $i"
+            sleep 2
+          done
+
+      - name: Run alembic migrations on klasscie2e
+        working-directory: be-repo
+        run: alembic upgrade head
+
+      - name: Seed permissions and roles for the test tenant
+        working-directory: be-repo
+        run: |
+          python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e',
+              school_name='KLASSCI E2E',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+
+      - name: Seed deterministic test users
+        working-directory: be-repo
+        run: python scripts/seed_test_users.py
+
+      - name: Create and migrate second isolated tenant
+        working-directory: be-repo
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE klasscie2e2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          TENANT_ID=klasscie2e2 alembic upgrade head
+          TENANT_ID=klasscie2e2 python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e2',
+              school_name='KLASSCI E2E second school',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+          TENANT_ID=klasscie2e2 python scripts/seed_test_users.py
+
+      - name: Create default-off third tenant for pilot refusal
+        working-directory: be-repo
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot -e "CREATE DATABASE klasscie2e3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          TENANT_ID=klasscie2e3 alembic upgrade head
+          TENANT_ID=klasscie2e3 python -c "
+          import asyncio
+          from app.services.tenant_service import seed_tenant_data
+          asyncio.run(seed_tenant_data(
+              'klasscie2e3',
+              school_name='KLASSCI E2E disabled school',
+              admin_email='admin@klassci.com',
+              admin_password='Admin@2026',
+          ))
+          "
+          TENANT_ID=klasscie2e3 python scripts/seed_test_users.py
+
+      - name: Seed disjoint Spotlight records with overlapping IDs
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot klasscie2e <<'SQL'
+          UPDATE school_settings SET spotlight_remote_enabled = 1;
+          INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
+          VALUES (910001, 'Fictif', 'Spotalpha', 'fictif', 'spotalpha', 'SPOTALPHA01');
+          INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
+          INSERT INTO classes (id, name, level_id, max_students)
+          SELECT 910001, '6ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          UPDATE academic_years SET is_current = 0;
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO schedule_events (id, academic_year_id, title, category, blocks_courses, day, start_time, end_time)
+          SELECT 910001, id, 'Pause Spotlight Alpha', 'recess', 0, 'monday', '10:00:00', '10:15:00' FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT 910001, 910001, id, 'prospect' FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO attendance_contexts (entity_type, context_id, date, academic_year_id)
+          SELECT 'class', 910001, UTC_DATE(), id FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO attendance_records (context_id, student_id, status, source)
+          SELECT id, 910001, 'absent', 'manual' FROM attendance_contexts
+          WHERE context_id = 910001 AND date = UTC_DATE() AND entity_type = 'class';
+          INSERT INTO subjects (id, name, coefficient, hours_per_week)
+          VALUES (910001, 'Spotlight evaluation fixture', 1, 2);
+          INSERT INTO timetable_slots (id, class_id, teacher_id, subject_id, academic_year_id, day, start_time, end_time)
+          SELECT 910001, 910001, tp.id, 910001, ay.id, 'monday', '08:00:00', '09:00:00'
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910001, 'Spotlight evaluation A', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910002, 'Spotlight evaluation B', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910003, 'Spotlight evaluation C', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO grades (evaluation_id, student_id, status, value)
+          VALUES (910001, 910001, 'pending', NULL),
+                 (910002, 910001, 'absent', 0),
+                 (910003, 910001, 'retake_allowed', NULL);
+          INSERT INTO grades (evaluation_id, student_id, status, value)
+          SELECT 910002, s.id, 'entered', 12 FROM students s JOIN users u ON u.id = s.user_id
+          WHERE u.email = 'eleve@klassci.com';
+          INSERT INTO payments (id, amount, method, status, reference, received_by)
+          SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-ALPHA', id FROM users WHERE email = 'admin@klassci.com';
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2097-2098', '2097-09-01', '2098-07-01', 0);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
+          CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
+          AND ay.name = '2097-2098'
+          AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
+          INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
+          SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-ALPHA', cashier.id
+          FROM enrollments e JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
+          JOIN academic_years ay ON ay.id = e.academic_year_id
+          CROSS JOIN users cashier
+          WHERE u.email = 'eleve@klassci.com' AND cashier.email = 'admin@klassci.com'
+          AND e.status NOT IN ('annule', 'rejete')
+          ORDER BY ay.is_current DESC, (ay.start_date <= UTC_DATE()) DESC, ay.start_date DESC, e.id DESC LIMIT 1;
+          INSERT INTO fee_categories (id, name, is_mandatory) VALUES
+            (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
+          INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
+          SELECT fc.id, fc.id, ay.id, 10000 FROM fee_categories fc
+          CROSS JOIN academic_years ay WHERE fc.id BETWEEN 910001 AND 910003 AND ay.name = '2098-2099';
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910001, 910001, 10000, 'pending' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910002, 910002, 10000, 'partial' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910003, 910003, 10000, 'paid' FROM enrollments e WHERE e.student_id = 910001;
+          SQL
+          mysql -h 127.0.0.1 -uroot -proot klasscie2e2 <<'SQL'
+          UPDATE school_settings SET spotlight_remote_enabled = 1;
+          INSERT INTO students (id, first_name, last_name, first_name_key, last_name_key, enrollment_number)
+          VALUES (910001, 'Fictif', 'Spotbeta', 'fictif', 'spotbeta', 'SPOTBETA01');
+          INSERT INTO levels (name, `order`) VALUES ('Spotlight fixture', 99);
+          INSERT INTO classes (id, name, level_id, max_students)
+          SELECT 910001, '5ème Z9', id, 40 FROM levels WHERE name = 'Spotlight fixture';
+          UPDATE academic_years SET is_current = 0;
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2098-2099', '2098-09-01', '2099-07-01', 1);
+          INSERT INTO schedule_events (id, academic_year_id, title, category, blocks_courses, day, start_time, end_time)
+          SELECT 910001, id, 'Pause Spotlight Beta', 'recess', 0, 'monday', '10:00:00', '10:15:00' FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT 910001, 910001, id, 'valide' FROM academic_years WHERE name = '2098-2099';
+          INSERT INTO subjects (id, name, coefficient, hours_per_week)
+          VALUES (910001, 'Spotlight evaluation fixture', 1, 2);
+          INSERT INTO timetable_slots (id, class_id, teacher_id, subject_id, academic_year_id, day, start_time, end_time)
+          SELECT 910001, 910001, tp.id, 910001, ay.id, 'monday', '08:00:00', '09:00:00'
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910001, 'Spotlight evaluation A', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910002, 'Spotlight evaluation B', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO evaluations (id, title, type, date, coefficient, subject_id, class_id, teacher_id, academic_year_id, trimester)
+          SELECT 910003, 'Spotlight evaluation C', 'devoir', UTC_DATE(), 1, 910001, 910001, tp.id, ay.id, 1
+          FROM academic_years ay JOIN users u ON u.email = 'prof@klassci.com'
+          JOIN teacher_profiles tp ON tp.user_id = u.id WHERE ay.name = '2098-2099';
+          INSERT INTO grades (evaluation_id, student_id, status, value)
+          VALUES (910001, 910001, 'entered', 12),
+                 (910002, 910001, 'absent', 0),
+                 (910003, 910001, 'entered', 12);
+          INSERT INTO payments (id, amount, method, status, reference, received_by)
+          SELECT 910001, 1000, 'cash', 'completed', 'REC-SPOT-BETA', id FROM users WHERE email = 'admin@klassci.com';
+          INSERT INTO academic_years (name, start_date, end_date, is_current)
+          VALUES ('2097-2098', '2097-09-01', '2098-07-01', 0);
+          INSERT INTO enrollments (student_id, class_id, academic_year_id, status)
+          SELECT s.id, 910001, ay.id, 'valide' FROM students s JOIN users u ON u.id = s.user_id
+          CROSS JOIN academic_years ay WHERE u.email = 'eleve@klassci.com'
+          AND ay.name = '2097-2098'
+          AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.status NOT IN ('annule', 'rejete'));
+          INSERT INTO payments (id, enrollment_id, amount, method, status, reference, received_by)
+          SELECT 910002, e.id, 1000, 'cash', 'completed', 'REC-FAMILY-BETA', cashier.id
+          FROM enrollments e JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
+          JOIN academic_years ay ON ay.id = e.academic_year_id
+          CROSS JOIN users cashier
+          WHERE u.email = 'eleve@klassci.com' AND cashier.email = 'admin@klassci.com'
+          AND e.status NOT IN ('annule', 'rejete')
+          ORDER BY ay.is_current DESC, (ay.start_date <= UTC_DATE()) DESC, ay.start_date DESC, e.id DESC LIMIT 1;
+          INSERT INTO fee_categories (id, name, is_mandatory) VALUES
+            (910001, 'Spotlight fee A', 1), (910002, 'Spotlight fee B', 1), (910003, 'Spotlight fee C', 1);
+          INSERT INTO fee_variants (id, fee_category_id, academic_year_id, amount)
+          SELECT fc.id, fc.id, ay.id, 10000 FROM fee_categories fc
+          CROSS JOIN academic_years ay WHERE fc.id BETWEEN 910001 AND 910003 AND ay.name = '2098-2099';
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910001, 910001, 10000, 'paid' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910002, 910002, 10000, 'waived' FROM enrollments e WHERE e.student_id = 910001;
+          INSERT INTO enrollment_fees (enrollment_id, fee_variant_id, fee_category_id, amount, status)
+          SELECT e.id, 910003, 910003, 10000, 'in_kind' FROM enrollments e WHERE e.student_id = 910001;
+          SQL
+
+      - name: Start BE (FastAPI)
+        working-directory: be-repo
+        run: |
+          nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 \
+            > be.log 2>&1 &
+          echo $! > be.pid
+
+      - name: Wait for BE healthy
+        # `wait-on http://...` defaults to HEAD probes; FastAPI's @app.get("/health")
+        # responds 405 to HEAD. Force GET via the http-get:// scheme.
+        run: npx wait-on http-get://127.0.0.1:8000/health -t 60000
+
+      # ─── FE: build + start + Playwright ────────────────────────────────
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build Next.js
+        run: pnpm build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Start FE
+        run: |
+          nohup pnpm start > fe.log 2>&1 &
+          echo $! > fe.pid
+        env:
+          PORT: 3000
+
+      - name: Wait for FE
+        # Same HEAD/GET caveat as the BE health probe — force GET semantics.
+        run: npx wait-on http-get://localhost:3000/login -t 90000
+
+      - name: Sanity-check /login renders the form
+        # Quick contract assertion : the live page must contain the email
+        # input label that Playwright will fill. If this fails, the test
+        # timeout that follows would be impossible to debug.
+        run: |
+          curl -fsS http://localhost:3000/login | grep -q "Adresse email" \
+            || (echo "FATAL — /login HTML missing 'Adresse email' label" && \
+                curl -fsS http://localhost:3000/login | head -200 && exit 1)
+
+      - name: Verify BE accepts test admin credentials
+        # Validates the seed_test_users.py + BE /auth/login contract before
+        # Playwright. If the BE rejects the credentials, no Playwright
+        # debugging will help — fail fast with the exact response body.
+        run: |
+          STATUS=$(curl -sS -o /tmp/login.json -w '%{http_code}' \
+            -X POST http://127.0.0.1:8000/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin@klassci.com","password":"Admin@2026"}')
+          echo "BE /auth/login admin → HTTP $STATUS"
+          [ "$STATUS" = "200" ] || exit 1
+
+      - name: Run paired Spotlight integration tests
+        run: pnpm exec playwright test e2e/spotlight-integration.spec.ts
+
+      - name: Measure mobile Spotlight visible result latency
+        run: pnpm exec playwright test e2e/spotlight-mobile-performance.spec.ts --retries=0
+
+      - name: Upload Spotlight mobile performance
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-mobile-performance
+          path: spotlight-mobile-performance.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Measure Spotlight Top 3 relevance on fixed synthetic corpus
+        run: python scripts/spotlight-relevance.py
+
+      - name: Upload Spotlight relevance report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-relevance
+          path: spotlight-relevance.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Compare pool and API process profiles
+        run: |
+          set -euo pipefail
+          # Fresh API per profile. Nominal cap per tenant is 30 in all three.
+          # Change order from candidate/dual/baseline; dual now runs last.
+          for profile in baseline candidate dual; do
+            case "$profile" in
+              baseline) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=20 SPOTLIGHT_POOL_POSITION=1 SPOTLIGHT_API_WORKERS=1 ;;
+              candidate) export DB_POOL_SIZE=20 DB_MAX_OVERFLOW=10 SPOTLIGHT_POOL_POSITION=2 SPOTLIGHT_API_WORKERS=1 ;;
+              dual) export DB_POOL_SIZE=10 DB_MAX_OVERFLOW=5 SPOTLIGHT_POOL_POSITION=3 SPOTLIGHT_API_WORKERS=2 ;;
+            esac
+            export SPOTLIGHT_POOL_PROFILE="$profile"
+            kill "$(cat be-repo/be.pid)"
+            npx wait-on -r tcp:127.0.0.1:8000 -t 30000
+            (
+              cd be-repo
+              nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "$SPOTLIGHT_API_WORKERS" > "be-pool-$profile.log" 2>&1 &
+              echo $! > be.pid
+            )
+            npx wait-on http-get://127.0.0.1:8000/health -t 60000
+            python scripts/spotlight-http-benchmark.py
+            if [ "$profile" = baseline ] || [ "$profile" = dual ]; then
+              python scripts/spotlight-multitenant-load.py
+            fi
+          done
+
+      - name: Verify platform pilot activation and atomic audit on dual API
+        run: python scripts/spotlight-pilot-recipe.py
+
+      - name: Upload Spotlight HTTP benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-benchmark
+          path: spotlight-http-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload pool comparison candidate benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-pool-candidate
+          path: spotlight-http-pool-candidate.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload dual-worker benchmark
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-http-pool-dual
+          path: spotlight-http-pool-dual.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Summarize pool and worker comparisons
+        if: always()
+        run: python scripts/spotlight-pool-comparison.py
+
+      - name: Upload concurrent tenant isolation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-multitenant-load
+          path: spotlight-multitenant-load.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload dual-worker concurrent tenant isolation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-multitenant-load-dual
+          path: spotlight-multitenant-load-dual.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # ─── Diagnostics on failure ────────────────────────────────────────
+      - name: Tail BE log
+        if: failure()
+        working-directory: be-repo
+        run: |
+          tail -200 be.log || true
+          tail -200 be-pool-candidate.log || true
+          tail -200 be-pool-dual.log || true
+          tail -200 be-pool-baseline.log || true
+
+      - name: Tail FE log
+        if: failure()
+        run: tail -200 fe.log || true
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spotlight-integration-report
+          path: playwright-report/
+          retention-days: 14

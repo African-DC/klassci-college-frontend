@@ -5,45 +5,51 @@ import { useSession } from "next-auth/react"
 import { authApi } from "@/lib/api/auth"
 
 /**
- * Centralized query keys for the current user's effective permissions.
- * Invalidate `permissionKeys.current` after mutations on /admin/roles to
- * ensure the gating UI reflects fresh perms within a session.
+ * Keep current as the prefix for existing role-mutation invalidations.
+ * Never use an access token or email as a cache key.
  */
 export const permissionKeys = {
   current: ["auth", "permissions"] as const,
+  session: (tenantId: string, userId: string, role: string) =>
+    [...permissionKeys.current, tenantId, userId, role] as const,
 }
 
 /**
- * Returns the current user's effective permissions and helpers to gate UI.
- * Server-side authorization remains enforced via require_permission(...) on
- * the BE — this hook is purely for showing/hiding affordances in the UI.
- *
- * Cached 5 min, only fetched while a session exists. Reset on signOut.
+ * UI affordances only: backend authorization remains authoritative.
+ * A missing or failed session must never reuse another account's permissions.
  */
 export function usePermissions() {
-  const { status } = useSession()
-  const enabled = status === "authenticated"
+  const { data: session, status } = useSession()
+  const tenantId = session?.tenantId ?? ""
+  const userId = session?.user?.id ?? ""
+  const role = session?.user?.role ?? ""
+  const accessToken = session?.accessToken
+  const enabled = status === "authenticated" && !session?.error
+    && Boolean(tenantId && userId && role && accessToken)
 
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: permissionKeys.current,
-    queryFn: () => authApi.myPermissions(),
+  const { data, isLoading, isFetching, isError } = useQuery({
+    queryKey: enabled ? permissionKeys.session(tenantId, userId, role) : permissionKeys.current,
+    queryFn: ({ signal }) => {
+      if (!enabled || !accessToken) throw new Error("Session indisponible")
+      return authApi.myPermissions(accessToken, signal)
+    },
     staleTime: 1000 * 60 * 5,
+    gcTime: 0,
+    retry: false,
     enabled,
+    placeholderData: undefined,
   })
 
-  const set = data ? new Set(data) : null
+  // On a failed refresh, do not continue showing previously granted rights.
+  const permissions = enabled && !isError ? data ?? [] : []
+  const set = new Set(permissions)
 
   return {
-    permissions: data ?? [],
-    has: (slug: string) => (set ? set.has(slug) : false),
-    hasAny: (slugs: string[]) => (set ? slugs.some((s) => set.has(s)) : false),
-    hasAll: (slugs: string[]) => (set ? slugs.every((s) => set.has(s)) : false),
-    // La session compte comme un chargement. Sans cela, pendant que NextAuth
-    // s'amorce, `enabled` est faux, donc `isLoading` est faux, et `has()` rend
-    // faux faute de données : un écran qui teste « pas en chargement ET pas le
-    // droit » affiche « Accès refusé » à tout le monde, y compris à un
-    // administrateur, avant de basculer sur le vrai contenu.
+    permissions,
+    has: (slug: string) => set.has(slug),
+    hasAny: (slugs: string[]) => slugs.some(s => set.has(s)),
+    hasAll: (slugs: string[]) => slugs.every(s => set.has(s)),
     isLoading: status === "loading" || (enabled && isLoading),
-    isFetching,
+    isFetching: enabled && isFetching,
   }
 }

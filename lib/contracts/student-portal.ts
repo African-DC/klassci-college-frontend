@@ -132,3 +132,25 @@ export const StudentAttendanceResponseSchema = z.object({
 
 export type StudentAttendanceRecord = z.infer<typeof StudentAttendanceRecordSchema>
 export type StudentAttendanceResponse = z.infer<typeof StudentAttendanceResponseSchema>
+
+// Contrat réel GET /student/grades : les deux identifiants sont distincts.
+export const StudentOwnGradeSchema = z.object({
+  id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  value: z.coerce.number().min(0).max(20).nullable(),
+  status: z.string(),
+  evaluation: z.object({
+    id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    title: z.string(),
+    type: z.string(),
+    date: z.string(),
+    coefficient: z.number(),
+    trimester: z.number().int(),
+    subject_name: z.string(),
+  }),
+})
+export const StudentOwnGradesSchema = z.object({
+  items: z.array(StudentOwnGradeSchema),
+  total: z.number().int().nonnegative(),
+})
+export type StudentOwnGrade = z.infer<typeof StudentOwnGradeSchema>
+export type StudentOwnGrades = z.infer<typeof StudentOwnGradesSchema>
