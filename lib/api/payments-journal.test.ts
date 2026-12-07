@@ -156,6 +156,19 @@ describe("l'export du journal des versements", () => {
     expect(called.searchParams.has("size")).toBe(false)
   })
 
+  it("recherche les options du journal dans le périmètre autorisé", async () => {
+    const mock = respondWith({ items: [{ id: 42, name: "Kouassi Aya", detail: "M01" }],
+      total: 1, page: 1, size: 25 })
+    const result = await paymentsApi.journalDimensions("students", "Aya", 1,
+      { academic_year_id: 1, linked_year_only: true, class_id: 2 })
+    expect(result.items[0].id).toBe(42)
+    const called = url(mock)
+    expect(called.pathname).toBe("/payments/journal-dimensions/students")
+    expect(called.searchParams.get("class_id")).toBe("2")
+    expect(called.searchParams.get("academic_year_id")).toBe("1")
+    expect(called.searchParams.get("linked_year_only")).toBe("true")
+  })
+
   it("sépare les financeurs historiques des options d'encaissement", async () => {
     const mock = respondWith({ items: [{ id: 42, name: "Mairie", category_name: "Collectivité" }],
       total: 1, page: 1, size: 25 })

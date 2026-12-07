@@ -406,6 +406,8 @@ export function PaymentsPageClient() {
         cashiers={cashiers}
         showCashier={showCashierFilter}
         showDateRange={paymentScope === "current_year"}
+        academicYearId={allYears ? undefined : academicYearId ?? undefined}
+        linkedYearOnly={!allYears}
       />
 
       {/* Tableau des paiements premium */}

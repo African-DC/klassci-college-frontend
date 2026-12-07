@@ -22,6 +22,10 @@ import { PaginatedResponseSchema, type PaginatedResponse } from "@/lib/contracts
 const PaginatedPaymentSchema = PaginatedResponseSchema(PaymentSchema)
 const PaymentArraySchema = z.array(PaymentSchema)
 const CashierArraySchema = z.array(CashierOptionSchema)
+const JournalDimensionPageSchema = z.object({
+  items: z.array(z.object({ id: z.number(), name: z.string(), detail: z.string().nullish() })),
+  total: z.number(), page: z.number(), size: z.number(),
+})
 const FundingOptionPageSchema = z.object({
   items: z.array(z.object({ id: z.number(), name: z.string(), category_name: z.string() })),
   total: z.number(), page: z.number(), size: z.number(),
@@ -55,6 +59,11 @@ function unwrapPayment(json: unknown): unknown {
 }
 
 export const paymentsApi = {
+  journalDimensions: async (kind: "classes" | "students", q: string, page: number,
+    scope: { academic_year_id?: number; linked_year_only?: boolean; class_id?: number } = {}) => {
+    const url = `/payments/journal-dimensions/${kind}${toQuery({ q, page, size: 25, ...scope })}`
+    return safeValidate(JournalDimensionPageSchema, await apiFetch<unknown>(url), url)
+  },
   fundingOptions: async (q: string, page: number, historical = false) => {
     const endpoint = historical ? "journal-funding-organizations" : "funding-organizations"
     const url = `/payments/${endpoint}${toQuery({ q, page, size: 25 })}`
