@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-07T18:57:31Z",
+  "generated_at": "2026-12-07T21:37:07Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -1531,6 +1531,27 @@
         ],
         "Changed": [
           {
+            "text": "Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
             "text": "En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe",
             "audience": [
               "secrétariat",
@@ -2093,6 +2114,20 @@
           }
         ],
         "Fixed": [
+          {
+            "text": "Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé »",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Paiements : les filtres restent en place après un rechargement de page, un retour arrière ou un lien partagé",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
           {
             "text": "Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés",
             "audience": [
