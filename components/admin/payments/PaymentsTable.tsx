@@ -5,7 +5,6 @@ import { PaymentRowActions } from "@/components/admin/payments/PaymentRowActions
 import { StudentAvatar } from "@/components/admin/payments/StudentAvatar"
 import { paymentRowView } from "@/components/admin/payments/paymentRowView"
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -41,8 +40,13 @@ export function PaymentsTable({
 }: PaymentsTableProps) {
   return (
     <div className="hidden md:block">
-      <Table>
-        <TableHeader>
+      {/*
+        Un `<table>` nu, et non le `Table` de shadcn : son enveloppe est un
+        conteneur `overflow-auto`, et un en-tête collant n'y reste jamais collé
+        à la page. Les classes restent celles de `Table`.
+      */}
+      <table className="w-full caption-bottom text-sm">
+        <TableHeader className="sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_hsl(var(--border))]">
           <TableRow className="bg-muted/30 hover:bg-muted/30">
             <TableHead>Élève</TableHead>
             <TableHead>Frais</TableHead>
@@ -60,7 +64,9 @@ export function PaymentsTable({
             return (
               <TableRow
                 key={payment.id}
-                className="group cursor-pointer"
+                data-testid="paiement-ligne"
+                // Sous l'en-tête collant : une ligne amenée au focus ne doit pas passer dessous.
+                className="group cursor-pointer scroll-mt-12"
                 onClick={() => {
                   // Navigate to student detail if we have student info
                   // For now, open receipt preview
@@ -143,7 +149,7 @@ export function PaymentsTable({
             )
           })}
         </TableBody>
-      </Table>
+      </table>
     </div>
   )
 }

@@ -109,3 +109,4 @@ npm run test:e2e
 @rules/deploy.md
 @rules/git.md
 @rules/changelog.md
+@rules/list-pages-work-first.md
