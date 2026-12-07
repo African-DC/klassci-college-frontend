@@ -23,19 +23,32 @@ interface PageHeroProps {
   actions?: React.ReactNode
   kpis?: HeroKpi[]
   className?: string
+  /**
+   * `compact` : bandeau bas pour un écran de travail (journal, liste). Les
+   * KPIs tiennent sur une ligne au bureau et sur deux colonnes au téléphone,
+   * pour que la liste commence tout de suite dessous. `default` ne change rien.
+   */
+  variant?: "default" | "compact"
 }
 
-export function PageHero({ icon: Icon, title, subtitle, actions, kpis, className }: PageHeroProps) {
+export function PageHero({ icon: Icon, title, subtitle, actions, kpis, className, variant = "default" }: PageHeroProps) {
+  const compact = variant === "compact"
   return (
     <section
       className={cn(
         // Dégradé bi-marque KLASSCI : bleu (titre, à gauche) -> orange du logo
         // (à droite). Les deux couleurs de la marque dans le fond du hero.
-        "rounded-2xl bg-[linear-gradient(135deg,#0a3d8f_0%,#0453cb_42%,#2a69cb_56%,#f5821f_92%)] p-5 text-white shadow-sm sm:p-6",
+        "rounded-2xl bg-[linear-gradient(135deg,#0a3d8f_0%,#0453cb_42%,#2a69cb_56%,#f5821f_92%)] text-white shadow-sm",
+        compact ? "p-4 sm:px-5 sm:py-3.5" : "p-5 sm:p-6",
         className,
       )}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row sm:justify-between",
+          compact ? "sm:items-center" : "gap-4 sm:items-start",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-3">
           {Icon && (
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 backdrop-blur">
@@ -43,7 +56,7 @@ export function PageHero({ icon: Icon, title, subtitle, actions, kpis, className
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="font-serif text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+            <h1 className={cn("font-serif font-bold tracking-tight", compact ? "text-lg sm:text-xl" : "text-xl sm:text-2xl")}>{title}</h1>
             {subtitle && <div className="mt-0.5 text-sm text-white/70">{subtitle}</div>}
           </div>
         </div>
@@ -51,13 +64,13 @@ export function PageHero({ icon: Icon, title, subtitle, actions, kpis, className
       </div>
 
       {kpis && kpis.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className={cn("grid grid-cols-2 lg:grid-cols-4", compact ? "mt-3 gap-2" : "mt-4 gap-2.5")}>
           {kpis.map((k, i) => {
             const KIcon = k.icon
             return (
               <div
                 key={i}
-                className="rounded-xl border border-white/20 bg-white/15 px-3 py-2.5 backdrop-blur-sm"
+                className={cn("rounded-xl border border-white/20 bg-white/15 px-3 backdrop-blur-sm", compact ? "py-2" : "py-2.5")}
                 role="group"
                 aria-label={typeof k.value === "string" || typeof k.value === "number" ? `${k.label} : ${k.value}` : k.label}
               >
@@ -67,7 +80,7 @@ export function PageHero({ icon: Icon, title, subtitle, actions, kpis, className
                   </p>
                   {KIcon && <KIcon className="h-4 w-4 shrink-0 text-white/70" aria-hidden="true" />}
                 </div>
-                <div className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums">
+                <div className={cn("font-bold leading-none tracking-tight tabular-nums", compact ? "mt-1 text-lg" : "mt-1 text-2xl")}>
                   {k.value}
                 </div>
                 {k.hint && <div className="mt-1 truncate text-[11px] text-white/60">{k.hint}</div>}
