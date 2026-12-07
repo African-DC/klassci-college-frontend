@@ -46,9 +46,6 @@ export function PaymentsPageClient() {
   const { has } = usePermissions()
   const fundingDecision = useFundingDecision()
   const canCheckFunding = has("funding:validate")
-  // Le récapitulatif par organisme suit le droit de lecture des financeurs,
-  // le même qui ouvre le catalogue des organismes dans les paramètres.
-  const canSeeFunding = has("funding:read")
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<PaymentConfirmAction | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
@@ -420,14 +417,12 @@ export function PaymentsPageClient() {
         linkedYearOnly={!allYears}
       />
 
-      {canSeeFunding && (
-        <FundingSummarySection
-          academicYearId={allYears ? undefined : academicYearId}
-          filtres={scopedParams}
-          enabled={scopeReady}
-          cloisonne={cloisonne}
-        />
-      )}
+      <FundingSummarySection
+        academicYearId={allYears ? undefined : academicYearId}
+        filtres={scopedParams}
+        enabled={scopeReady}
+        cloisonne={cloisonne}
+      />
 
       {/* Tableau des paiements premium */}
       <Card className="border-0 shadow-sm ring-1 ring-border overflow-hidden">

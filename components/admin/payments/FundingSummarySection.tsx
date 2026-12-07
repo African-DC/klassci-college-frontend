@@ -2,8 +2,8 @@
 
 import { Landmark } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 import { DataError } from "@/components/shared/DataError"
+import { usePermissions } from "@/lib/hooks/usePermissions"
 import { usePaymentFundingSummary } from "@/lib/hooks/usePaymentFundingSummary"
 import type { PaymentListParams } from "@/lib/contracts/payment"
 import { FundingSummaryTable } from "./FundingSummaryTable"
@@ -26,11 +26,17 @@ interface FundingSummarySectionProps {
  * un versement à un organisme reste sur la fiche de chaque versement.
  */
 export function FundingSummarySection({ academicYearId, filtres, enabled, cloisonne }: FundingSummarySectionProps) {
-  const { data, isLoading, isError, error, refetch } = usePaymentFundingSummary(
+  // Le droit qui ouvre déjà le catalogue des organismes dans les paramètres.
+  const visible = usePermissions().has("funding:read") && enabled
+  const { data, isError, error, refetch } = usePaymentFundingSummary(
     academicYearId,
     filtres,
-    enabled,
+    visible,
   )
+
+  // Rien à montrer tant qu'aucune prise en charge n'existe : une école qui n'a
+  // pas activé la fonction ne doit voir ni bloc vide, ni squelette qui clignote.
+  if (!visible || (!isError && !data?.organizations.length)) return null
 
   return (
     <Card className="border-0 shadow-sm ring-1 ring-border" aria-labelledby="funding-summary-title">
@@ -50,11 +56,7 @@ export function FundingSummarySection({ academicYearId, filtres, enabled, cloiso
       </CardHeader>
 
       <CardContent className="p-0">
-        {!enabled ? (
-          <p className="px-4 pb-4 text-sm text-muted-foreground">
-            Choisissez une année scolaire ou une date valide pour afficher les prises en charge.
-          </p>
-        ) : isError ? (
+        {isError ? (
           <div className="p-4">
             <DataError
               message="Impossible de charger les prises en charge"
@@ -63,19 +65,7 @@ export function FundingSummarySection({ academicYearId, filtres, enabled, cloiso
               compact
             />
           </div>
-        ) : isLoading || !data ? (
-          <div className="space-y-2 p-4" aria-busy="true" aria-label="Chargement des prises en charge">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 rounded-lg" />
-            ))}
-          </div>
-        ) : data.organizations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
-            <Landmark className="mb-3 h-8 w-8 opacity-40" aria-hidden="true" />
-            <p className="text-sm font-medium">Aucune prise en charge sur ce périmètre</p>
-            <p className="mt-1 text-xs">Les organismes apparaîtront ici dès qu’un versement institutionnel sera enregistré.</p>
-          </div>
-        ) : (
+        ) : data && (
           <>
             <FundingSummaryTable data={data} />
             <FundingSummaryCards data={data} />

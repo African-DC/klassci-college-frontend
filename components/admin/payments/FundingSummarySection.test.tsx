@@ -1,6 +1,6 @@
 /**
- * Les états du récapitulatif par organisme : chargement, vide, erreur avec
- * reprise, données, périmètre incomplet et caisse cloisonnée.
+ * Les états du récapitulatif par organisme : invisible sans droit ni donnée,
+ * erreur avec reprise, données, périmètre incomplet et caisse cloisonnée.
  *
  * Le service réseau est remplacé, pas le composant ni le hook : le rendu, la
  * requête et la validation Zod sont exécutés tels quels.
@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/admin/payments" }))
 vi.mock("@/lib/api/payments-funding-summary", () => ({
   paymentFundingSummaryApi: { get: vi.fn() },
 }))
+
+const droits = vi.hoisted(() => ({ has: vi.fn((_droit: string) => true) }))
+vi.mock("@/lib/hooks/usePermissions", () => ({ usePermissions: () => droits }))
 
 const get = vi.mocked(paymentFundingSummaryApi.get)
 
@@ -87,31 +90,25 @@ function rendre(props: Partial<Parameters<typeof FundingSummarySection>[0]> = {}
 describe("FundingSummarySection", () => {
   beforeEach(() => {
     get.mockReset()
+    droits.has.mockImplementation(() => true)
   })
 
   afterEach(() => {
     vi.clearAllMocks()
   })
 
-  it("affiche le squelette pendant le chargement", () => {
-    get.mockReturnValue(new Promise(() => {}))
-    rendre()
-    expect(screen.getByLabelText("Chargement des prises en charge")).toBeTruthy()
-  })
-
-  it("explique que seul le montant Validé est encaissé", () => {
-    get.mockReturnValue(new Promise(() => {}))
-    rendre()
-    expect(
-      screen.getByText("Seul le montant Validé est définitivement encaissé ; les autres colonnes ne sont pas acquises."),
-    ).toBeTruthy()
-  })
-
-  it("affiche un état vide explicite quand aucun organisme n'a versé", async () => {
+  it("n'affiche rien quand aucune prise en charge n'existe", async () => {
     get.mockResolvedValue(VIDE)
-    rendre()
-    expect(await screen.findByText("Aucune prise en charge sur ce périmètre")).toBeTruthy()
-    expect(screen.queryByRole("table")).toBeNull()
+    const { container } = rendre()
+    await waitFor(() => expect(get).toHaveBeenCalled())
+    expect(container.textContent).toBe("")
+  })
+
+  it("n'affiche et ne demande rien sans le droit funding:read", () => {
+    droits.has.mockImplementation((droit: string) => droit !== "funding:read")
+    const { container } = rendre()
+    expect(get).not.toHaveBeenCalled()
+    expect(container.textContent).toBe("")
   })
 
   it("affiche une erreur et relance la requête à la demande", async () => {
@@ -136,6 +133,7 @@ describe("FundingSummarySection", () => {
     expect(tableau.textContent).toContain("Collectivité")
     expect(tableau.textContent).toContain("Fondation Saint-Augustin")
     expect(tableau.textContent).toContain("Total")
+    expect(screen.getByText(/Seul le montant Validé est définitivement encaissé/)).toBeTruthy()
     // Les montants passent par le formateur de l'écran : séparateurs français, sans décimales.
     expect(tableau.textContent).toContain("100\u202f000")
     expect(tableau.textContent).toContain("180\u202f000")
@@ -159,10 +157,10 @@ describe("FundingSummarySection", () => {
     expect(get).toHaveBeenCalledWith(7, { status: "completed", fee_category_id: 3 })
   })
 
-  it("ne lance rien et explique le manque quand le périmètre est incomplet", () => {
-    rendre({ enabled: false, academicYearId: undefined })
+  it("ne lance rien quand le périmètre est incomplet", () => {
+    const { container } = rendre({ enabled: false, academicYearId: undefined })
     expect(get).not.toHaveBeenCalled()
-    expect(screen.getByText(/Choisissez une année scolaire ou une date valide/)).toBeTruthy()
+    expect(container.textContent).toBe("")
   })
 
   it("dit que les chiffres sont ceux de la caisse quand le serveur la cloisonne", async () => {
