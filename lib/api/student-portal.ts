@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { FamilyPaymentRawSchema, familyPaymentDetails } from "@/lib/contracts/family-payment"
 import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
 import { cashRemaining } from "@/lib/contracts/payment"
 import { normalizeScheduleEvent } from "@/lib/api/schedule-events"
@@ -52,13 +53,13 @@ const StudentBulletinsRawSchema = z.object({
 // fee_category_name, amount, status: paid|partial|pending, payments}]}. On
 // valide cette forme réelle puis on la normalise vers le contrat consommé par
 // l'UI (total_expected/total_remaining/category_name/paye|partiel|impaye).
-const FeePaymentRawSchema = z.object({ amount: z.coerce.number() }).passthrough()
 const StudentFeeRawSchema = z.object({
   id: z.number(),
   fee_category_name: z.string(),
   amount: z.coerce.number(),
   status: z.string(),
-  payments: z.array(FeePaymentRawSchema).default([]),
+  paid_amount: z.coerce.number().nullish(),
+  payments: z.array(FamilyPaymentRawSchema).default([]),
 })
 const StudentFeesRawSchema = z.object({
   total_due: z.coerce.number(),
@@ -153,12 +154,13 @@ export const studentPortalApi = {
     const res = await apiFetch<unknown>("/student/fees")
     const raw = safeValidate(StudentFeesRawSchema, unwrapResponse(res), "GET /student/fees")
     const fees = (raw.fees ?? []).map((f) => {
-      const paid = (f.payments ?? []).reduce((sum, p) => sum + p.amount, 0)
+      const { paid, funding } = familyPaymentDetails(f.payments, f.paid_amount)
       return {
         id: f.id,
         category_name: f.fee_category_name,
         total_amount: f.amount,
         paid_amount: paid,
+        funding_payments: funding,
         remaining: cashRemaining(f.status, f.amount, paid),
         status: mapFeeStatus(f.status),
         last_payment_date: null,
@@ -168,7 +170,7 @@ export const studentPortalApi = {
       academic_year: "",
       total_expected: raw.total_due,
       total_paid: raw.total_paid,
-      total_remaining: fees.reduce((sum, f) => sum + f.remaining, 0),
+      total_remaining: raw.balance,
       fees,
       upcoming: raw.upcoming,
     }

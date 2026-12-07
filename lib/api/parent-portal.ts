@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { FamilyPaymentRawSchema, familyPaymentDetails } from "@/lib/contracts/family-payment"
 import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
 import { normalizeScheduleEvent } from "@/lib/api/schedule-events"
 import { dayToFr } from "@/lib/timetable/days"
@@ -24,7 +25,8 @@ const ParentFeeRawSchema = z.object({
   category_name: z.string(),
   amount: z.coerce.number(),
   status: z.string(),
-  payments: z.array(z.object({ amount: z.coerce.number() }).passthrough()).default([]),
+  paid_amount: z.coerce.number().nullish(),
+  payments: z.array(FamilyPaymentRawSchema).default([]),
 })
 const ParentChildFeesRawSchema = z.object({
   student_id: z.number(),
@@ -94,12 +96,13 @@ export const parentPortalApi = {
     const res = await apiFetch<unknown>(`/parent/children/${childId}/fees`)
     const raw = safeValidate(ParentChildFeesRawSchema, unwrapResponse(res), `GET /parent/children/${childId}/fees`)
     const fees = (raw.fees ?? []).map((f) => {
-      const paid = (f.payments ?? []).reduce((sum, p) => sum + p.amount, 0)
+      const { paid, funding } = familyPaymentDetails(f.payments, f.paid_amount)
       return {
         id: f.id,
         category_name: f.category_name,
         total_amount: f.amount,
         paid_amount: paid,
+        funding_payments: funding,
         remaining: cashRemaining(f.status, f.amount, paid),
         status: mapFeeStatus(f.status),
         last_payment_date: null,
