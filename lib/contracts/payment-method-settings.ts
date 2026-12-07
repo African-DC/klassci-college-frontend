@@ -1,11 +1,11 @@
 import { z } from "zod"
-import { SELECTABLE_PAYMENT_METHODS } from "@/lib/payment-methods"
+import { CONFIGURABLE_PAYMENT_METHODS } from "@/lib/payment-methods"
 
 // Miroir de `app/schemas/payment_method_settings.py`.
 
 /** Un moyen de paiement tel que l'écran de paramètres doit le présenter. */
 export const PaymentMethodDescriptorSchema = z.object({
-  key: z.enum([...SELECTABLE_PAYMENT_METHODS]),
+  key: z.enum([...CONFIGURABLE_PAYMENT_METHODS]),
   label: z.string(),
   /**
    * Vrai pour les espèces seulement. L'écran s'en sert pour avertir
@@ -19,7 +19,7 @@ export const PaymentMethodRoleConfigSchema = z.object({
   role_id: z.number(),
   role_name: z.string(),
   role_label: z.string(),
-  allowed_methods: z.array(z.enum([...SELECTABLE_PAYMENT_METHODS])),
+  allowed_methods: z.array(z.enum([...CONFIGURABLE_PAYMENT_METHODS])),
 })
 
 export const PaymentMethodSettingsSchema = z.object({

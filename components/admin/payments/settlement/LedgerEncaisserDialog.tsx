@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
+import { toast } from "sonner"
+import { newSubmissionKey } from "@/lib/utils/submission-key"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
@@ -70,6 +72,7 @@ export function LedgerEncaisserDialog({
 }) {
   const queryClient = useQueryClient()
   const allocation = useAllocationDraft()
+  const submission = useRef<{ signature: string; key: string } | null>(null)
   const { clear: clearAllocations, setMode: setAllocationMode } = allocation
 
   // `null` — et non zéro — quand l'appelant ne lit qu'une caisse : on ne sait
@@ -91,6 +94,7 @@ export function LedgerEncaisserDialog({
   // au guichet, c'est ainsi qu'un montant se pose sur la mauvaise famille.
   useEffect(() => {
     if (!open) return
+    submission.current = null
     form.reset({
       amount: (restant && restant > 0 ? restant : undefined) as unknown as number,
       method: "cash",
@@ -138,8 +142,19 @@ export function LedgerEncaisserDialog({
     // revérifie de toute façon, mais on ne lui envoie pas ce qu'il vient de
     // refuser.
     if (!peutEnregistrer) return
+    const signature = JSON.stringify({ ...data, allocations: allocation.allocations })
+    let key: string
+    try {
+      if (submission.current?.signature !== signature) {
+        submission.current = { signature, key: newSubmissionKey() }
+      }
+      key = submission.current.key
+    } catch (err) {
+      toast.error("Impossible de générer la clé du versement", { description: err instanceof Error ? err.message : undefined })
+      return
+    }
     mutate(
-      { ...data, allocations: allocation.allocations },
+      { ...data, allocations: allocation.allocations, idempotency_key: key },
       {
         onSuccess: () => {
           // Le versement change le point et la vue d'ensemble ; sans cela la

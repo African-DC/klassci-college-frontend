@@ -126,6 +126,30 @@ describe("l'export du journal des versements", () => {
     vi.restoreAllMocks()
   })
 
+  it("transmet le même financeur à la liste, au bandeau et aux exports", async () => {
+    const filters = { funding_organization_id: 42 }
+    let mock = respondWith({ items: [], total: 0, page: 1, size: 20, total_pages: 0 })
+    await paymentsApi.list(filters)
+    expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    mock = respondWith({ total_expected: 100, total_paid: 0, total_pending: 0,
+      total_cancelled: 0, payment_count: 0, completion_rate: 0 })
+    await paymentsApi.getSummary(1, filters)
+    expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    for (const format of ["pdf", "xlsx"] as const) {
+      mock = respondWithBlob()
+      await paymentsApi.downloadJournal(filters, format)
+      expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    }
+  })
+
+  it("sépare les financeurs historiques des options d'encaissement", async () => {
+    const mock = respondWith({ items: [{ id: 42, name: "Mairie", category_name: "Collectivité" }],
+      total: 1, page: 1, size: 25 })
+    await paymentsApi.fundingOptions("Mairie", 1, true)
+    expect(url(mock).pathname).toBe("/payments/journal-funding-organizations")
+    expect(url(mock).searchParams.get("q")).toBe("Mairie")
+  })
+
   it("demande le PDF au serveur, pas au navigateur", async () => {
     const fetchMock = respondWithBlob()
     await paymentsApi.downloadJournal({}, "pdf")

@@ -21,6 +21,7 @@ interface PaymentsTableProps {
   onPreviewReceipt: (payment: Payment) => void
   onValidate: (payment: Payment) => void
   onCancel: (payment: Payment) => void
+  mayCheckFunding?: boolean
 }
 
 /**
@@ -36,6 +37,7 @@ export function PaymentsTable({
   onPreviewReceipt,
   onValidate,
   onCancel,
+  mayCheckFunding = false,
 }: PaymentsTableProps) {
   return (
     <div className="hidden md:block">
@@ -131,6 +133,7 @@ export function PaymentsTable({
                       payment={payment}
                       onValidate={onValidate}
                       onCancel={onCancel}
+                      mayCheckFunding={mayCheckFunding}
                       onPreviewReceipt={onPreviewReceipt}
                       previewBusy={downloadingId === payment.id}
                     />

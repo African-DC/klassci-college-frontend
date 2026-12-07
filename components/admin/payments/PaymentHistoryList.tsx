@@ -118,7 +118,7 @@ export function PaymentHistoryList({
                         <span>{formatDate(p.created_at)}</span>
                         <span className="inline-flex items-center gap-1">
                           <MethodIcon className="h-3 w-3" />
-                          {paymentMethodLabel(p.method)}
+                          {paymentMethodLabel(p.method)}{p.funding_organization_name ? ` · ${p.funding_organization_name}` : ""}
                         </span>
                         {p.reference && <span className="font-mono">{p.reference}</span>}
                       </p>
@@ -132,7 +132,7 @@ export function PaymentHistoryList({
                         variant="ghost"
                         className="h-7 px-2 text-xs text-primary"
                         onClick={() => openReceipt(p)}
-                        disabled={downloading === p.id}
+                        disabled={downloading === p.id || (p.method === "institutional_funding" && p.status === "pending")}
                       >
                         {downloading === p.id ? (
                           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -148,7 +148,7 @@ export function PaymentHistoryList({
                   {allocations.length > 0 && (
                     <div className="mt-2.5 space-y-1 border-t border-border/50 pt-2.5">
                       <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Réparti sur
+                        {p.method === "institutional_funding" && p.status === "pending" ? "Imputations proposées" : "Réparti sur"}
                       </p>
                       {allocations.map((a) => (
                         <div key={a.id} className="flex items-center gap-2 text-xs">

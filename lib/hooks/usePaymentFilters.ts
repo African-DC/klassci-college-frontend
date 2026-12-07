@@ -11,6 +11,7 @@ export interface PaymentFilters {
   method?: PaymentMethod
   category?: string
   cashier?: string
+  fundingOrganization?: number
   dateFrom: string
   dateTo: string
 }
@@ -43,6 +44,7 @@ export function usePaymentFilters() {
       ...(debouncedSearch && { search: debouncedSearch }),
       ...(filters.category && { fee_category_id: Number(filters.category) }),
       ...(filters.cashier && { received_by: Number(filters.cashier) }),
+      ...(filters.fundingOrganization && { funding_organization_id: filters.fundingOrganization }),
       ...(filters.dateFrom && { date_from: `${filters.dateFrom}T00:00:00` }),
       ...(filters.dateTo && { date_to: `${filters.dateTo}T23:59:59` }),
     }),
@@ -55,6 +57,7 @@ export function usePaymentFilters() {
     filters.method,
     filters.category,
     filters.cashier,
+    filters.fundingOrganization,
     filters.dateFrom,
     filters.dateTo,
   ].filter(Boolean).length
