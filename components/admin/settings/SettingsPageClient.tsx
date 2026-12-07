@@ -23,6 +23,7 @@ import { PdfIdentitySection } from "./PdfIdentitySection"
 import { MailPulseSection } from "./MailPulseSection"
 import { PaymentMethodSection } from "./PaymentMethodSection"
 import { FundingCatalogSection } from "./funding/FundingCatalogSection"
+import { FundingPolicySection } from "./funding/FundingPolicySection"
 
 export function SettingsPageClient() {
   const { data: settings, isLoading, isError, refetch } = useSettings()
@@ -56,6 +57,7 @@ export function SettingsPageClient() {
             <TabsTrigger value="timetable">Emploi du temps</TabsTrigger>
             <TabsTrigger value="payment-methods">Moyens de paiement</TabsTrigger>
             {has("funding:read") && <TabsTrigger value="funding">Organismes financeurs</TabsTrigger>}
+            {has("funding:policy:read") && <TabsTrigger value="funding-policy">Validation des prises en charge</TabsTrigger>}
             {peutReglerLesDettes ? <TabsTrigger value="arrears">Réinscriptions</TabsTrigger> : null}
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="mailpulse">MailPulse</TabsTrigger>
@@ -87,6 +89,10 @@ export function SettingsPageClient() {
 
           {has("funding:read") && (
             <TabsContent value="funding"><FundingCatalogSection /></TabsContent>
+          )}
+
+          {has("funding:policy:read") && (
+            <TabsContent value="funding-policy"><FundingPolicySection /></TabsContent>
           )}
 
           {peutReglerLesDettes ? (

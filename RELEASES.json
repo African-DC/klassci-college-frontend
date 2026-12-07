@@ -11,6 +11,14 @@
       "sections": {
         "Added": [
           {
+            "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
             "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
             "audience": [
               "direction",
