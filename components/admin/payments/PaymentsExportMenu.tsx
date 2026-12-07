@@ -34,13 +34,13 @@ export function PaymentsExportMenu({ desactive, enCours, onExporter, onApercu, b
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          className={cn(heroGlassBtn, "h-11 sm:h-9 disabled:cursor-not-allowed disabled:opacity-50")}
+          className={cn(heroGlassBtn, "h-11 px-2.5 sm:h-9 sm:px-3.5 disabled:cursor-not-allowed disabled:opacity-50")}
           disabled={desactive || occupe}
           aria-label="Exporter le journal des paiements"
         >
           {occupe ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
           Exporter
-          <ChevronDown aria-hidden="true" />
+          <ChevronDown className="hidden sm:block" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">

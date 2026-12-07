@@ -97,8 +97,8 @@ export function usePaymentsJournal() {
   const restrictifs = puces.filter((p) => !CLES_PERIODE.includes(p.cle))
 
   const sousTitre = scope === "current_year" && selectedYear
-    ? `Suivi des paiements et tableau de bord financier · Année ${selectedYear.name}`
-    : "Suivi des paiements et tableau de bord financier"
+    ? `Année ${selectedYear.name}`
+    : "Journal des versements"
 
   // Le serveur ne sert pas le recouvrement à qui ne lit que sa propre caisse : son absence est le signal.
   const cloisonne = summary?.total_expected === null

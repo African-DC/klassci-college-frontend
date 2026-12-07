@@ -112,6 +112,8 @@ async function mockPaiements(page: Page, requetes: string[] = [], echec = false)
 
 /** Joint l'écran au rapport : une ergonomie se juge à l'œil, pas seulement au pixel. */
 async function capturer(page: Page, info: TestInfo, nom: string) {
+  // Laisse finir les volets qui glissent.
+  await page.waitForTimeout(700)
   await info.attach(nom, { body: await page.screenshot(), contentType: 'image/png' })
 }
 
@@ -155,6 +157,8 @@ test.describe('Pages de liste : la liste passe avant tout', () => {
             for (let i = 0; i < nombre; i++) {
               const boite = await commandes.nth(i).boundingBox()
               expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44)
+              // Une commande écrasée par ses voisines garde sa hauteur, mais ne se lit plus.
+              expect(boite?.width ?? 0).toBeGreaterThanOrEqual(64)
             }
           })
 

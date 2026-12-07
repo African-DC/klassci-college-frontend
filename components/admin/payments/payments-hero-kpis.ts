@@ -39,7 +39,7 @@ export function construireIndicateurs({ summary, cloisonne, allYears, filtre }: 
       value: summary.total_collected == null ? "—" : `${summary.total_collected.toLocaleString("fr-FR")} F`,
       icon: Wallet,
       // Cloisonné, ce montant est la recette de la personne et suit le filtre.
-      hint: `${summary.payment_count} paiement(s) · même périmètre que le journal`,
+      hint: `${summary.payment_count} paiement(s), comme la liste`,
     },
     {
       label: "En attente",

@@ -69,8 +69,9 @@ export function PaymentsList(props: PaymentsListProps) {
     )
   }
 
+  // `clip` et non `hidden` : il arrondit les coins sans empêcher l'en-tête de rester collé.
   return (
-    <Card className="border-0 shadow-sm ring-1 ring-border">
+    <Card className="overflow-clip border-0 shadow-sm ring-1 ring-border">
       <CardContent className="p-0">
         {erreur && (
           <div className="p-3">

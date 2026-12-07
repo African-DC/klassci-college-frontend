@@ -35,6 +35,7 @@ export function PaymentsToolbar({
 }: PaymentsToolbarProps) {
   // Frappe au clavier : le brouillon suit la touche, l'adresse reçoit la valeur après une pause.
   const [brouillon, setBrouillon] = useBrouillonUrl(recherche, onRecherche)
+  const libelleFinancement = `Prises en charge${financement?.nombre !== undefined ? ` (${financement.nombre})` : ""}`
 
   return (
     <div data-toolbar="paiements" className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -62,7 +63,7 @@ export function PaymentsToolbar({
 
       <div className="flex items-center gap-2">
         <Select value={statut} onValueChange={(v) => onStatut(v === "all" ? undefined : v)}>
-          <SelectTrigger className="h-11 min-w-0 flex-1 sm:h-10 sm:w-[150px] sm:flex-none" aria-label="Statut des paiements">
+          <SelectTrigger className="h-11 min-w-[7.5rem] flex-1 px-2.5 text-[13px] sm:h-10 sm:w-[160px] sm:flex-none sm:px-3 sm:text-sm" aria-label="Statut des paiements">
             <SelectValue placeholder="Statut" />
           </SelectTrigger>
           <SelectContent>
@@ -76,11 +77,11 @@ export function PaymentsToolbar({
         <Button
           type="button"
           variant="outline"
-          className="h-11 shrink-0 gap-2 sm:h-10"
+          className="h-11 shrink-0 gap-2 px-2.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm"
           onClick={onOuvrirFiltres}
           aria-haspopup="dialog"
         >
-          <SlidersHorizontal aria-hidden="true" />
+          <SlidersHorizontal className="hidden sm:block" aria-hidden="true" />
           Filtres ({nombreFiltres})
         </Button>
 
@@ -88,14 +89,15 @@ export function PaymentsToolbar({
           <Button
             type="button"
             variant="outline"
-            className="h-11 min-w-0 gap-2 sm:h-10"
+            className="h-11 shrink-0 gap-2 px-2.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm"
             onClick={financement.onOuvrir}
+            aria-label={`${libelleFinancement}, voir les financeurs`}
             aria-haspopup="dialog"
           >
-            <Landmark aria-hidden="true" />
-            <span className="truncate">
-              Prises en charge{financement.nombre !== undefined ? ` (${financement.nombre})` : ""}
-            </span>
+            <Landmark className="hidden sm:block" aria-hidden="true" />
+            {/* Mot court au téléphone : trois commandes lisibles tiennent alors sur 360 px. */}
+            <span className="sm:hidden" aria-hidden="true">Financeurs</span>
+            <span className="hidden sm:inline" aria-hidden="true">{libelleFinancement}</span>
           </Button>
         )}
       </div>

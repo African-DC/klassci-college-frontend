@@ -30,7 +30,7 @@ export function PaymentsHero({ subtitle, kpis, exporter, onNouveauPaiement }: Pa
           {exporter}
           <button
             type="button"
-            className={cn(heroAccentBtn, "h-11 sm:h-9")}
+            className={cn(heroAccentBtn, "h-11 flex-1 whitespace-nowrap px-2.5 sm:h-9 sm:flex-none sm:px-3.5")}
             onClick={onNouveauPaiement}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
