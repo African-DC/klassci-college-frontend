@@ -76,9 +76,14 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste *(administration)* (#592)
+- Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix *(administration)* (#592)
+- Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux *(administration)* (#592)
 - En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe *(secrétariat, éducateur)*
 
 ### Fixed
+- Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé » *(administration)* (#592)
+- Paiements : les filtres restent en place après un rechargement de page, un retour arrière ou un lien partagé *(administration)* (#592)
 - Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés *(administration)* (#588)
 - Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement *(administration, direction)*
 - Inscriptions : le bandeau et le sous-titre comptent l'année choisie dans la liste, l'année en cours par défaut, au lieu de toutes les années mêlées *(administration, direction)*
