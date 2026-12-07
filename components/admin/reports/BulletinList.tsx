@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useMemo, useCallback } from "react"
-import { Eye, Download, DownloadCloud, Send, ChevronLeft, ChevronRight } from "lucide-react"
+import { Download, DownloadCloud, Send } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { PdfPreviewButton } from "@/components/shared/PdfPreviewButton"
 import {
   Table,
   TableBody,
@@ -15,10 +16,47 @@ import {
 import { BulletinStatusBadge } from "./BulletinStatusBadge"
 import { BulletinPreviewModal } from "./BulletinPreviewModal"
 import { BulletinListSkeleton } from "./BulletinListSkeleton"
-import { useBulletins, usePublishBulletins } from "@/lib/hooks/useBulletins"
+import {
+  useBulletins,
+  useInfiniteBulletins,
+  usePublishBulletins,
+} from "@/lib/hooks/useBulletins"
+import { useScrollSentinel } from "@/lib/hooks/useScrollSentinel"
 import { bulletinsApi } from "@/lib/api/bulletins"
-import { getMentionColor, downloadBlob } from "@/lib/utils"
+import { cn, downloadBlob, getUploadUrl } from "@/lib/utils"
+import { getMentionBadgeClass } from "./mention"
 import type { BulletinListParams, Bulletin } from "@/lib/contracts/bulletin"
+
+function StudentInitialsAvatar({
+  name,
+  photoUrl,
+}: {
+  name: string
+  photoUrl?: string | null
+}) {
+  const initials =
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() ?? "")
+      .join("") || "?"
+  const photoSrc = getUploadUrl(photoUrl ?? undefined)
+  if (photoSrc) {
+    return (
+      <img
+        src={photoSrc}
+        alt={name}
+        className="h-9 w-9 shrink-0 rounded-lg border border-border object-cover"
+      />
+    )
+  }
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-primary/10">
+      <span className="text-xs font-semibold text-primary">{initials}</span>
+    </div>
+  )
+}
 
 interface BulletinListProps {
   params: BulletinListParams
@@ -26,7 +64,21 @@ interface BulletinListProps {
 }
 
 export function BulletinList({ params, onPageChange }: BulletinListProps) {
-  const { data, isLoading, isError } = useBulletins(params)
+  const { data, isLoading, isError, scrollInfini } = useInfiniteBulletins(params)
+
+  const sentinelle = useScrollSentinel({
+    actif: scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
+    onApproche: scrollInfini.chargerSuite,
+  })
+  // Le bandeau « publiez-les » doit parler de la classe entière, pas de la
+  // page affichée : une seule ligne suffit, c'est le `total` de l'enveloppe
+  // qui répond.
+  const { data: draftsProbe } = useBulletins({
+    ...params,
+    is_published: false,
+    page: 1,
+    size: 1,
+  })
   const { mutate: publish, isPending: isPublishing } = usePublishBulletins()
   const [previewId, setPreviewId] = useState<number | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
@@ -47,10 +99,11 @@ export function BulletinList({ params, onPageChange }: BulletinListProps) {
   }, [])
 
   const bulletins = useMemo(() => data?.items ?? [], [data])
-  const hasDrafts = useMemo(
-    () => bulletins.some((b) => !b.is_published),
-    [bulletins],
-  )
+  const hasDrafts = (draftsProbe?.total ?? 0) > 0
+  // `total` vient de l'enveloppe : il compte les bulletins de la classe et
+  // du trimestre choisis, pas les lignes de la page affichée.
+  const schoolTotal = data?.total ?? 0
+  const isPaged = schoolTotal > bulletins.length
 
   const handleDownloadAll = useCallback(async () => {
     if (bulletins.length === 0) return
@@ -96,8 +149,12 @@ export function BulletinList({ params, onPageChange }: BulletinListProps) {
   }
 
   function handlePublish() {
-    if (!params.class_id || !params.trimester) return
-    publish({ classId: params.class_id, trimester: String(params.trimester) })
+    if (!params.class_id || !params.trimester || !params.academic_year_id) return
+    publish({
+      classId: params.class_id,
+      trimester: params.trimester,
+      academicYearId: params.academic_year_id,
+    })
   }
 
   return (
@@ -134,18 +191,19 @@ export function BulletinList({ params, onPageChange }: BulletinListProps) {
           ) : (
             <>
               <DownloadCloud className="mr-2 h-3 w-3" />
-              Télécharger tout
+              {/* Le bouton ne télécharge que ce qui est chargé : le dire
+                  plutôt que promettre « tout » sur une liste paginée. */}
+              {isPaged ? "Télécharger cette page" : "Télécharger tout"}
             </>
           )}
         </Button>
       </div>
 
-      <div className="rounded-lg border">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Élève</TableHead>
-              <TableHead>Classe</TableHead>
+            <TableRow className="bg-muted/30 hover:bg-muted/30">
+              <TableHead className="py-3">Élève</TableHead>
               <TableHead className="text-center">Moyenne</TableHead>
               <TableHead className="text-center">Rang</TableHead>
               <TableHead>Mention</TableHead>
@@ -154,77 +212,113 @@ export function BulletinList({ params, onPageChange }: BulletinListProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {bulletins.map((bulletin: Bulletin) => (
-              <TableRow key={bulletin.id}>
-                <TableCell className="font-medium">#{bulletin.student_id}</TableCell>
-                <TableCell>#{bulletin.class_id}</TableCell>
-                <TableCell className="text-center font-semibold">
-                  {bulletin.average !== null ? Number(bulletin.average).toFixed(2) : "—"}
-                </TableCell>
-                <TableCell className="text-center">
-                  {bulletin.rank ?? "—"}
-                </TableCell>
-                <TableCell>
-                  <span className={`font-medium ${getMentionColor(bulletin.mention)}`}>
-                    {bulletin.mention ?? "—"}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <BulletinStatusBadge isPublished={bulletin.is_published} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => setPreviewId(bulletin.id)}
+            {bulletins.map((bulletin: Bulletin) => {
+              const avg =
+                bulletin.average !== null ? Number(bulletin.average).toFixed(2) : null
+              const rankLabel =
+                bulletin.rank !== null && bulletin.total_students > 0
+                  ? `${bulletin.rank} / ${bulletin.total_students}`
+                  : bulletin.rank !== null
+                    ? String(bulletin.rank)
+                    : "—"
+              return (
+                <TableRow
+                  key={bulletin.id}
+                  className="cursor-pointer transition-colors hover:bg-muted/30"
+                  onClick={() => setPreviewId(bulletin.id)}
+                >
+                  <TableCell className="py-3">
+                    <div className="flex items-center gap-3">
+                      <StudentInitialsAvatar
+                        name={bulletin.student_name}
+                        photoUrl={bulletin.student_photo_url}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {bulletin.student_name || "—"}
+                        </p>
+                        {bulletin.student_enrollment_number && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {bulletin.student_enrollment_number}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {avg !== null ? (
+                      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                        {avg}
+                        <span className="ml-0.5 text-xs font-normal text-muted-foreground">
+                          /20
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span
+                      className={cn(
+                        "font-mono text-sm tabular-nums",
+                        bulletin.rank === 1 && "font-semibold text-emerald-700",
+                      )}
                     >
-                      <Eye className="h-4 w-4" />
-                      <span className="sr-only">Voir le bulletin #{bulletin.id}</span>
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => handleDownloadPdf(bulletin)}
-                      disabled={downloadingId === bulletin.id}
-                    >
-                      <Download className="h-4 w-4" />
-                      <span className="sr-only">Télécharger le bulletin #{bulletin.id}</span>
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                      {rankLabel}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className={getMentionBadgeClass(bulletin.mention)}>
+                      {bulletin.mention ?? "—"}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <BulletinStatusBadge isPublished={bulletin.is_published} />
+                  </TableCell>
+                  <TableCell
+                    className="text-right"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <PdfPreviewButton
+                        fetchBlob={() => bulletinsApi.downloadPdf(bulletin.id)}
+                        label={`le bulletin de ${bulletin.student_name}`}
+                        iconOnly
+                        size="icon"
+                        variant="ghost"
+                      />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleDownloadPdf(bulletin)}
+                        disabled={downloadingId === bulletin.id}
+                        title="Télécharger le PDF"
+                      >
+                        <Download className="h-4 w-4" />
+                        <span className="sr-only">
+                          Télécharger le bulletin de {bulletin.student_name}
+                        </span>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{data?.total ?? 0} bulletin(s)</span>
-        <div className="flex items-center gap-2">
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            disabled={!data || data.page <= 1}
-            onClick={() => onPageChange?.(Math.max(1, (data?.page ?? 1) - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="sr-only">Page précédente</span>
-          </Button>
-          <span>Page {data?.page ?? 1}/{data && data.size > 0 ? Math.ceil(data.total / data.size) : 1}</span>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            disabled={!data || data.size <= 0 || data.page >= Math.ceil(data.total / data.size)}
-            onClick={() => onPageChange?.((data?.page ?? 1) + 1)}
-          >
-            <ChevronRight className="h-4 w-4" />
-            <span className="sr-only">Page suivante</span>
-          </Button>
-        </div>
-      </div>
+      {/* Charger la suite en approchant du bas. Le compte dit ce qui est
+          affiché face à ce que l'établissement compte, sans laisser croire
+          que la liste est complète. */}
+      <div ref={sentinelle} aria-hidden="true" className="h-px" />
+      <p className="text-center text-xs text-muted-foreground" aria-live="polite">
+        {scrollInfini.chargeEnCours
+          ? "Chargement…"
+          : scrollInfini.resteAcharger
+            ? `${data?.items.length ?? 0} sur ${schoolTotal}`
+            : `${schoolTotal} bulletin${schoolTotal > 1 ? "s" : ""}, tout est affiché`}
+      </p>
 
       <BulletinPreviewModal
         bulletinId={previewId}

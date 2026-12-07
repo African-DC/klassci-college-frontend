@@ -1,0 +1,176 @@
+{
+  "product": "klassci-college-frontend",
+  "generated_at": "2026-12-04T01:13:00Z",
+  "version": "Unreleased",
+  "released": false,
+  "total": 393,
+  "sections": {
+    "Added": [
+      {
+        "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
+        "audience": [
+          "super-admin"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles",
+        "audience": [
+          "administration",
+          "enseignant",
+          "parent",
+          "élève"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
+        "audience": [
+          "enseignant"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez et téléchargez vos reçus de versement par référence",
+        "audience": [
+          "parent",
+          "élève"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur",
+        "audience": [
+          "enseignant"
+        ],
+        "pull_request": 588
+      }
+    ],
+    "Changed": [
+      {
+        "text": "En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe",
+        "audience": [
+          "secrétariat",
+          "éducateur"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Le journal des versements et les soldes par catégorie se replient sous une entrée « Caisse » : deux lectures de la même caisse, au même endroit du menu",
+        "audience": [
+          "admin",
+          "comptable",
+          "caissier"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Marquer un frais déposé demande maintenant confirmation et nomme l'article : ce geste solde la ligne sans aucun versement",
+        "audience": [
+          "admin",
+          "secrétariat"
+        ],
+        "pull_request": 419
+      },
+      {
+        "text": "Toutes les listes chargent la suite en approchant du bas, au lieu de boutons de page : élèves, inscriptions, enseignants, parents, personnel, classes, niveaux, séries, salles, rôles, corbeille, appels, bulletins, convocations, billets d'annulation",
+        "audience": [
+          "admin",
+          "élève"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Les pieds de liste distinguent ce qui est affiché de ce que l'établissement compte, et les compteurs des puces d'inscription déclarent quand ils ne portent que sur le chargé",
+        "audience": [
+          "admin"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Montées de dépendances de `main` reportées sur `develop` : lucide-react 1.14, jsdom 29, postcss 8.5.13",
+        "audience": [
+          "technique"
+        ],
+        "pull_request": null
+      }
+    ],
+    "Fixed": [
+      {
+        "text": "Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": 588
+      },
+      {
+        "text": "Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement",
+        "audience": [
+          "administration",
+          "direction"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Inscriptions : le bandeau et le sous-titre comptent l'année choisie dans la liste, l'année en cours par défaut, au lieu de toutes les années mêlées",
+        "audience": [
+          "administration",
+          "direction"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Suivi des échéanciers sur téléphone : les montants des indicateurs s'affichent en entier et chaque élève soldé porte le badge « Soldé »",
+        "audience": [
+          "direction",
+          "administration"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Notes & saisies : sur téléphone, la liste ne dépasse plus du bord de l'écran ; les titres longs passent sur deux lignes",
+        "audience": [
+          "enseignant"
+        ],
+        "pull_request": 579
+      },
+      {
+        "text": "Statistiques DREN : le graphique montre le vrai taux de réussite de chaque niveau, et les élèves sans sexe renseigné sont signalés",
+        "audience": [
+          "direction"
+        ],
+        "pull_request": 577
+      }
+    ],
+    "Security": [
+      {
+        "text": "Le mot de passe d'un enseignant créé depuis l'emploi du temps n'est plus déductible de son adresse, et s'affiche une fois pour être transmis",
+        "audience": [
+          "admin"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur",
+        "audience": [
+          "tous"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Endpoint d'exposition des permissions effectives sécurisé par JWT et tenant scope, consommé par le portail pour le gating UI .",
+        "audience": [
+          "tous"
+        ],
+        "pull_request": 108
+      }
+    ]
+  }
+}

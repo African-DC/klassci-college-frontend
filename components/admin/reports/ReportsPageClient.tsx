@@ -10,10 +10,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PageHero } from "@/components/shared/PageHero"
 import { BulletinList } from "./BulletinList"
 import { BulletinGenerateButton } from "./BulletinGenerateButton"
+import { ReportsNav } from "./ReportsNav"
 import { useClasses } from "@/lib/hooks/useClasses"
-import { useAcademicYears } from "@/lib/hooks/useAcademicYears"
+import { useCurrentAcademicYearId } from "@/lib/hooks/useCurrentAcademicYear"
 import type { BulletinListParams } from "@/lib/contracts/bulletin"
 
 export function ReportsPageClient() {
@@ -21,49 +23,41 @@ export function ReportsPageClient() {
   const [trimester, setTrimester] = useState<number | undefined>(undefined)
   const [academicYearId, setAcademicYearId] = useState<number | undefined>(undefined)
   const [isPublished, setIsPublished] = useState<boolean | undefined>(undefined)
-  const [page, setPage] = useState(1)
 
   const { data: classesData, isLoading: classesLoading } = useClasses()
   const classes = classesData?.items
-  const { data: academicYearsData, isLoading: yearsLoading } = useAcademicYears()
-  const academicYears = academicYearsData?.items
-
-  const activeYearId = academicYearId ?? academicYears?.[0]?.id
+  const {
+    academicYearId: activeYearId,
+    years: academicYears,
+    isLoading: yearsLoading,
+  } = useCurrentAcademicYearId(academicYearId)
 
   const params: BulletinListParams = {
     ...(classId && { class_id: classId }),
     ...(trimester && { trimester }),
     ...(activeYearId && { academic_year_id: activeYearId }),
     ...(isPublished !== undefined && { is_published: isPublished }),
-    page,
   }
 
   const filtersReady = !!classId && !!trimester
 
-  function handlePageChange(newPage: number) {
-    setPage(newPage)
-  }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <FileText className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="font-serif text-2xl tracking-tight">Bulletins scolaires</h1>
-            <p className="text-sm text-muted-foreground">
-              Génération et consultation des bulletins par classe et trimestre
-            </p>
-          </div>
-        </div>
-        <BulletinGenerateButton
-          classId={classId}
-          trimester={trimester}
-          academicYearId={activeYearId}
-        />
-      </div>
+      <PageHero
+        icon={FileText}
+        title="Bulletins scolaires"
+        subtitle="Génération et consultation des bulletins par classe et trimestre"
+        actions={
+          <BulletinGenerateButton
+            classId={classId}
+            trimester={trimester}
+            academicYearId={activeYearId}
+          />
+        }
+      />
+
+      <ReportsNav current="bulletins" />
 
       {/* Filtres */}
       <div className="flex flex-wrap items-center gap-3">
@@ -72,7 +66,7 @@ export function ReportsPageClient() {
         ) : (
           <Select
             value={activeYearId?.toString() ?? ""}
-            onValueChange={(v) => { setAcademicYearId(Number(v)); setPage(1) }}
+            onValueChange={(v) => { setAcademicYearId(Number(v)) }}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Année" />
@@ -92,7 +86,7 @@ export function ReportsPageClient() {
         ) : (
           <Select
             value={classId?.toString() ?? ""}
-            onValueChange={(v) => { setClassId(Number(v)); setPage(1) }}
+            onValueChange={(v) => { setClassId(Number(v)) }}
           >
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Classe" />
@@ -109,7 +103,7 @@ export function ReportsPageClient() {
 
         <Select
           value={trimester?.toString() ?? ""}
-          onValueChange={(v) => { setTrimester(Number(v)); setPage(1) }}
+          onValueChange={(v) => { setTrimester(Number(v)) }}
         >
           <SelectTrigger className="w-44">
             <SelectValue placeholder="Trimestre" />
@@ -123,7 +117,7 @@ export function ReportsPageClient() {
 
         <Select
           value={isPublished === undefined ? "all" : isPublished ? "published" : "draft"}
-          onValueChange={(v) => { setIsPublished(v === "all" ? undefined : v === "published"); setPage(1) }}
+          onValueChange={(v) => { setIsPublished(v === "all" ? undefined : v === "published") }}
         >
           <SelectTrigger className="w-36">
             <SelectValue placeholder="Statut" />
@@ -138,7 +132,7 @@ export function ReportsPageClient() {
 
       {/* Liste ou message */}
       {filtersReady ? (
-        <BulletinList params={params} onPageChange={handlePageChange} />
+        <BulletinList params={params} />
       ) : (
         <div className="py-16 text-center">
           <p className="text-sm text-muted-foreground">

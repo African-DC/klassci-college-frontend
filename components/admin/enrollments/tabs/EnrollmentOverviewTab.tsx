@@ -1,30 +1,29 @@
 "use client"
 
+import { enrollmentStatusView } from "@/lib/enrollment/status"
 import {
   GraduationCap,
   CalendarDays,
   FileText,
   ClipboardCheck,
+  Landmark,
+  Sparkles,
   User,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import type { Enrollment } from "@/lib/contracts/enrollment"
-
-const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  prospect: { label: "Prospect", variant: "outline" },
-  en_validation: { label: "En validation", variant: "secondary" },
-  valide: { label: "Validé", variant: "default" },
-  rejete: { label: "Rejeté", variant: "destructive" },
-  annule: { label: "Annulé", variant: "destructive" },
-}
+import { AssignmentStatusBadge } from "@/components/shared/AssignmentStatusBadge"
+import { newStudentLabel, type Enrollment } from "@/lib/contracts/enrollment"
+import { NewStudentProfileAction } from "@/components/admin/enrollments/NewStudentProfileAction"
+import { EnrollmentProfileCard } from "@/components/admin/enrollments/profile/EnrollmentProfileCard"
+import { ScholarshipCard } from "@/components/admin/enrollments/profile/ScholarshipCard"
 
 interface EnrollmentOverviewTabProps {
   enrollment: Enrollment
 }
 
 export function EnrollmentOverviewTab({ enrollment }: EnrollmentOverviewTabProps) {
-  const status = statusConfig[enrollment.status] ?? { label: enrollment.status, variant: "outline" as const }
+  const status = enrollmentStatusView(enrollment.status)
 
   const studentName = [enrollment.student_first_name, enrollment.student_last_name]
     .filter(Boolean)
@@ -107,6 +106,45 @@ export function EnrollmentOverviewTab({ enrollment }: EnrollmentOverviewTabProps
 
             <div className="space-y-1">
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Landmark className="h-3.5 w-3.5" />
+                Affectation
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <AssignmentStatusBadge status={enrollment.assignment_status} />
+                {/* Le numéro de décision ne vaut que pour un élève pris en
+                    charge par l'État : on ne l'affiche que s'il existe. */}
+                {enrollment.assignment_decision_number ? (
+                  <span className="text-sm font-medium tabular-nums">
+                    {enrollment.assignment_decision_number}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Sparkles className="h-3.5 w-3.5" />
+                Profil
+              </p>
+              <div className="space-y-2">
+                <Badge variant={enrollment.is_new_student == null ? "outline" : "secondary"}>
+                  {newStudentLabel(enrollment.is_new_student)}
+                </Badge>
+                {/* Non tranché n'est pas « ancien élève » : on dit ce que cela
+                    coûte, sinon l'école croit la question réglée. Et on donne
+                    de quoi le corriger, sinon la fiche annonce un manque à
+                    gagner sans permettre d'y remédier. */}
+                {enrollment.is_new_student == null ? (
+                  <p className="text-xs text-muted-foreground">
+                    Les frais réservés aux nouveaux ou aux anciens élèves ne sont pas facturés.
+                  </p>
+                ) : null}
+                <NewStudentProfileAction enrollment={enrollment} />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <FileText className="h-3.5 w-3.5" />
                 Notes
               </p>
@@ -125,6 +163,9 @@ export function EnrollmentOverviewTab({ enrollment }: EnrollmentOverviewTabProps
           </div>
         </CardContent>
       </Card>
+
+      <EnrollmentProfileCard enrollment={enrollment} />
+      <ScholarshipCard enrollment={enrollment} studentName={studentName} />
     </div>
   )
 }

@@ -19,7 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useStudentAttendance } from "@/lib/hooks/useStudentPortal"
+import { useInfiniteStudentAttendance } from "@/lib/hooks/useStudentPortal"
+import { useScrollSentinel } from "@/lib/hooks/useScrollSentinel"
 import { DataError } from "@/components/shared/DataError"
 
 const STATUS_CONFIG: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; className?: string }> = {
@@ -35,10 +36,13 @@ function getStatusConfig(status: string) {
 
 export function StudentAttendanceClient() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined)
-  const [page, setPage] = useState(1)
-  const { data, isLoading, isError, refetch } = useStudentAttendance({
+  const { data, isLoading, isError, refetch, scrollInfini } = useInfiniteStudentAttendance({
     status: statusFilter,
-    page,
+  })
+
+  const sentinelle = useScrollSentinel({
+    actif: scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
+    onApproche: scrollInfini.chargerSuite,
   })
 
   return (
@@ -46,7 +50,7 @@ export function StudentAttendanceClient() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-          <ClipboardCheck className="h-5 w-5 text-primary" />
+          <ClipboardCheck aria-hidden="true" className="h-5 w-5 text-primary" />
         </div>
         <div>
           <h1 className="font-serif text-xl tracking-tight">Présences</h1>
@@ -60,10 +64,12 @@ export function StudentAttendanceClient() {
           value={statusFilter ?? "all"}
           onValueChange={(v) => {
             setStatusFilter(v === "all" ? undefined : v)
-            setPage(1)
           }}
         >
-          <SelectTrigger className="w-44">
+          <SelectTrigger
+            aria-label="Filtrer par statut"
+            className="h-11 w-full sm:h-10 sm:w-44"
+          >
             <SelectValue placeholder="Statut" />
           </SelectTrigger>
           <SelectContent>
@@ -81,12 +87,13 @@ export function StudentAttendanceClient() {
       ) : isError ? (
         <DataError message="Impossible de charger les présences." onRetry={() => refetch()} />
       ) : !data || data.items.length === 0 ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">
-          Aucun enregistrement de présence.
+        <div className="rounded-lg border bg-muted/30 py-12 text-center text-sm text-muted-foreground">
+          Aucun enregistrement de présence pour le moment.
         </div>
       ) : (
         <>
-          <div className="rounded-lg border">
+          {/* Desktop : table dense */}
+          <div className="hidden rounded-lg border md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -127,30 +134,54 @@ export function StudentAttendanceClient() {
             </Table>
           </div>
 
-          {/* Pagination */}
-          {data.total > data.size && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                Page {data.page} sur {Math.ceil(data.total / data.size)}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  className="px-3 py-1.5 rounded-md border text-sm disabled:opacity-50"
-                  disabled={data.page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Précédent
-                </button>
-                <button
-                  className="px-3 py-1.5 rounded-md border text-sm disabled:opacity-50"
-                  disabled={data.page >= Math.ceil(data.total / data.size)}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Suivant
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Mobile : cards date-prominent avec badge statut */}
+          <div className="space-y-2 md:hidden">
+            {data.items.map((record) => {
+              const config = getStatusConfig(record.status)
+              return (
+                <div key={record.id} className="rounded-lg border bg-card p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium capitalize">
+                        {new Date(record.created_at).toLocaleDateString("fr-FR", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                        })}
+                      </p>
+                      {record.time_in && (
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          Arrivée à {record.time_in}
+                        </p>
+                      )}
+                      {record.notes && (
+                        <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                          {record.notes}
+                        </p>
+                      )}
+                    </div>
+                    <Badge
+                      variant={config.variant}
+                      className={`shrink-0 text-[10px] ${config.className ?? ""}`}
+                    >
+                      {config.label}
+                    </Badge>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Charger la suite en approchant du bas : sur un téléphone,
+              viser « Suivant » au pouce coûte plus que de descendre. */}
+          <div ref={sentinelle} aria-hidden="true" className="h-px" />
+          <p className="text-center text-xs text-muted-foreground tabular-nums" aria-live="polite">
+              {scrollInfini.chargeEnCours
+                ? "Chargement…"
+                : scrollInfini.resteAcharger
+                  ? `${data.items.length} sur ${data.total}`
+                  : `${data.total} enregistrement${data.total > 1 ? "s" : ""}`}
+          </p>
         </>
       )}
     </div>

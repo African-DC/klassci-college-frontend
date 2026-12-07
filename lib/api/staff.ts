@@ -1,14 +1,10 @@
-import { getSession } from "next-auth/react"
-import { StaffSchema } from "@/lib/contracts/staff"
-import type { Staff, StaffCreate, StaffUpdate } from "@/lib/contracts/staff"
+import { z } from "zod"
+import { StaffSchema, StaffFullSchema } from "@/lib/contracts/staff"
+import type { Staff, StaffCreate, StaffUpdate, StaffFull } from "@/lib/contracts/staff"
 import { createCrudApi } from "./createCrudApi"
-import { apiFetch } from "./client"
+import { apiFetch, apiFetchMultipart, safeValidate } from "./client"
 
-function getBaseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_API_URL
-  if (!url) throw new Error("NEXT_PUBLIC_API_URL is not defined")
-  return url
-}
+const PhotoUploadResponseSchema = z.object({ photo_url: z.string() })
 
 export const staffApi = {
   ...createCrudApi<Staff, StaffCreate, StaffUpdate>(
@@ -16,33 +12,22 @@ export const staffApi = {
     StaffSchema,
   ),
 
-  getFull: async (id: number): Promise<Record<string, unknown>> => {
-    return apiFetch<Record<string, unknown>>(`/admin/staff/${id}/full`)
+  getFull: async (id: number): Promise<StaffFull> => {
+    const json = await apiFetch<unknown>(`/admin/staff/${id}/full`)
+    return safeValidate(StaffFullSchema, json, `GET /admin/staff/${id}/full`)
   },
 
   uploadPhoto: async (staffId: number, file: File): Promise<{ photo_url: string }> => {
-    const session = await getSession()
     const formData = new FormData()
     formData.append("file", file)
-    const res = await fetch(`${getBaseUrl()}/admin/staff/${staffId}/photo`, {
-      method: "POST",
-      headers: {
-        ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      },
-      body: formData,
+    return apiFetchMultipart(`/admin/staff/${staffId}/photo`, formData, {
+      schema: PhotoUploadResponseSchema,
+      context: "POST /admin/staff/:id/photo",
+      fallback: "Échec de l'envoi de la photo",
     })
-    if (!res.ok) throw new Error("Upload failed")
-    return res.json()
   },
 
   deletePhoto: async (staffId: number): Promise<void> => {
-    const session = await getSession()
-    const res = await fetch(`${getBaseUrl()}/admin/staff/${staffId}/photo`, {
-      method: "DELETE",
-      headers: {
-        ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      },
-    })
-    if (!res.ok) throw new Error("Erreur lors de la suppression de la photo")
+    await apiFetch<void>(`/admin/staff/${staffId}/photo`, { method: "DELETE" })
   },
 }

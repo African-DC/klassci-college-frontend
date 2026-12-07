@@ -1,169 +1,180 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { getSession } from "next-auth/react"
-import { Wallet, CheckCircle, Plus } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Skeleton } from "@/components/ui/skeleton"
-import { StudentPaymentModal } from "@/components/admin/students/tabs/StudentPaymentModal"
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useStudentFees } from "@/lib/hooks/useStudents";
+import { usePermissions } from "@/lib/hooks/usePermissions";
+import { isCashDue } from "@/lib/contracts/payment";
+import type { Enrollment } from "@/lib/contracts/enrollment";
+import { countFeeLines } from "@/lib/enrollment/fee-lines";
+import { FeeSummaryHero } from "@/components/shared/fees/FeeSummaryHero";
+import { RegenerateFeesAction } from "@/components/shared/fees/RegenerateFeesAction";
+import {
+  EnrollmentFeesBreakdown,
+  type EnrollmentFeeItem,
+} from "@/components/admin/payments/EnrollmentFeesBreakdown";
+import { PaymentHistoryList } from "@/components/admin/payments/PaymentHistoryList";
+import { EnrollmentCheckoutDialog } from "@/components/admin/payments/checkout/EnrollmentCheckoutDialog";
+import { checkoutTarget } from "@/components/admin/payments/checkout/checkout-target";
+import { EnrollmentScheduleCard } from "@/components/admin/installments/EnrollmentScheduleCard";
+import { FeeDiscountsPanel } from "@/components/admin/enrollments/discounts/FeeDiscountsPanel";
+import { NoPaymentAccessNotice } from "@/components/admin/enrollments/tabs/NoPaymentAccessNotice";
+import { InKindDepositPanel } from "@/components/admin/enrollments/in-kind/InKindDepositPanel";
+import { InKindDepositDialogs } from "@/components/admin/enrollments/in-kind/InKindDepositDialogs";
+import { useInKindDepositActions } from "@/components/admin/enrollments/in-kind/useInKindDepositActions";
 
 interface EnrollmentPaymentsTabProps {
-  enrollmentId: number
-  enrollment?: { student_id?: number }
+  enrollmentId: number;
+  enrollment: Enrollment;
+  /** Nommé dans les confirmations : on solde le frais d'un élève, pas d'un numéro. */
+  studentName?: string;
 }
 
-interface EnrollmentFeeItem {
-  id: number
-  enrollment_id: number
-  category_name: string
-  amount: number
-  paid: number
-  remaining: number
-  status: string
-  is_optional?: boolean
-  option_name?: string | null
-}
+export function EnrollmentPaymentsTab({
+  enrollmentId,
+  enrollment,
+  studentName,
+}: EnrollmentPaymentsTabProps) {
+  // Cet onglet lit les frais via `payments:read`. Sans ce droit, l'appel part
+  // en 403, la liste retombe a vide, et l'ecran affirmait « Aucun frais
+  // associe a cette inscription » — un fait sur le dossier de l'eleve, alors
+  // que c'est une porte fermee sur le lecteur. Un educateur en concluait que
+  // declarer un depot en nature n'existait pas, alors qu'il y a droit.
+  const { has, isLoading: chargementDroits } = usePermissions();
+  const peutLireLesVersements = has("payments:read");
+  const peutDeposerEnNature = has("enrollments:update");
 
-function formatFCFA(amount: number): string {
-  return `${amount.toLocaleString("fr-FR")} FCFA`
-}
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  // Poser et defaire un depot vivent dans un hook partage : le panneau servi a
+  // qui n'a pas `payments:read` pose exactement le meme geste, et deux copies
+  // des memes mutations auraient fini par rafraichir deux jeux de vues.
+  const depots = useInKindDepositActions(enrollmentId);
+  const queryClient = useQueryClient();
+  const studentId = enrollment?.student_id;
 
-const STATUS_LABEL: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  pending: { label: "En attente", variant: "secondary" },
-  partial: { label: "Partiel", variant: "outline" },
-  paid: { label: "Payé", variant: "default" },
-  waived: { label: "Exonéré", variant: "secondary" },
-}
+  // Le même appel validé que la fiche élève, filtré sur cette inscription :
+  // deux écrans qui lisent les mêmes frais ne doivent pas les chercher de deux
+  // façons différentes, ni afficher deux totaux.
+  const { data: allFees, isLoading } = useStudentFees(studentId ?? 0);
+  const feeList = useMemo(
+    () => (allFees ?? []).filter((fee) => fee.enrollment_id === enrollmentId),
+    [allFees, enrollmentId],
+  );
 
-export function EnrollmentPaymentsTab({ enrollmentId, enrollment }: EnrollmentPaymentsTabProps) {
-  const [paymentOpen, setPaymentOpen] = useState(false)
-  const queryClient = useQueryClient()
-  const studentId = (enrollment as Record<string, unknown>)?.student_id as number | undefined
+  const cashFees = feeList.filter((f) => isCashDue(f.status));
+  const totalExpected = cashFees.reduce((s, f) => s + f.amount, 0);
+  const totalPaid = cashFees.reduce((s, f) => s + f.paid, 0);
+  const totalRemaining = Math.max(0, totalExpected - totalPaid);
+  // Le décompte n'est pas « payé ou non » : une ligne exonérée ou déposée en
+  // nature est soldée sans versement, et ne se range dans aucune des deux
+  // colonnes que la confirmation annonce.
+  // `undefined` tant que la requete n'a rien rendu : desactivee, en erreur, ou
+  // encore en vol. `allFees ?? []` ecrase ces trois cas en « liste vide », et
+  // la confirmation affirmait alors « 0 ligne » sur un ecran qui s'apprete a
+  // reecrire des frais. Le composant sait dire qu'il ne sait pas.
+  const feeLines = useMemo(
+    () => (allFees ? countFeeLines(feeList) : undefined),
+    [allFees, feeList],
+  );
 
-  const { data: fees, isLoading } = useQuery({
-    queryKey: ["enrollment-fees", enrollmentId],
-    queryFn: async () => {
-      if (!studentId) return []
-      const session = await getSession()
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL
-      const res = await fetch(`${baseUrl}/admin/students/${studentId}/fees`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-        },
-      })
-      if (!res.ok) return []
-      const data = await res.json()
-      const items: EnrollmentFeeItem[] = Array.isArray(data) ? data : data.items ?? []
-      // Filter to only this enrollment's fees
-      return items.filter((f) => f.enrollment_id === enrollmentId)
-    },
-    enabled: !!studentId,
-    staleTime: 1000 * 60 * 2,
-  })
+  if (chargementDroits) {
+    return <Skeleton className="h-40 rounded-2xl" />;
+  }
 
-  const totalExpected = (fees ?? []).reduce((s, f) => s + f.amount, 0)
-  const totalPaid = (fees ?? []).reduce((s, f) => s + f.paid, 0)
-  const feesRemaining = Math.max(0, totalExpected - totalPaid)
-  const feesRate = totalExpected > 0 ? Math.round((totalPaid / totalExpected) * 100) : 0
+  // Sans le droit de lire la caisse, l'onglet ne se ferme plus : il rend ce que
+  // cette personne-la PEUT faire. L'educateur porte `enrollments:update` et
+  // recoit les articles dans la cour ; lui montrer une porte close lui a fait
+  // croire que declarer un depot depuis la fiche n'existait pas.
+  if (!peutLireLesVersements) {
+    return peutDeposerEnNature ? (
+      <InKindDepositPanel
+        enrollmentId={enrollmentId}
+        studentName={studentName}
+      />
+    ) : (
+      <NoPaymentAccessNotice />
+    );
+  }
 
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-36 rounded-lg" />
-        <Skeleton className="h-16 rounded-lg" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-32 rounded-lg" />
       </div>
-    )
+    );
   }
+
+  const nomArticle = (fee: EnrollmentFeeItem) =>
+    fee.option_name ?? fee.category_name;
+  const eleve = studentName?.trim() ? studentName : "cet élève";
 
   return (
     <div className="space-y-4">
-      {/* Hero section */}
-      <Card className="border-0 shadow-sm ring-1 ring-border bg-primary text-primary-foreground">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="grid gap-4 sm:grid-cols-2 flex-1">
-              <div>
-                <p className="text-xs text-primary-foreground/70">Total attendu</p>
-                <p className="text-2xl font-bold">{formatFCFA(totalExpected)}</p>
-              </div>
-              <div className="sm:text-right">
-                <p className="text-xs text-primary-foreground/70">Total payé</p>
-                <p className="text-2xl font-bold">{formatFCFA(totalPaid)}</p>
-              </div>
-            </div>
-            {studentId && feesRemaining > 0 && (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="shrink-0 ml-4"
-                onClick={() => setPaymentOpen(true)}
-              >
-                <Plus className="mr-1.5 h-3.5 w-3.5" />
-                Enregistrer paiement
-              </Button>
-            )}
-          </div>
-          <Progress
-            value={feesRate}
-            className="h-3 bg-primary-foreground/20 [&>div]:bg-primary-foreground"
-          />
-          <p className="mt-2 text-sm text-primary-foreground/80">
-            Reste à payer : <span className="font-semibold">{formatFCFA(feesRemaining)}</span>
-          </p>
-        </CardContent>
-      </Card>
+      <FeeSummaryHero
+        totalExpected={totalExpected}
+        totalPaid={totalPaid}
+        totalRemaining={totalRemaining}
+      />
 
-      {/* Fee details */}
-      {(fees ?? []).length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(fees ?? []).map((fee) => {
-            const st = STATUS_LABEL[fee.status] ?? { label: fee.status, variant: "outline" as const }
-            return (
-              <Card key={fee.id} className="border-0 shadow-sm ring-1 ring-border">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-sm font-semibold truncate">
-                        {fee.option_name ?? fee.category_name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatFCFA(fee.paid)} / {formatFCFA(fee.amount)}
-                      </p>
-                    </div>
-                    <Badge variant={st.variant} className="text-[10px] shrink-0">
-                      {st.label}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted mb-3">
-            <Wallet className="h-6 w-6 text-muted-foreground" />
-          </div>
-          <p className="text-sm text-muted-foreground">Aucun frais associé à cette inscription.</p>
-        </div>
-      )}
+      {/* Placé juste sous la synthèse : « combien reste-t-il ? » appelle
+          immédiatement « et pour quand ? ». Le retard affiché compare ce qui
+          est déjà exigible au versé, jamais le total de l'année. */}
+      <EnrollmentScheduleCard enrollmentId={enrollmentId} />
 
-      {/* Payment modal */}
-      {studentId && (
-        <StudentPaymentModal
-          studentId={studentId}
-          open={paymentOpen}
-          onClose={() => {
-            setPaymentOpen(false)
-            queryClient.invalidateQueries({ queryKey: ["enrollment-fees", enrollmentId] })
-          }}
+      <FeeDiscountsPanel
+        enrollmentId={enrollmentId}
+        studentId={studentId ?? 0}
+        fees={feeList}
+      />
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <RegenerateFeesAction
+          enrollmentIds={[enrollmentId]}
+          subject={`${eleve}, pour cette inscription`}
+          feeLines={feeLines}
         />
-      )}
+        {studentId && totalRemaining > 0 ? (
+          <Button
+            onClick={() => setPaymentOpen(true)}
+            className="h-11 w-full sm:h-10 sm:w-auto"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Enregistrer un paiement
+          </Button>
+        ) : null}
+      </div>
+
+      <EnrollmentFeesBreakdown
+        fees={feeList}
+        onMarkDeposited={(fee) =>
+          depots.demanderDepot({ id: fee.id, name: nomArticle(fee) })
+        }
+        onCancelDeposit={(fee) =>
+          depots.demanderAnnulation({ id: fee.id, name: nomArticle(fee) })
+        }
+        markingFeeId={depots.ligneEnCours}
+      />
+
+      <PaymentHistoryList enrollmentId={enrollmentId} fees={feeList} />
+
+      <InKindDepositDialogs actions={depots} studentName={studentName} />
+
+      {/* L'inscription est connue : on l'encaisse elle, sans la redéduire
+          des frais de l'élève, qui peut en avoir une par année. */}
+      <EnrollmentCheckoutDialog
+        target={paymentOpen ? checkoutTarget(enrollment) : null}
+        onClose={() => {
+          setPaymentOpen(false);
+          queryClient.invalidateQueries({ queryKey: ["students"] });
+          queryClient.invalidateQueries({
+            queryKey: ["payments", "enrollment", enrollmentId],
+          });
+        }}
+      />
     </div>
-  )
+  );
 }

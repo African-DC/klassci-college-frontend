@@ -1,14 +1,31 @@
 "use client"
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { toast } from "sonner"
 import type { CrudApi } from "@/lib/api/createCrudApi"
 import type { PaginatedResponse } from "@/lib/contracts"
+import { dashboardKeys } from "./useDashboard"
+import { pageSuivante } from "./pagination"
 
 interface CrudLabels {
   created: string
   updated: string
   deleted: string
+}
+
+interface CrudOptions<T, TUpdate> {
+  /**
+   * Ce qui se voit tout de suite dans le cache pendant une mise à jour.
+   * Par défaut, le patch est fusionné tel quel. Une ressource dont certains
+   * champs sont calculés côté serveur (ex. les enseignants d'une matière)
+   * retire ces champs ici et laisse l'invalidation les remplacer.
+   */
+  toOptimistic?: (patch: TUpdate) => Partial<T>
 }
 
 export function createCrudHooks<
@@ -19,6 +36,7 @@ export function createCrudHooks<
   resourceKey: string,
   api: CrudApi<T, TCreate, TUpdate>,
   labels: CrudLabels,
+  options: CrudOptions<T, TUpdate> = {},
 ) {
   const keys = {
     all: [resourceKey] as const,
@@ -32,6 +50,49 @@ export function createCrudHooks<
       queryFn: () => api.list(params),
       staleTime: 1000 * 60 * 5,
     })
+  }
+
+  /**
+   * La même liste, chargée au fil du défilement.
+   *
+   * Les pages s'empilent sous une seule clé, et `aplatie` rend la forme
+   * qu'attend `CrudTable` : `total` et `size` viennent de la première page,
+   * `items` de toutes. La table n'a donc pas à savoir d'où viennent ses
+   * lignes.
+   *
+   * `total` reste celui annoncé par le serveur, jamais le nombre de lignes
+   * chargées : c'est ce qui permet au pied de dire « 40 sur 312 » plutôt que
+   * de laisser croire que 40 est le compte.
+   */
+  function useInfiniteList(params: Record<string, unknown> = {}) {
+    const requete = useInfiniteQuery({
+      queryKey: [...keys.list(params), "infinite"] as const,
+      queryFn: ({ pageParam }: { pageParam: number }) =>
+        api.list({ ...params, page: pageParam }),
+      initialPageParam: 1,
+      // La condition d'arrêt vit dans `./pagination`, où elle est testée.
+      getNextPageParam: (derniere: PaginatedResponse<T>, pages: unknown[]) =>
+        pageSuivante(derniere, pages.length),
+      staleTime: 1000 * 60 * 5,
+    })
+
+    const pages = requete.data?.pages
+    const aplatie: PaginatedResponse<T> | undefined = pages?.length
+      ? {
+          ...pages[0],
+          items: pages.flatMap((page) => page.items),
+        }
+      : undefined
+
+    return {
+      ...requete,
+      data: aplatie,
+      scrollInfini: {
+        chargerSuite: () => void requete.fetchNextPage(),
+        resteAcharger: Boolean(requete.hasNextPage),
+        chargeEnCours: requete.isFetchingNextPage,
+      },
+    }
   }
 
   function useDetail(id: number) {
@@ -78,6 +139,9 @@ export function createCrudHooks<
       },
       onSettled: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
+        // Les compteurs en tête de page viennent du résumé, pas de la liste :
+        // sans cela, l'écran affiche six lignes sous une carte qui annonce cinq.
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.summary })
       },
     })
   }
@@ -94,14 +158,17 @@ export function createCrudHooks<
           queryKey: keys.all,
         })
         const previousList = new Map(queries)
+        const patch: Partial<T> = options.toOptimistic
+          ? options.toOptimistic(newData)
+          : (newData as unknown as Partial<T>)
         if (previousDetail) {
-          queryClient.setQueryData(keys.detail(id), { ...previousDetail, ...newData })
+          queryClient.setQueryData(keys.detail(id), { ...previousDetail, ...patch })
         }
         for (const [key, old] of queries) {
           if (!old?.items) continue
           queryClient.setQueryData(key, {
             ...old,
-            items: old.items.map((s) => (s.id === id ? { ...s, ...newData } : s)),
+            items: old.items.map((s) => (s.id === id ? { ...s, ...patch } : s)),
           })
         }
         return { previousDetail, previousList }
@@ -123,6 +190,7 @@ export function createCrudHooks<
       onSettled: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
         queryClient.invalidateQueries({ queryKey: keys.detail(id) })
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.summary })
       },
     })
   }
@@ -160,9 +228,12 @@ export function createCrudHooks<
       },
       onSettled: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
+        // Les compteurs en tête de page viennent du résumé, pas de la liste :
+        // sans cela, l'écran affiche six lignes sous une carte qui annonce cinq.
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.summary })
       },
     })
   }
 
-  return { keys, useList, useDetail, useCreate, useUpdate, useDelete }
+  return { keys, useList, useInfiniteList, useDetail, useCreate, useUpdate, useDelete }
 }

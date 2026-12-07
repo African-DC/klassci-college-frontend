@@ -9,6 +9,7 @@ import { createCrudHooks } from "./createCrudHooks"
 const {
   keys: parentKeys,
   useList,
+  useInfiniteList,
   useDetail,
   useCreate,
   useUpdate,
@@ -21,10 +22,20 @@ const {
 
 export { parentKeys }
 export const useParents = useList
+export const useInfiniteParents = useInfiniteList
 export const useParent = useDetail
 export const useCreateParent = useCreate
 export const useUpdateParent = useUpdate
 export const useDeleteParent = useDelete
+
+export function useParentFull(parentId: number | undefined) {
+  return useQuery({
+    queryKey: ["parent", parentId, "full"],
+    queryFn: () => parentsApi.getFull(parentId as number),
+    enabled: !!parentId,
+    staleTime: 1000 * 60 * 5,
+  })
+}
 
 export function useStudentParents(studentId: number | undefined) {
   return useQuery({

@@ -1,14 +1,54 @@
+import { z } from "zod"
+import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
+import { normalizeScheduleEvent } from "@/lib/api/schedule-events"
+import { dayToFr } from "@/lib/timetable/days"
+import type { ScheduleEvent } from "@/lib/contracts/schedule-events"
 import { apiFetch, apiFetchBlob, safeValidate } from "./client"
+import { cashRemaining } from "@/lib/contracts/payment"
+import { mapFeeStatus } from "./student-portal"
 import {
   ParentDashboardSchema,
   ParentChildGradesResponseSchema,
-  ParentChildFeesResponseSchema,
   ParentChildBulletinsResponseSchema,
   type ParentDashboard,
   type ParentChildGradesResponse,
   type ParentChildFeesResponse,
   type ParentChildBulletinsResponse,
 } from "@/lib/contracts/parent-portal"
+
+// Le BE /parent/children/{id}/fees renvoie {student_id, enrollment_id,
+// total_due, total_paid, fees:[{id, category_name, amount, status, payments}]}.
+// On valide cette forme puis on la normalise vers le contrat UI.
+const ParentFeeRawSchema = z.object({
+  id: z.number(),
+  category_name: z.string(),
+  amount: z.coerce.number(),
+  status: z.string(),
+  payments: z.array(z.object({ amount: z.coerce.number() }).passthrough()).default([]),
+})
+const ParentChildFeesRawSchema = z.object({
+  student_id: z.number(),
+  enrollment_id: z.number().nullable().optional(),
+  total_due: z.coerce.number(),
+  total_paid: z.coerce.number(),
+  fees: z.array(ParentFeeRawSchema).default([]),
+  upcoming: z.array(UpcomingEnrollmentFeesSchema).default([]),
+})
+
+const ChildTimetableRawSchema = z.object({
+  student_id: z.number(),
+  class_name: z.string(),
+  slots: z.array(z.object({
+    id: z.number(),
+    day: z.string(),
+    start_time: z.string(),
+    end_time: z.string(),
+    subject_name: z.string(),
+    teacher_name: z.string(),
+    room_name: z.string().nullish(),
+  })),
+  events: z.array(z.unknown()).nullish(),
+})
 
 export interface ChildTimetableSlot {
   id: number
@@ -24,6 +64,7 @@ export interface ChildTimetableResponse {
   student_id: number
   class_name: string
   slots: ChildTimetableSlot[]
+  events?: ScheduleEvent[]
 }
 
 // Extrait l'item de la réponse API, qu'elle soit { data: T } ou T directement
@@ -48,10 +89,32 @@ export const parentPortalApi = {
     return safeValidate(ParentChildGradesResponseSchema, unwrapResponse(res), `GET /parent/children/${childId}/grades`)
   },
 
-  // Frais d'un enfant
+  // Frais d'un enfant — normalise la réponse BE vers le contrat UI.
   getChildFees: async (childId: number): Promise<ParentChildFeesResponse> => {
     const res = await apiFetch<unknown>(`/parent/children/${childId}/fees`)
-    return safeValidate(ParentChildFeesResponseSchema, unwrapResponse(res), `GET /parent/children/${childId}/fees`)
+    const raw = safeValidate(ParentChildFeesRawSchema, unwrapResponse(res), `GET /parent/children/${childId}/fees`)
+    const fees = (raw.fees ?? []).map((f) => {
+      const paid = (f.payments ?? []).reduce((sum, p) => sum + p.amount, 0)
+      return {
+        id: f.id,
+        category_name: f.category_name,
+        total_amount: f.amount,
+        paid_amount: paid,
+        remaining: cashRemaining(f.status, f.amount, paid),
+        status: mapFeeStatus(f.status),
+        last_payment_date: null,
+      }
+    })
+    return {
+      child_name: null,
+      class_name: null,
+      academic_year: null,
+      total_expected: raw.total_due,
+      total_paid: raw.total_paid,
+      total_remaining: fees.reduce((sum, f) => sum + f.remaining, 0),
+      fees,
+      upcoming: raw.upcoming,
+    }
   },
 
   // Bulletins d'un enfant
@@ -60,14 +123,34 @@ export const parentPortalApi = {
     return safeValidate(ParentChildBulletinsResponseSchema, unwrapResponse(res), `GET /parent/children/${childId}/bulletins`)
   },
 
-  // Télécharger un bulletin en PDF
-  downloadChildBulletinPdf: async (bulletinId: number): Promise<Blob> => {
-    return apiFetchBlob(`/reports/bulletins/${bulletinId}/pdf`)
+  /**
+   * Télécharger le bulletin d'un enfant en PDF.
+   *
+   * Passe par le portail parent, pas par `/reports/bulletins/{id}/pdf` :
+   * cette route-là est gardée par `reports:read`, un droit qui ouvre les
+   * bulletins de toute l'école et qu'un parent n'a pas. Le téléchargement
+   * répondait donc 403 alors que le bulletin s'affichait bien. Ici, la garde
+   * est le lien de filiation, d'où l'identifiant de l'enfant dans l'adresse.
+   */
+  downloadChildBulletinPdf: async (childId: number, bulletinId: number): Promise<Blob> => {
+    return apiFetchBlob(`/parent/children/${childId}/bulletins/${bulletinId}/pdf`)
   },
 
   // Emploi du temps d'un enfant
   getChildTimetable: async (childId: number): Promise<ChildTimetableResponse> => {
     const res = await apiFetch<unknown>(`/parent/children/${childId}/timetable`)
-    return unwrapResponse(res) as ChildTimetableResponse
+    const raw = safeValidate(ChildTimetableRawSchema, unwrapResponse(res), `GET /parent/children/${childId}/timetable`)
+    return {
+      student_id: raw.student_id,
+      class_name: raw.class_name,
+      slots: raw.slots.map(slot => ({
+        ...slot,
+        day: dayToFr(slot.day),
+        start_time: slot.start_time.slice(0, 5),
+        end_time: slot.end_time.slice(0, 5),
+        room_name: slot.room_name ?? null,
+      })),
+      events: (raw.events ?? []).map(normalizeScheduleEvent),
+    }
   },
 }

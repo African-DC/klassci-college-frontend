@@ -4,6 +4,9 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { StudentUpdateSchema, type StudentUpdate } from "@/lib/contracts/student"
 import { useStudent, useUpdateStudent } from "@/lib/hooks/useStudents"
+import { DuplicateWarning } from "@/components/shared/DuplicateWarning"
+import { useFormDuplicates } from "@/lib/hooks/useFormDuplicates"
+import { NationalityField } from "@/components/forms/NationalityField"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -50,10 +53,20 @@ function EditForm({ studentId, onClose }: { studentId: number; onClose: () => vo
           last_name: student.last_name,
           enrollment_number: student.enrollment_number ?? undefined,
           birth_date: student.birth_date ?? undefined,
+          birth_place: student.birth_place ?? undefined,
+          nationality: student.nationality ?? null,
           genre: student.genre ?? undefined,
         }
       : undefined,
   })
+
+  // Appelés avant le retour anticipé : un hook conditionnel change l'ordre
+  // des hooks d'un rendu à l'autre, et React ne le pardonne pas.
+  //
+  // `exclude_student_id` : sans lui, corriger une faute de frappe sur un nom
+  // ferait signaler la fiche à elle-même, et l'avertissement deviendrait un
+  // bruit qu'on apprend à cliquer sans lire.
+  const duplicates = useFormDuplicates(form, { excludeStudentId: studentId })
 
   if (isLoading || !student) return <EditFormSkeleton />
 
@@ -64,6 +77,14 @@ function EditForm({ studentId, onClose }: { studentId: number; onClose: () => vo
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        {/* Pas d'`action` ici : la fiche modifiée s'exclut elle-même, donc la
+            match est toujours un AUTRE élève. « Enregistrer en
+            créerait un second » serait faux, et une secrétaire qui le croit
+            renonce à une correction de nom légitime. */}
+        <DuplicateWarning
+          {...duplicates}
+        />
+
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -130,19 +151,37 @@ function EditForm({ studentId, onClose }: { studentId: number; onClose: () => vo
           />
         </div>
 
-        <FormField
-          control={form.control}
-          name="birth_date"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Date de naissance</FormLabel>
-              <FormControl>
-                <Input type="date" className="h-11" {...field} value={field.value ?? ""} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="birth_date"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Date de naissance</FormLabel>
+                <FormControl>
+                  <Input type="date" className="h-11" {...field} value={field.value ?? ""} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="birth_place"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lieu de naissance</FormLabel>
+                <FormControl>
+                  <Input placeholder="Ex : Bouaké" className="h-11" {...field} value={field.value ?? ""} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <NationalityField control={form.control} name="nationality" />
 
         {error && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3">

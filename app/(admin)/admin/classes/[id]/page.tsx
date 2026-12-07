@@ -2,9 +2,12 @@ import { ClassDetailClient } from "@/components/admin/classes/ClassDetailClient"
 
 interface ClassDetailPageProps {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string | string[] }>
 }
 
-export default async function ClassDetailPage({ params }: ClassDetailPageProps) {
+export default async function ClassDetailPage({ params, searchParams }: ClassDetailPageProps) {
   const { id } = await params
-  return <ClassDetailClient classId={Number(id)} />
+  const { tab } = await searchParams
+  const initialTab = tab === "students" || tab === "timetable" ? tab : "overview"
+  return <ClassDetailClient key={`${id}:${initialTab}`} classId={Number(id)} initialTab={initialTab} />
 }
