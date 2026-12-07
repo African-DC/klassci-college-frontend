@@ -1,82 +1,122 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { useDebounce } from "@/lib/hooks/useDebounce"
-import type { PaymentListParams, PaymentMethod, PaymentStatus } from "@/lib/contracts/payment"
+import { useCallback, useMemo } from "react"
+import { useFiltresUrl } from "@/lib/hooks/useFiltresUrl"
+import { todayLocal, type PaymentScope } from "@/lib/payment-accounting-scope"
+import {
+  CLES_JOURNAL,
+  lireEtatJournal,
+  paramsFiltres,
+  type CleJournal,
+  type PaymentFilters,
+  type ValeursJournal,
+} from "@/lib/payment-journal-url"
 
-/** L'état des sept filtres du journal des versements, en un seul objet. */
-export interface PaymentFilters {
-  search: string
-  status?: PaymentStatus
-  method?: PaymentMethod
-  category?: string
-  cashier?: string
-  fundingOrganization?: number
-  classId?: number
-  studentId?: number
-  dateFrom: string
-  dateTo: string
+export type { PaymentFilters } from "@/lib/payment-journal-url"
+
+/** La clé d'adresse de chaque filtre de versement. */
+const CLE_FILTRE: Record<keyof PaymentFilters, CleJournal> = {
+  search: "q",
+  status: "statut",
+  method: "methode",
+  fundingOrganization: "financeur",
+  classId: "classe",
+  studentId: "eleve",
+  category: "categorie",
+  cashier: "encaisseur",
+  dateFrom: "du",
+  dateTo: "au",
 }
 
-const EMPTY: PaymentFilters = { search: "", dateFrom: "", dateTo: "" }
+type Modifs = Partial<Record<CleJournal, string | undefined>>
 
 /**
- * Les filtres du journal, et ce que le serveur doit en recevoir.
+ * Les filtres du journal, portés par l'adresse.
  *
- * Ils vivaient en sept `useState` dans la page, avec la construction des
- * paramètres, le compte des filtres actifs et la réinitialisation dispersés
- * autour. Réunis ici, ils forment un seul état cohérent : ajouter un filtre
- * demande une clé, pas quatre modifications à quatre endroits.
+ * Reload, retour arrière et lien partagé gardent le même écran : c'est pour
+ * cela que l'état ne vit plus en mémoire. Les choix discrets (un statut, un
+ * financeur) entrent dans l'historique ; la recherche et les dates saisies
+ * au clavier le remplacent, pour que le bouton retour ne défasse pas une frappe
+ * à la fois.
  *
- * La période part au serveur : la filtrer dans le navigateur ne trierait que
- * la page affichée, et l'export qui suit ne dirait pas la même chose que
- * l'écran.
- *
- * L'année scolaire n'est pas ici : c'est le périmètre de la page, pas un
- * filtre qu'on réinitialise. Elle vit à côté, comme sur l'écran des frais.
+ * Périmètre et année passent par le même canal : ce sont des filtres, pas un
+ * décor. Un écran qui reste sur l'année précédente sans le dire fausse ses totaux.
  */
 export function usePaymentFilters() {
-  const [filters, setFilters] = useState<PaymentFilters>(EMPTY)
-  const debouncedSearch = useDebounce(filters.search)
+  const { valeurs, set } = useFiltresUrl(CLES_JOURNAL)
+  const v = valeurs as ValeursJournal
 
-  const params = useMemo<PaymentListParams>(
-    () => ({
-      ...(filters.status && { status: filters.status }),
-      ...(filters.method && { method: filters.method }),
-      ...(debouncedSearch && { search: debouncedSearch }),
-      ...(filters.category && { fee_category_id: Number(filters.category) }),
-      ...(filters.cashier && { received_by: Number(filters.cashier) }),
-      ...(filters.fundingOrganization && { funding_organization_id: filters.fundingOrganization }),
-      ...(filters.classId && { class_id: filters.classId }),
-      ...(filters.studentId && { student_id: filters.studentId }),
-      ...(filters.dateFrom && { date_from: `${filters.dateFrom}T00:00:00` }),
-      ...(filters.dateTo && { date_to: `${filters.dateTo}T23:59:59` }),
-    }),
-    [filters, debouncedSearch],
+  const etat = useMemo(() => lireEtatJournal(v, todayLocal()), [v])
+
+  const setFiltre = useCallback(
+    <K extends keyof PaymentFilters>(
+      cle: K,
+      valeur: PaymentFilters[K],
+      options: { historique?: boolean } = {},
+    ) => {
+      const texte = valeur === undefined || valeur === null || valeur === "" ? undefined : String(valeur)
+      // Changer de classe rend l'élève choisi possiblement absent : on le retire.
+      const suite: Modifs = cle === "classId" ? { eleve: undefined } : {}
+      set({ [CLE_FILTRE[cle]]: texte, ...suite } as Modifs, options)
+    },
+    [set],
   )
 
-  // La recherche ne compte pas : elle a son propre champ, visible et effaçable.
-  const activeCount = [
-    filters.status,
-    filters.method,
-    filters.category,
-    filters.cashier,
-    filters.fundingOrganization,
-    filters.classId,
-    filters.studentId,
-    filters.dateFrom,
-    filters.dateTo,
-  ].filter(Boolean).length
+  const setPerimetre = useCallback(
+    (perimetre: PaymentScope) => {
+      // Une période en dates ne doit pas survivre à un passage à « toutes années ».
+      const dates: Modifs = perimetre === "current_year" ? {} : { du: undefined, au: undefined }
+      set({ perimetre: perimetre === "current_year" ? undefined : perimetre, ...dates })
+    },
+    [set],
+  )
+
+  const setAnnee = useCallback(
+    (anneeId: number | undefined) => set({ annee: anneeId ? String(anneeId) : undefined }),
+    [set],
+  )
+
+  const setJourComptable = useCallback(
+    (jour: string) => set({ date: jour }, { historique: false }),
+    [set],
+  )
+
+  /** Retire une seule puce, et ce qui ne tient pas sans elle. */
+  const retirer = useCallback(
+    (cle: CleJournal) => {
+      const suite: Modifs = cle === "du" ? { au: undefined } : cle === "classe" ? { eleve: undefined } : {}
+      set({ [cle]: undefined, ...suite })
+    },
+    [set],
+  )
+
+  /** Tout effacer : recherche et statut compris. */
+  const reset = useCallback(() => {
+    set(Object.fromEntries(CLES_JOURNAL.map((cle) => [cle, undefined])) as Modifs)
+  }, [set])
+
+  /** La feuille « Filtres » seule : la recherche et le statut, visibles dans la barre, restent. */
+  const resetFeuille = useCallback(() => {
+    const feuille = CLES_JOURNAL.filter((cle) => cle !== "q" && cle !== "statut")
+    set(Object.fromEntries(feuille.map((cle) => [cle, undefined])) as Modifs)
+  }, [set])
 
   return {
-    filters,
-    /** Modifie un filtre sans toucher aux autres. */
-    set: <K extends keyof PaymentFilters>(key: K, value: PaymentFilters[K]) =>
-      setFilters((f) => ({ ...f, ...(key === "classId" && f.classId !== value ? { studentId: undefined } : {}), [key]: value })),
-    reset: () => setFilters(EMPTY),
-    params,
-    activeCount,
+    etat,
+    filters: etat.filters,
+    scope: etat.scope as PaymentScope,
+    pickedYearId: etat.pickedYearId,
+    accountingDate: etat.accountingDate,
+    valeurs: v,
+    params: paramsFiltres(etat.filters),
+    setFiltre,
+    setPerimetre,
+    setAnnee,
+    setJourComptable,
+    retirer,
+    reset,
+    resetFeuille,
   }
 }
 
-export type PaymentFiltersControls = ReturnType<typeof usePaymentFilters>
+export type PaymentJournal = ReturnType<typeof usePaymentFilters>

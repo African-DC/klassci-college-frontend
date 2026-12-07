@@ -36,6 +36,7 @@ export function PaymentsCardList({
         return (
           <div
             key={payment.id}
+            data-testid="paiement-carte"
             className="overflow-hidden rounded-lg border bg-card"
           >
             <button

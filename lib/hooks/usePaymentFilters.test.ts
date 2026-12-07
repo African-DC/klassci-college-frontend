@@ -1,112 +1,165 @@
 /**
- * Les filtres décident de ce que le serveur renvoie : ils se testent.
+ * Les filtres du journal vivent dans l'adresse : ils se testent contre elle.
  *
- * Ces sept états vivaient dispersés dans la page, avec la construction des
- * paramètres à un endroit, le compte des filtres actifs à un autre et la
- * réinitialisation à un troisième. Réunis, ils deviennent vérifiables — et
- * c'est la construction des paramètres qui compte, puisqu'une clé oubliée ne
- * casse rien à l'écran : elle renvoie simplement les mauvais versements.
+ * Le routeur est remplacé par une adresse en mémoire. Ce qui compte est ce
+ * que la page envoie au serveur, et ce qu'elle écrit dans l'URL : une clé
+ * oubliée ne casse rien à l'écran, elle renvoie les mauvais versements, ou
+ * fait perdre un lien partagé.
  */
 
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { usePaymentFilters } from "./usePaymentFilters"
 
-afterEach(() => { vi.useRealTimers() })
+const routeur = vi.hoisted(() => ({
+  adresse: "",
+  push: vi.fn(),
+  replace: vi.fn(),
+}))
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/payments",
+  useRouter: () => ({
+    push: (url: string, options?: unknown) => {
+      routeur.push(url, options)
+      routeur.adresse = url.split("?")[1] ?? ""
+    },
+    replace: (url: string, options?: unknown) => {
+      routeur.replace(url, options)
+      routeur.adresse = url.split("?")[1] ?? ""
+    },
+  }),
+  useSearchParams: () => new URLSearchParams(routeur.adresse),
+}))
+
+/** Rend le hook, applique une action, puis relit l'état issu de l'adresse. */
+function tenir() {
+  const rendu = renderHook(() => usePaymentFilters())
+  return {
+    lire: () => rendu.result.current,
+    agir: (action: (h: ReturnType<typeof usePaymentFilters>) => void) => {
+      act(() => action(rendu.result.current))
+      rendu.rerender()
+    },
+  }
+}
+
+beforeEach(() => {
+  routeur.adresse = ""
+  routeur.push.mockClear()
+  routeur.replace.mockClear()
+})
 
 describe("les filtres du journal des versements", () => {
   it("ne demande rien au serveur tant qu'on n'a rien choisi", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    expect(result.current.params).toEqual({})
-    expect(result.current.activeCount).toBe(0)
+    const { lire } = tenir()
+    expect(lire().params).toEqual({})
+    expect(lire().scope).toBe("current_year")
   })
 
   it("borne la période sur la journée entière, pas sur minuit", () => {
     // Sans les heures, « au 21 août » exclurait tout ce qui a été encaissé ce jour-là.
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("dateFrom", "2026-08-21") })
-    act(() => { result.current.set("dateTo", "2026-08-21") })
-    expect(result.current.params).toMatchObject({
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("dateFrom", "2026-08-21"))
+    agir((h) => h.setFiltre("dateTo", "2026-08-21"))
+    expect(lire().params).toMatchObject({
       date_from: "2026-08-21T00:00:00",
       date_to: "2026-08-21T23:59:59",
     })
   })
 
-  it("convertit en nombre ce que les listes déroulantes rendent en texte", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("category", "7") })
-    act(() => { result.current.set("cashier", "55") })
-    expect(result.current.params).toMatchObject({ fee_category_id: 7, received_by: 55 })
+  it("lit en nombre ce que l'adresse porte en texte", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("category", "7"))
+    agir((h) => h.setFiltre("cashier", "55"))
+    expect(lire().params).toMatchObject({ fee_category_id: 7, received_by: 55 })
   })
 
-  it("envoie la recherche au serveur, une fois la frappe terminée", () => {
-    // La recherche est le seul filtre qui passe par un debounce : son câblage
-    // differe de celui des six autres, donc c'est le seul qu'un test de
-    // « le filtre arrive-t-il dans les paramètres ? » pouvait manquer.
-    vi.useFakeTimers()
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("search", "Aminata") })
-    expect(result.current.params).toEqual({})
-    act(() => { vi.advanceTimersByTime(300) })
-    expect(result.current.params).toMatchObject({ search: "Aminata" })
+  it("écrit le filtre dans l'adresse, et l'adresse le relit", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("status", "completed"))
+    expect(routeur.push).toHaveBeenLastCalledWith("/admin/payments?statut=completed", { scroll: false })
+    expect(lire().filters.status).toBe("completed")
   })
 
-  it("retire la clé des paramètres quand on revient à « tous »", () => {
-    // « Tous les statuts » passe undefined : il doit effacer la clé, pas
-    // envoyer status=undefined au serveur.
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("status", "completed") })
-    expect(result.current.params).toHaveProperty("status")
-    act(() => { result.current.set("status", undefined) })
-    expect(result.current.params).toEqual({})
+  it("une frappe dans la recherche remplace l'entrée d'historique au lieu de l'empiler", () => {
+    const { agir } = tenir()
+    agir((h) => h.setFiltre("search", "Aminata", { historique: false }))
+    expect(routeur.replace).toHaveBeenCalledWith("/admin/payments?q=Aminata", { scroll: false })
+    expect(routeur.push).not.toHaveBeenCalled()
   })
 
-  it("ne compte pas la recherche parmi les filtres actifs", () => {
-    // Elle a son propre champ, visible et effaçable : l'ajouter au compteur
-    // ferait clignoter « Réinitialiser (1) » à la première lettre tapée.
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("search", "Aminata") })
-    expect(result.current.activeCount).toBe(0)
-    act(() => { result.current.set("status", "cancelled") })
-    expect(result.current.activeCount).toBe(1)
+  it("efface la clé de l'adresse quand on revient à « tous »", () => {
+    // « Tous les statuts » passe undefined : la clé disparaît, elle ne reste pas vide.
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("status", "completed"))
+    expect(lire().params).toHaveProperty("status")
+    agir((h) => h.setFiltre("status", undefined))
+    expect(routeur.adresse).toBe("")
+    expect(lire().params).toEqual({})
+  })
+
+  it("garde les paramètres qui ne sont pas à lui", () => {
+    // L'écran ne possède pas toute l'adresse : un paramètre étranger survit.
+    routeur.adresse = "utm=bulletin"
+    const { agir } = tenir()
+    agir((h) => h.setFiltre("method", "cash"))
+    expect(routeur.adresse).toContain("utm=bulletin")
+    expect(routeur.adresse).toContain("methode=cash")
   })
 
   it("modifie un filtre sans effacer les autres", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("status", "completed") })
-    act(() => { result.current.set("method", "cash") })
-    expect(result.current.params).toMatchObject({ status: "completed", method: "cash" })
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("status", "completed"))
+    agir((h) => h.setFiltre("method", "cash"))
+    expect(lire().params).toMatchObject({ status: "completed", method: "cash" })
   })
 
-  it("transmet l'identifiant exact du financeur et le réinitialise", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("fundingOrganization", 42) })
-    expect(result.current.params).toEqual({ funding_organization_id: 42 })
-    expect(result.current.activeCount).toBe(1)
-    act(() => { result.current.reset() })
-    expect(result.current.params).toEqual({})
-    expect(result.current.activeCount).toBe(0)
+  it("transmet l'identifiant exact du financeur, et le retire au reset", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("fundingOrganization", 42))
+    expect(lire().params).toEqual({ funding_organization_id: 42 })
+    agir((h) => h.reset())
+    expect(lire().params).toEqual({})
+    expect(routeur.adresse).toBe("")
   })
 
-  it("envoie classe et élève exacts et efface l'élève au changement de classe", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("classId", 2) })
-    act(() => { result.current.set("studentId", 42) })
-    expect(result.current.params).toEqual({ class_id: 2, student_id: 42 })
-    expect(result.current.activeCount).toBe(2)
-    act(() => { result.current.set("classId", 3) })
-    expect(result.current.params).toEqual({ class_id: 3 })
-    act(() => { result.current.reset() })
-    expect(result.current.params).toEqual({})
+  it("efface l'élève choisi quand on change de classe", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("classId", 2))
+    agir((h) => h.setFiltre("studentId", 42))
+    expect(lire().params).toEqual({ class_id: 2, student_id: 42 })
+    agir((h) => h.setFiltre("classId", 3))
+    expect(lire().params).toEqual({ class_id: 3 })
   })
 
-  it("remet tout à zéro d'un seul geste", () => {
-    const { result } = renderHook(() => usePaymentFilters())
-    act(() => { result.current.set("status", "completed") })
-    act(() => { result.current.set("dateFrom", "2026-08-01") })
-    act(() => { result.current.reset() })
-    expect(result.current.params).toEqual({})
-    expect(result.current.activeCount).toBe(0)
-    expect(result.current.filters.search).toBe("")
+  it("retire une seule puce, et la date de fin avec celle de début", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("dateFrom", "2026-08-01"))
+    agir((h) => h.setFiltre("dateTo", "2026-08-31"))
+    agir((h) => h.setFiltre("status", "pending"))
+    agir((h) => h.retirer("du"))
+    expect(lire().filters.dateFrom).toBe("")
+    expect(lire().filters.dateTo).toBe("")
+    expect(lire().filters.status).toBe("pending")
+  })
+
+  it("passer à « toutes années » retire les dates qui ne s'y appliquent plus", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("dateFrom", "2026-08-01"))
+    agir((h) => h.setPerimetre("all"))
+    expect(lire().scope).toBe("all")
+    expect(lire().filters.dateFrom).toBe("")
+  })
+
+  it("remet tout à zéro d'un seul geste, périmètre et année compris", () => {
+    const { agir, lire } = tenir()
+    agir((h) => h.setFiltre("status", "completed"))
+    agir((h) => h.setPerimetre("today"))
+    agir((h) => h.setAnnee(9))
+    agir((h) => h.reset())
+    expect(lire().params).toEqual({})
+    expect(lire().scope).toBe("current_year")
+    expect(lire().pickedYearId).toBeUndefined()
   })
 })
