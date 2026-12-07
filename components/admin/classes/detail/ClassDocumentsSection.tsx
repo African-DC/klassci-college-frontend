@@ -26,7 +26,6 @@ import { GradeSheetDocRow } from "./GradeSheetDocRow"
 import { ClassRosterExcelButton } from "./ClassRosterExcelButton"
 import { RosterFilterControls } from "./RosterFilterControls"
 import type { RosterFilters } from "./roster-filters"
-import { fetchClassRosterWord } from "./class-downloads"
 import { InformationSheetDocRow } from "../information-sheet/InformationSheetDocRow"
 
 /**
