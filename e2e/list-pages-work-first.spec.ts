@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test'
 import { TEST_USERS, loginAs } from './helpers/auth'
 
 /**
@@ -98,6 +98,11 @@ async function mockPaiements(page: Page, requetes: string[] = [], echec = false)
   })
 }
 
+/** Joint l'écran au rapport : une ergonomie se juge à l'œil, pas seulement au pixel. */
+async function capturer(page: Page, info: TestInfo, nom: string) {
+  await info.attach(nom, { body: await page.screenshot(), contentType: 'image/png' })
+}
+
 test.describe('Pages de liste : la liste passe avant tout', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
@@ -110,12 +115,13 @@ test.describe('Pages de liste : la liste passe avant tout', () => {
 
         const premiere = vue.mode === 'bureau' ? cible.premiereLigne.bureau : cible.premiereLigne.telephone
 
-        test('la première ligne est entière dans l’écran, sans défilement', async ({ page }) => {
+        test('la première ligne est entière dans l’écran, sans défilement', async ({ page }, info) => {
           await mockPaiements(page)
           await page.goto(cible.chemin)
 
           const ligne = page.locator(`${premiere}:visible`).first()
           await expect(ligne).toBeVisible({ timeout: 15_000 })
+          await capturer(page, info, `${cible.nom}, ${vue.nom}`)
           const boite = await ligne.boundingBox()
           const ecran = page.viewportSize()
           expect(boite).not.toBeNull()
@@ -184,14 +190,19 @@ test.describe('Journal des paiements : comportements', () => {
     expect(requetes.some((url) => url.includes('status=pending'))).toBe(true)
   })
 
-  test('un clic sur un financeur filtre la liste et referme la feuille', async ({ page }) => {
+  test('un clic sur un financeur filtre la liste et referme la feuille', async ({ page }, info) => {
     const requetes: string[] = []
     await mockPaiements(page, requetes)
     await page.goto('/admin/payments')
 
     await page.getByRole('button', { name: /Prises en charge \(30\)/ }).click()
     const feuille = page.getByRole('dialog')
-    await feuille.getByRole('button', { name: /Voir ses versements/ }).first().click()
+    const organisme = feuille.getByRole('button', { name: /Voir ses versements/ }).first()
+    await expect(organisme).toBeVisible()
+    await capturer(page, info, 'prises en charge, bureau')
+    await page.setViewportSize({ width: 360, height: 800 })
+    await capturer(page, info, 'prises en charge, téléphone')
+    await organisme.click()
 
     await expect(feuille).toBeHidden()
     await expect(page).toHaveURL(/financeur=\d+/)
