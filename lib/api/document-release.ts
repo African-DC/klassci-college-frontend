@@ -6,8 +6,11 @@ import { apiFetch, safeValidate } from "./client"
 
 export const documentReleaseApi = {
   /** Dit si les documents de cet élève sortiraient, et sinon de combien. */
-  status: async (studentId: number): Promise<DocumentReleaseStatus> => {
-    const json = await apiFetch<unknown>(`/students/${studentId}/documents/release-status`)
+  status: async (studentId: number, accessToken?: string, signal?: AbortSignal): Promise<DocumentReleaseStatus> => {
+    const json = await apiFetch<unknown>(`/students/${studentId}/documents/release-status`, {
+      ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" as const } : {}),
+      signal,
+    })
     return safeValidate(
       DocumentReleaseStatusSchema,
       json,

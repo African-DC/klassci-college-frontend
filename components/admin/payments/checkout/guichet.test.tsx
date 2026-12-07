@@ -143,6 +143,22 @@ const versement: Payment = {
 } as Payment
 
 describe("l'écran de reçu", () => {
+  it.each([
+    ["pending", "Prise en charge en attente de validation"],
+    ["cancelled", "Prise en charge annulée"],
+    ["refunded", "Prise en charge remboursée"],
+    ["failed", "Prise en charge non aboutie"],
+  ] as const)("ne présente pas une prise en charge %s comme encaissée", (status, label) => {
+    droits.liste = ["enrollments:validate"]
+    render(avecRequetes(<PaymentSuccessPanel
+      payment={{ ...versement, method: "institutional_funding", status, funding_organization_name: "Mairie" }}
+      studentName="X" onDone={() => {}} />))
+    expect(screen.getByText(label)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /imprimer le reçu/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Valider l.inscription/ })).toBeNull()
+    expect(screen.queryByText("Versement enregistré")).toBeNull()
+  })
+
   it("met le reçu, la répartition et le reste à payer sous les yeux", () => {
     render(
       avecRequetes(

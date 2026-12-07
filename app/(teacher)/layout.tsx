@@ -1,3 +1,4 @@
+import { TeacherSpotlight } from "@/components/spotlight/TeacherSpotlight"
 import { PortalShell } from "@/components/shared/PortalShell"
 import { TeacherNav, TeacherSidebar } from "@/components/shared/TeacherNav"
 
@@ -14,6 +15,7 @@ export default function TeacherLayout({
       label="Enseignant"
       nav={<TeacherNav />}
       sidebar={<TeacherSidebar />}
+      search={<TeacherSpotlight />}
     >
       {children}
     </PortalShell>

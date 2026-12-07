@@ -22,6 +22,14 @@ import { PaginatedResponseSchema, type PaginatedResponse } from "@/lib/contracts
 const PaginatedPaymentSchema = PaginatedResponseSchema(PaymentSchema)
 const PaymentArraySchema = z.array(PaymentSchema)
 const CashierArraySchema = z.array(CashierOptionSchema)
+const JournalDimensionPageSchema = z.object({
+  items: z.array(z.object({ id: z.number(), name: z.string(), detail: z.string().nullish() })),
+  total: z.number(), page: z.number(), size: z.number(),
+})
+const FundingOptionPageSchema = z.object({
+  items: z.array(z.object({ id: z.number(), name: z.string(), category_name: z.string() })),
+  total: z.number(), page: z.number(), size: z.number(),
+})
 
 /** Sérialise les filtres d'écran en query string, en ignorant les vides. */
 function toQuery(params: Record<string, string | number | boolean | undefined>): string {
@@ -51,6 +59,22 @@ function unwrapPayment(json: unknown): unknown {
 }
 
 export const paymentsApi = {
+  journalDimensions: async (kind: "classes" | "students", q: string, page: number,
+    scope: { academic_year_id?: number; linked_year_only?: boolean; class_id?: number } = {}) => {
+    const url = `/payments/journal-dimensions/${kind}${toQuery({ q, page, size: 25, ...scope })}`
+    return safeValidate(JournalDimensionPageSchema, await apiFetch<unknown>(url), url)
+  },
+  fundingOptions: async (q: string, page: number, historical = false) => {
+    const endpoint = historical ? "journal-funding-organizations" : "funding-organizations"
+    const url = `/payments/${endpoint}${toQuery({ q, page, size: 25 })}`
+    return safeValidate(FundingOptionPageSchema, await apiFetch<unknown>(url), url)
+  },
+  fundingDecision: async (id: number, decision: "validate" | "reject", reason: string): Promise<Payment> => {
+    const url = `/payments/${id}/funding-${decision}`
+    return safeValidate(PaymentSchema, unwrapPayment(await apiFetch<unknown>(url, {
+      method: "POST", body: JSON.stringify({ reason }),
+    })), url)
+  },
   // Les moyens de paiement que l'utilisateur courant peut reellement saisir.
   // Croise ce que l'ecole accepte et ce que son profil autorise : le selecteur
   // se remplit d'ici plutot que d'une liste figee, pour ne jamais proposer un
@@ -251,7 +275,7 @@ export const paymentsApi = {
   // plus que l'écran.
   downloadJournal: (
     params: PaymentListParams = {},
-    format: "pdf" | "xlsx" = "pdf",
+    format: "pdf" | "xlsx" | "csv" = "pdf",
   ): Promise<Blob> => {
     // La pagination reste à l'écran : un journal se lit en entier, et un
     // document qui ne couvrirait que la page affichée annoncerait un total

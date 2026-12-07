@@ -7,6 +7,7 @@ import {
   Receipt, FileSpreadsheet, Loader2,
 } from "lucide-react"
 import { toast } from "sonner"
+import { usePermissions } from "@/lib/hooks/usePermissions"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { buildAccountingScope, isValidAccountingDate, scopeTitle, todayLocal, type PaymentScope } from "@/lib/payment-accounting-scope"
@@ -22,6 +23,7 @@ import { PaymentConfirmDialog, type PaymentConfirmAction } from "@/components/ad
 import { PaymentReceiptDialog } from "@/components/admin/payments/PaymentReceiptDialog"
 import { PaymentsTable } from "@/components/admin/payments/PaymentsTable"
 import { PaymentsCardList } from "@/components/admin/payments/PaymentsCardList"
+import { FundingSummarySection } from "@/components/admin/payments/FundingSummarySection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
 import { PageHero, heroAccentBtn, heroGlassBtn, type HeroKpi } from "@/components/shared/PageHero"
@@ -32,6 +34,7 @@ import {
   useValidatePayment,
   useCancelPayment,
   useCashiers,
+  useFundingDecision,
 } from "@/lib/hooks/usePayments"
 import { useFeeCategories } from "@/lib/hooks/useFees"
 import { paymentsApi } from "@/lib/api/payments"
@@ -40,12 +43,15 @@ import { downloadBlob } from "@/lib/utils"
 import type { Payment } from "@/lib/contracts/payment"
 
 export function PaymentsPageClient() {
+  const { has } = usePermissions()
+  const fundingDecision = useFundingDecision()
+  const canCheckFunding = has("funding:validate")
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<PaymentConfirmAction | null>(null)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewPaymentId, setPreviewPaymentId] = useState<number | null>(null)
-  const [exporting, setExporting] = useState<"pdf" | "xlsx" | "preview" | "daily" | null>(null)
+  const [exporting, setExporting] = useState<"pdf" | "xlsx" | "csv" | "preview" | "daily" | null>(null)
 
   const { filters, set, reset, params, activeCount } = usePaymentFilters()
   // `undefined` tant que l'utilisateur n'a rien choisi : l'écran suit alors
@@ -108,14 +114,14 @@ export function PaymentsPageClient() {
   // Les exports sont produits par le serveur, aux mêmes filtres que l'écran et
   // sous le même cloisonnement : un caissier n'obtient jamais dans un fichier
   // ce que son tableau ne lui montre pas.
-  async function handleExport(format: "pdf" | "xlsx") {
+  async function handleExport(format: "pdf" | "xlsx" | "csv") {
     if (!scopeReady) return
     setExporting(format)
     try {
       const blob = await paymentsApi.downloadJournal(scopedParams, format)
       const jour = new Date().toISOString().slice(0, 10)
-      downloadBlob(blob, `journal-versements-${jour}.${format}`)
-      toast.success(format === "pdf" ? "Journal PDF téléchargé" : "Journal Excel téléchargé")
+      downloadBlob(blob, `journal-${format === "csv" ? "imputations" : "versements"}-${jour}.${format}`)
+      toast.success(format === "csv" ? "Journal des imputations CSV téléchargé" : format === "pdf" ? "Journal PDF téléchargé" : "Journal Excel téléchargé")
     } catch (err) {
       toast.error("Export impossible", {
         description: err instanceof Error ? err.message : "Erreur inconnue",
@@ -153,6 +159,10 @@ export function PaymentsPageClient() {
   }
 
   const handlePreviewReceipt = useCallback(async (payment: Payment) => {
+    if (payment.method === "institutional_funding" && payment.status === "pending") {
+      toast.info("Le reçu sera disponible après validation.")
+      return
+    }
     setDownloadingId(payment.id)
     try {
       const blob = await paymentsApi.downloadReceipt(payment.id)
@@ -186,7 +196,9 @@ export function PaymentsPageClient() {
   function handleConfirmAction(reason: string) {
     if (!confirmAction) return
     const onSuccess = () => setConfirmAction(null)
-    if (confirmAction.type === "validate") {
+    if (confirmAction.payment.method === "institutional_funding" && confirmAction.payment.status === "pending") {
+      fundingDecision.mutate({ id: confirmAction.payment.id, decision: confirmAction.type === "validate" ? "validate" : "reject", reason }, { onSuccess })
+    } else if (confirmAction.type === "validate") {
       validatePayment(confirmAction.payment.id, { onSuccess })
     } else {
       cancelPayment({ id: confirmAction.payment.id, reason }, { onSuccess })
@@ -281,6 +293,21 @@ export function PaymentsPageClient() {
             <button
               type="button"
               className={`${heroGlassBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+              onClick={() => handleExport("csv")}
+              disabled={!scopeReady || exporting !== null || payments.length === 0}
+              aria-label="Télécharger les imputations détaillées au format CSV"
+              title="Une ligne par catégorie imputée ; montant validé séparé"
+            >
+              {exporting === "csv" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              )}
+              CSV
+            </button>
+            <button
+              type="button"
+              className={`${heroGlassBtn} disabled:cursor-not-allowed disabled:opacity-50`}
               onClick={handleExportPreview}
               disabled={!scopeReady || exporting !== null || payments.length === 0}
               aria-label="Aperçu avant impression du journal des versements"
@@ -326,6 +353,12 @@ export function PaymentsPageClient() {
         }
         kpis={heroKpis}
       />
+
+      {filters.category && (
+        <p role="note" className="text-xs text-muted-foreground">
+          Filtre catégorie actif : les totaux ne comptent que la part de cette catégorie. La liste et le CSV gardent les versements entiers.
+        </p>
+      )}
 
       <div className="rounded-xl border border-border bg-card p-3 sm:p-4 space-y-3" aria-label="Périmètre comptable des paiements">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -380,6 +413,15 @@ export function PaymentsPageClient() {
         cashiers={cashiers}
         showCashier={showCashierFilter}
         showDateRange={paymentScope === "current_year"}
+        academicYearId={allYears ? undefined : academicYearId ?? undefined}
+        linkedYearOnly={!allYears}
+      />
+
+      <FundingSummarySection
+        academicYearId={allYears ? undefined : academicYearId}
+        filtres={scopedParams}
+        enabled={scopeReady}
+        cloisonne={cloisonne}
       />
 
       {/* Tableau des paiements premium */}
@@ -410,12 +452,14 @@ export function PaymentsPageClient() {
               payments={payments}
               downloadingId={downloadingId}
               onPreviewReceipt={handlePreviewReceipt}
+              mayCheckFunding={canCheckFunding}
               onValidate={(p) => setConfirmAction({ type: "validate", payment: p })}
               onCancel={(p) => setConfirmAction({ type: "cancel", payment: p })}
             />
             <PaymentsCardList
               payments={payments}
               onPreviewReceipt={handlePreviewReceipt}
+              mayCheckFunding={canCheckFunding}
               onValidate={(p) => setConfirmAction({ type: "validate", payment: p })}
               onCancel={(p) => setConfirmAction({ type: "cancel", payment: p })}
             />
@@ -444,7 +488,7 @@ export function PaymentsPageClient() {
         action={confirmAction}
         onClose={() => setConfirmAction(null)}
         onConfirm={handleConfirmAction}
-        busy={validating || cancelling}
+        busy={validating || cancelling || fundingDecision.isPending}
       />
 
       <PaymentReceiptDialog

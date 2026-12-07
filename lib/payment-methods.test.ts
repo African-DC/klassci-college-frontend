@@ -55,7 +55,7 @@ describe("Contrats de lecture et de saisie", () => {
 
   it("garde lecture et saisie cohérentes avec les listes", () => {
     expect(SELECTABLE_PAYMENT_METHODS.length).toBe(7)
-    expect(ALL_PAYMENT_METHODS.length).toBe(8)
+    expect(ALL_PAYMENT_METHODS.length).toBe(9)
     for (const method of ALL_PAYMENT_METHODS) {
       expect(PaymentMethodSchema.safeParse(method).success).toBe(true)
       expect(paymentMethodLabel(method)).not.toBe(method)

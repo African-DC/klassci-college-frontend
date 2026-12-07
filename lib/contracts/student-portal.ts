@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { FamilyFundingPaymentSchema } from "@/lib/contracts/family-payment"
 import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
 
 // Contrats pour le portail élève — endpoints /student/*
@@ -70,6 +71,7 @@ export const StudentFeeItemSchema = z.object({
   remaining: z.coerce.number(),
   status: z.enum(["paye", "partiel", "impaye", "depose", "exonere"]),
   last_payment_date: z.string().nullish(),
+  funding_payments: z.array(FamilyFundingPaymentSchema).optional(),
 })
 
 export const StudentFeesResponseSchema = z.object({
@@ -132,3 +134,25 @@ export const StudentAttendanceResponseSchema = z.object({
 
 export type StudentAttendanceRecord = z.infer<typeof StudentAttendanceRecordSchema>
 export type StudentAttendanceResponse = z.infer<typeof StudentAttendanceResponseSchema>
+
+// Contrat réel GET /student/grades : les deux identifiants sont distincts.
+export const StudentOwnGradeSchema = z.object({
+  id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  value: z.coerce.number().min(0).max(20).nullable(),
+  status: z.string(),
+  evaluation: z.object({
+    id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    title: z.string(),
+    type: z.string(),
+    date: z.string(),
+    coefficient: z.number(),
+    trimester: z.number().int(),
+    subject_name: z.string(),
+  }),
+})
+export const StudentOwnGradesSchema = z.object({
+  items: z.array(StudentOwnGradeSchema),
+  total: z.number().int().nonnegative(),
+})
+export type StudentOwnGrade = z.infer<typeof StudentOwnGradeSchema>
+export type StudentOwnGrades = z.infer<typeof StudentOwnGradesSchema>

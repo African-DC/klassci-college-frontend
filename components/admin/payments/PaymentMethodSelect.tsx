@@ -10,11 +10,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useMyPaymentMethods } from "@/lib/hooks/usePaymentMethods"
+import { INSTITUTIONAL_FUNDING } from "@/lib/payment-methods"
 
 interface PaymentMethodSelectProps {
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  allowInstitutional?: boolean
   /** Passe l'id au déclencheur pour qu'un `<label htmlFor>` le désigne. */
   id?: string
 }
@@ -37,8 +39,10 @@ export function PaymentMethodSelect({
   onChange,
   disabled,
   id,
+  allowInstitutional = false,
 }: PaymentMethodSelectProps) {
-  const { data: methods, isLoading, isError } = useMyPaymentMethods()
+  const { data, isLoading, isError } = useMyPaymentMethods()
+  const methods = data?.filter((m) => allowInstitutional || m.key !== INSTITUTIONAL_FUNDING)
 
   const keys = methods?.map((m) => m.key) ?? []
   const currentIsAllowed = keys.includes(value as (typeof keys)[number])

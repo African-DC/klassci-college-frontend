@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-11-17T22:47:34Z",
+  "generated_at": "2026-12-07T18:57:31Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,94 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.",
+            "audience": [],
+            "pull_request": null
+          },
+          {
+            "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
+            "audience": [
+              "super-admin"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight : la recherche des dossiers est disponible uniquement dans les établissements activés ; les raccourcis de navigation restent accessibles",
+            "audience": [
+              "administration",
+              "enseignant",
+              "parent",
+              "élève"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
+            "audience": [
+              "enseignant"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight familles : recherchez vos enfants rattachés ou vos évaluations et bulletins personnels et retrouvez vos priorités scolaires ; retrouvez et téléchargez vos reçus de versement par référence",
+            "audience": [
+              "parent",
+              "élève"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight enseignant : retrouvez l’appel, les notes et votre emploi du temps depuis une recherche accessible sur téléphone et ordinateur",
+            "audience": [
+              "enseignant"
+            ],
+            "pull_request": 588
+          },
+          {
+            "text": "Spotlight : retrouvez vos dossiers et consultez les inscriptions, absences, évaluations en attente et frais impayés selon vos droits ; retrouvez aussi un reçu de versement par référence et les activités scolaires récurrentes ; posez une question scolaire simple en français",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
           {
             "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
             "audience": [
@@ -2006,6 +2094,13 @@
         ],
         "Fixed": [
           {
+            "text": "Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 588
+          },
+          {
             "text": "Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement",
             "audience": [
               "administration",
@@ -2886,6 +2981,13 @@
           },
           {
             "text": "Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur",
+            "audience": [
+              "tous"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Mise à jour de sécurité d'outils techniques de la plateforme (connexion, affichage, traitement des images) pour corriger des failles connues, sans changement visible",
             "audience": [
               "tous"
             ],

@@ -1,20 +1,12 @@
 "use client"
 
-import type { Route } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, CalendarDays, ClipboardList, UserCheck, Gauge, LogOut, type LucideIcon } from "lucide-react"
+import { LogOut } from "lucide-react"
+import { teacherNavigation as navItems } from "@/lib/spotlight/teacher-navigation"
 import { cn } from "@/lib/utils"
 import { logout } from "@/lib/utils/logout"
-
-const navItems: { label: string; href: Route; icon: LucideIcon }[] = [
-  { label: "Accueil", href: "/teacher/dashboard", icon: LayoutDashboard },
-  { label: "Mon EDT", href: "/teacher/timetable", icon: CalendarDays },
-  { label: "Notes", href: "/teacher/grades" as Route, icon: ClipboardList },
-  { label: "Appel", href: "/teacher/attendance" as Route, icon: UserCheck },
-  { label: "Ma perf", href: "/teacher/performance" as Route, icon: Gauge },
-]
 
 export function TeacherNav() {
   const pathname = usePathname()

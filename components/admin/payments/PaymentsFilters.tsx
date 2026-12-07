@@ -15,6 +15,8 @@ import { ALL_PAYMENT_METHODS, paymentMethodLabel } from "@/lib/payment-methods"
 import type { PaymentFiltersControls } from "@/lib/hooks/usePaymentFilters"
 import type { PaymentMethod, PaymentStatus } from "@/lib/contracts/payment"
 import type { FeeCategory } from "@/lib/contracts/fee"
+import { FundingOrganizationSelect } from "./FundingOrganizationSelect"
+import { JournalDimensionSelect } from "./JournalDimensionSelect"
 
 interface PaymentsFiltersProps extends Pick<PaymentFiltersControls, "filters" | "set" | "reset" | "activeCount"> {
   feeCategories?: FeeCategory[]
@@ -22,6 +24,8 @@ interface PaymentsFiltersProps extends Pick<PaymentFiltersControls, "filters" | 
   /** Un guichet unique n'a personne à distinguer : le filtre disparaît. */
   showCashier: boolean
   showDateRange?: boolean
+  academicYearId?: number
+  linkedYearOnly?: boolean
 }
 
 /**
@@ -41,6 +45,8 @@ export function PaymentsFilters({
   cashiers,
   showCashier,
   showDateRange = true,
+  academicYearId,
+  linkedYearOnly,
 }: PaymentsFiltersProps) {
   return (
       <Card className="border-0 shadow-sm ring-1 ring-border">
@@ -50,7 +56,7 @@ export function PaymentsFilters({
             <div className="relative flex-1 min-w-[240px]">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Rechercher par élève, référence..."
+                placeholder="Rechercher par élève, référence, financeur..."
                 value={filters.search}
                 onChange={(e) => set("search", e.target.value)}
                 className="h-10 pl-9 pr-9"
@@ -102,6 +108,31 @@ export function PaymentsFilters({
                 ))}
               </SelectContent>
             </Select>
+
+            <div className="flex w-full items-center gap-1 sm:w-[260px]">
+              <div className="min-w-0 flex-1">
+                <FundingOrganizationSelect
+                  historical
+                  value={filters.fundingOrganization ?? null}
+                  onChange={(id) => set("fundingOrganization", id)}
+                  aria-label="Filtrer par organisme financeur"
+                />
+              </div>
+              {filters.fundingOrganization != null && (
+                <Button type="button" variant="ghost" size="icon"
+                  aria-label="Effacer le filtre financeur"
+                  onClick={() => set("fundingOrganization", undefined)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+
+            <JournalDimensionSelect kind="classes" value={filters.classId}
+              onChange={(id) => set("classId", id)}
+              academicYearId={academicYearId} linkedYearOnly={linkedYearOnly} />
+            <JournalDimensionSelect kind="students" value={filters.studentId}
+              onChange={(id) => set("studentId", id)} classId={filters.classId}
+              academicYearId={academicYearId} linkedYearOnly={linkedYearOnly} />
 
             {/* Filtre catégorie de frais */}
             <Select

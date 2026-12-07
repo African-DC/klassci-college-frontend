@@ -47,11 +47,12 @@ import { matchesSearch } from "@/lib/utils/list-search"
 
 type FilterTab = "all" | "todo" | "overdue" | "done"
 
-export function TeacherEvaluationsList() {
+export function TeacherEvaluationsList({ spotlightEvaluationId }: { spotlightEvaluationId?: number } = {}) {
   const { data, isLoading, isError, refetch } = useTeacherEvaluations()
   const [classFilter, setClassFilter] = useState<string>("all")
   const [tab, setTab] = useState<FilterTab>("all")
   const [search, setSearch] = useState("")
+  const [selectedId, setSelectedId] = useState(spotlightEvaluationId)
 
   const evaluations = data ?? []
 
@@ -63,6 +64,7 @@ export function TeacherEvaluationsList() {
 
   const filtered = useMemo(() => {
     return evaluations.filter((e) => {
+      if (selectedId !== undefined && e.id !== selectedId) return false
       if (classFilter !== "all" && e.class_name !== classFilter) return false
       if (tab === "todo" && isDone(e.graded_students, e.total_students)) return false
       if (tab === "overdue" && !isOverdue(e.date, e.graded_students, e.total_students))
@@ -71,7 +73,7 @@ export function TeacherEvaluationsList() {
       if (!matchesSearch([e.title, e.subject_name, e.class_name], search)) return false
       return true
     })
-  }, [evaluations, classFilter, tab, search])
+  }, [evaluations, classFilter, tab, search, selectedId])
 
   const stats = useMemo(() => {
     const total = evaluations.length
@@ -127,6 +129,8 @@ export function TeacherEvaluationsList() {
           </div>
         )}
       </div>
+
+      {selectedId !== undefined && <button type="button" className="min-h-11 text-sm font-medium text-primary underline" onClick={() => setSelectedId(undefined)}>Afficher toutes mes évaluations</button>}
 
       {/* ─── Filtres ──────────────────────────────────────────────── */}
       {!isLoading && evaluations.length > 0 && (

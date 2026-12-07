@@ -49,7 +49,7 @@ export function PaymentConfirmDialog({
   busy,
 }: PaymentConfirmDialogProps) {
   const [motif, setMotif] = useState("")
-  const motifTropCourt = motif.trim().length < MOTIF_MINIMUM
+  const motifTropCourt = motif.trim().replace(/\s+/g, " ").length < MOTIF_MINIMUM
 
   // Un motif saisi puis abandonné ne doit pas réapparaître sur le versement
   // suivant : ce serait signer l'annulation d'un autre avec la phrase d'avant.
@@ -58,6 +58,8 @@ export function PaymentConfirmDialog({
   }, [action])
 
   const annulation = action?.type === "cancel"
+  const funding = action?.payment.method === "institutional_funding" && action.payment.status === "pending"
+  const motifRequis = annulation || funding
   const montant = action ? Number(action.payment.amount).toLocaleString("fr-FR") : ""
 
   return (
@@ -65,25 +67,28 @@ export function PaymentConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {annulation ? "Annuler ce paiement ?" : "Valider ce paiement ?"}
+            {funding ? (annulation ? "Rejeter cette prise en charge ?" : "Valider cette prise en charge ?") : annulation ? "Annuler ce paiement ?" : "Valider ce paiement ?"}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {annulation
+            {funding
+              ? `Prise en charge de ${montant} FCFA · ${action?.payment.funding_organization_name ?? "Organisme financeur"}. Le solde ne change qu’après validation. Votre motif sera conservé.`
+              : annulation
               ? `Le versement de ${montant} FCFA ne sera pas supprimé : il restera dans le journal, marqué annulé, avec votre nom et votre motif. Le reçu réimprimé le dira aussi.`
               : `Vous allez valider le paiement de ${montant} FCFA. Cette action est irréversible.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {annulation && (
+        {motifRequis && (
           <div className="space-y-1.5">
             <label htmlFor="motif-annulation" className="text-sm font-medium">
-              Motif de l&apos;annulation *
+              {funding ? "Motif de la décision *" : "Motif de l’annulation *"}
             </label>
             <Textarea
               id="motif-annulation"
               value={motif}
               onChange={(e) => setMotif(e.target.value)}
-              placeholder="Ex : montant saisi en trop, la caisse ne contient pas ces 5 000 F."
+              placeholder={funding ? "Justification du contrôle effectué…" : "Ex : montant saisi en trop."}
+              maxLength={500}
               rows={3}
               autoFocus
             />
@@ -91,22 +96,22 @@ export function PaymentConfirmDialog({
               Une phrase, pas un mot : elle figurera sur le bordereau de caisse et sur le
               reçu.
             </p>
-            <p className="rounded-md bg-amber-500/10 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-200">
+            {!funding && <p className="rounded-md bg-amber-500/10 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-200">
               À n&apos;utiliser que si <strong>aucun argent n&apos;a bougé</strong> : une
               saisie en trop, un double. Si l&apos;argent a bien été encaissé, annuler le
               ferait disparaître alors qu&apos;il est dans le tiroir, et la caisse serait
               en excédent inexpliqué à la clôture. Passez par la comptabilité.
-            </p>
+            </p>}
           </div>
         )}
 
         <AlertDialogFooter>
           <AlertDialogCancel>Retour</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => onConfirm(motif.trim())}
-            disabled={busy || (annulation && motifTropCourt)}
+            onClick={(event) => { if (funding) event.preventDefault(); onConfirm(motif.trim()) }}
+            disabled={busy || (motifRequis && motifTropCourt)}
           >
-            {busy ? "Traitement..." : annulation ? "Annuler le paiement" : "Valider"}
+            {busy ? "Traitement..." : annulation ? (funding ? "Rejeter" : "Annuler le paiement") : "Valider"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

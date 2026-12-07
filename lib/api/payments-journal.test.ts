@@ -126,6 +126,57 @@ describe("l'export du journal des versements", () => {
     vi.restoreAllMocks()
   })
 
+  it("transmet le même financeur à la liste, au bandeau et aux exports", async () => {
+    const filters = { funding_organization_id: 42 }
+    let mock = respondWith({ items: [], total: 0, page: 1, size: 20, total_pages: 0 })
+    await paymentsApi.list(filters)
+    expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    mock = respondWith({ total_expected: 100, total_paid: 0, total_pending: 0,
+      total_cancelled: 0, payment_count: 0, completion_rate: 0 })
+    await paymentsApi.getSummary(1, filters)
+    expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    for (const format of ["pdf", "xlsx", "csv"] as const) {
+      mock = respondWithBlob()
+      await paymentsApi.downloadJournal(filters, format)
+      expect(url(mock).searchParams.get("funding_organization_id")).toBe("42")
+    }
+  })
+
+  it("transmet le périmètre élève, classe, inscription au CSV sans pagination", async () => {
+    const mock = respondWithBlob()
+    await paymentsApi.downloadJournal({ class_id: 2, student_id: 4, enrollment_id: 8,
+      funding_organization_id: 42, academic_year_id: 1, page: 3, size: 20 }, "csv")
+    const called = url(mock)
+    expect(called.pathname).toBe("/payments/export")
+    for (const [key, value] of Object.entries({ class_id: "2", student_id: "4",
+      enrollment_id: "8", funding_organization_id: "42", academic_year_id: "1", format: "csv" })) {
+      expect(called.searchParams.get(key)).toBe(value)
+    }
+    expect(called.searchParams.has("page")).toBe(false)
+    expect(called.searchParams.has("size")).toBe(false)
+  })
+
+  it("recherche les options du journal dans le périmètre autorisé", async () => {
+    const mock = respondWith({ items: [{ id: 42, name: "Kouassi Aya", detail: "M01" }],
+      total: 1, page: 1, size: 25 })
+    const result = await paymentsApi.journalDimensions("students", "Aya", 1,
+      { academic_year_id: 1, linked_year_only: true, class_id: 2 })
+    expect(result.items[0].id).toBe(42)
+    const called = url(mock)
+    expect(called.pathname).toBe("/payments/journal-dimensions/students")
+    expect(called.searchParams.get("class_id")).toBe("2")
+    expect(called.searchParams.get("academic_year_id")).toBe("1")
+    expect(called.searchParams.get("linked_year_only")).toBe("true")
+  })
+
+  it("sépare les financeurs historiques des options d'encaissement", async () => {
+    const mock = respondWith({ items: [{ id: 42, name: "Mairie", category_name: "Collectivité" }],
+      total: 1, page: 1, size: 25 })
+    await paymentsApi.fundingOptions("Mairie", 1, true)
+    expect(url(mock).pathname).toBe("/payments/journal-funding-organizations")
+    expect(url(mock).searchParams.get("q")).toBe("Mairie")
+  })
+
   it("demande le PDF au serveur, pas au navigateur", async () => {
     const fetchMock = respondWithBlob()
     await paymentsApi.downloadJournal({}, "pdf")

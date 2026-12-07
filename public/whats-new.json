@@ -1,34 +1,32 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-11-17T22:47:34Z",
+  "generated_at": "2026-12-07T18:57:31Z",
   "version": "Unreleased",
   "released": false,
-  "total": 385,
+  "total": 399,
   "sections": {
     "Added": [
       {
-        "text": "La page Tranches de paiement présente le suivi par classe et état, avec retards exigibles et exports Excel ou PDF, sur mobile et ordinateur",
+        "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
         "audience": [
           "administration"
         ],
-        "pull_request": null
+        "pull_request": 592
       },
       {
-        "text": "Emploi du temps : récréations, pauses et séances spéciales récurrentes, indépendantes des matières, configurables par établissement ou classe, avec contraintes de conflit et affichage dédié",
+        "text": "Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus",
         "audience": [
           "administration"
         ],
-        "pull_request": 568
+        "pull_request": 592
       },
       {
-        "text": "Assistance : pages premium responsive pour déclarer un incident avec son code, suivre les dossiers et traiter les signalements dans la console technique",
-        "audience": [
-          "admin et support KLASSCI"
-        ],
+        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.",
+        "audience": [],
         "pull_request": null
       },
       {
-        "text": "Paramètres : horaires scolaires et durée des créneaux personnalisables par établissement dans l'onglet Emploi du temps",
+        "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
         "audience": [
           "direction",
           "administration"
@@ -36,20 +34,19 @@
         "pull_request": null
       },
       {
-        "text": "Recherche des enseignants : noms dans tous les ordres, accents, espaces et petites erreurs de frappe, avec recherche sur l'ensemble des enseignants du tenant",
+        "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
         "audience": [
           "direction",
-          "secrétariat"
+          "administration"
         ],
         "pull_request": null
       },
       {
-        "text": "Emploi du temps : enseignant et salle de la classe proposés dès la saisie, raccourci de modification de l'affectation, fermeture automatique du dialogue, heures configurées et détection des dépassements par matière",
+        "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
         "audience": [
-          "direction",
-          "secrétariat"
+          "super-admin"
         ],
-        "pull_request": null
+        "pull_request": 588
       }
     ],
     "Changed": [
@@ -103,6 +100,13 @@
     ],
     "Fixed": [
       {
+        "text": "Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": 588
+      },
+      {
         "text": "Inscriptions : les pastilles Affectation affichent le total de la sélection et filtrent toutes les inscriptions, pas seulement celles déjà chargées par le défilement",
         "audience": [
           "administration",
@@ -139,13 +143,6 @@
           "direction"
         ],
         "pull_request": 577
-      },
-      {
-        "text": "Statistiques DREN : les boutons Excel et PDF annoncent la préparation du fichier au lieu de sembler sans effet",
-        "audience": [
-          "direction"
-        ],
-        "pull_request": 577
       }
     ],
     "Security": [
@@ -158,6 +155,13 @@
       },
       {
         "text": "Un identifiant saisi puis validé avant que la page ne soit prête ne peut plus se retrouver dans l'adresse du navigateur",
+        "audience": [
+          "tous"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Mise à jour de sécurité d'outils techniques de la plateforme (connexion, affichage, traitement des images) pour corriger des failles connues, sans changement visible",
         "audience": [
           "tous"
         ],

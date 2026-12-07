@@ -26,17 +26,23 @@ import type { AttendanceStatus, AttendanceHistoryParams } from "@/lib/contracts/
 // Formater une date avec guard contre les valeurs invalides
 function formatDate(raw: string): string {
   const d = new Date(raw)
-  return Number.isNaN(d.getTime()) ? "Date inconnue" : d.toLocaleDateString("fr-FR")
+  return Number.isNaN(d.getTime()) ? "Date inconnue" : d.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })
 }
 
 interface AttendanceHistoryProps {
   classId?: number
+  absentToday?: boolean
 }
 
-export function AttendanceHistory({ classId }: AttendanceHistoryProps) {
-  const [dateFrom, setDateFrom] = useState("")
-  const [dateTo, setDateTo] = useState("")
-  const [statusFilter, setStatusFilter] = useState<AttendanceStatus | undefined>(undefined)
+export function AttendanceHistory({ classId, absentToday = false }: AttendanceHistoryProps) {
+  // The school timezone is Côte d’Ivoire, independent of the workstation.
+  const [today] = useState(() => {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Abidjan", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date())
+    return ["year", "month", "day"].map(type => parts.find(p => p.type === type)?.value).join("-")
+  })
+  const [dateFrom, setDateFrom] = useState(absentToday ? today : "")
+  const [dateTo, setDateTo] = useState(absentToday ? today : "")
+  const [statusFilter, setStatusFilter] = useState<AttendanceStatus | undefined>(absentToday ? "absent" : undefined)
 
   const params: AttendanceHistoryParams = {
     ...(classId && { class_id: classId }),
@@ -45,13 +51,14 @@ export function AttendanceHistory({ classId }: AttendanceHistoryProps) {
     ...(statusFilter && { status: statusFilter }),
   }
 
-  const { data, isLoading, scrollInfini } = useInfiniteAttendanceHistory(params)
+  const { data, isLoading, isError, forbidden, refetch, scrollInfini } = useInfiniteAttendanceHistory(params)
 
   const sentinelle = useScrollSentinel({
-    actif: scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
+    actif: !forbidden && !isLoading && scrollInfini.resteAcharger && !scrollInfini.chargeEnCours,
     onApproche: scrollInfini.chargerSuite,
   })
   const records = data?.items ?? []
+  if (forbidden) return <p role="alert" className="py-12 text-center text-sm text-muted-foreground">Vous n’avez pas accès à l’historique administratif des présences.</p>
 
   return (
     <div className="space-y-4">
@@ -101,6 +108,11 @@ export function AttendanceHistory({ classId }: AttendanceHistoryProps) {
             <Skeleton key={i} className="h-12" />
           ))}
         </div>
+      ) : isError ? (
+        <div role="alert" className="py-12 text-center text-sm text-muted-foreground">
+          <p>Impossible de charger l’historique des présences.</p>
+          <button type="button" className="mt-2 min-h-11 underline" onClick={() => void refetch()}>Réessayer</button>
+        </div>
       ) : records.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted-foreground">
           Aucun enregistrement trouvé pour les filtres sélectionnés.
@@ -120,7 +132,7 @@ export function AttendanceHistory({ classId }: AttendanceHistoryProps) {
               {records.map((record) => (
                 <TableRow key={record.id}>
                   <TableCell className="font-medium">#{record.student_id}</TableCell>
-                  <TableCell>{formatDate(record.created_at)}</TableCell>
+                  <TableCell>{formatDate(record.attendance_date)}</TableCell>
                   <TableCell>
                     <AttendanceStatusBadge status={record.status} />
                   </TableCell>

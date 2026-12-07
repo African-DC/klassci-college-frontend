@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FeeSummaryHero } from "@/components/shared/fees/FeeSummaryHero"
+import { FamilyFundingDetails } from "@/components/shared/fees/FamilyFundingDetails"
 import { UpcomingEnrollmentCard } from "@/components/shared/fees/UpcomingEnrollmentCard"
 import {
   Table,
@@ -99,7 +100,10 @@ export function ParentChildFeesClient({ childId }: ParentChildFeesClientProps) {
                     const config = STATUS_CONFIG[fee.status]
                     return (
                       <TableRow key={fee.id}>
-                        <TableCell className="font-medium text-sm">{fee.category_name}</TableCell>
+                        <TableCell className="font-medium text-sm">
+                          {fee.category_name}
+                          <FamilyFundingDetails payments={fee.funding_payments ?? []} />
+                        </TableCell>
                         <TableCell className="text-right text-sm">
                           {fee.total_amount.toLocaleString("fr-FR")} FCFA
                         </TableCell>

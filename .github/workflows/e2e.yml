@@ -95,7 +95,9 @@ jobs:
         working-directory: be-repo
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          # develop does not yet include the compatibility pin from backend PR #577.
+          # Preserve real health checks; API 1.46.0 breaks FastAPI 0.162.0 telemetry.
+          pip install -r requirements.txt opentelemetry-api==1.45.3
 
       - name: Wait for MySQL service
         run: |
