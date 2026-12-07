@@ -3,9 +3,14 @@
   "generated_at": "2026-12-04T01:13:00Z",
   "version": "Unreleased",
   "released": false,
-  "total": 395,
+  "total": 396,
   "sections": {
     "Added": [
+      {
+        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation.",
+        "audience": [],
+        "pull_request": null
+      },
       {
         "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
         "audience": [
@@ -43,13 +48,6 @@
         "text": "Spotlight : ouvrez directement les documents officiels d’un élève depuis sa fiche de recherche, selon vos droits",
         "audience": [
           "administration"
-        ],
-        "pull_request": 588
-      },
-      {
-        "text": "Spotlight enseignant : recherchez vos classes, élèves inscrits, cours et évaluations de l’année courante, consultez vos priorités du jour et ouvrez vos pages personnelles",
-        "audience": [
-          "enseignant"
         ],
         "pull_request": 588
       }

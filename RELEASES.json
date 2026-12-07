@@ -11,6 +11,11 @@
       "sections": {
         "Added": [
           {
+            "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation.",
+            "audience": [],
+            "pull_request": null
+          },
+          {
             "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
             "audience": [
               "direction",
