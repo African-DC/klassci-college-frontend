@@ -1,0 +1,200 @@
+import { expect, test, type Page, type Route } from '@playwright/test'
+import { TEST_USERS, loginAs } from './helpers/auth'
+
+/**
+ * Les pages de liste passent la liste avant tout. Règles : `.claude/rules/list-pages-work-first.md`.
+ *
+ * Ajouter une page : une ligne dans `PAGES`, avec sa première ligne et sa barre
+ * d'outils. Le dossier `e2e/` entier est exécuté par le job `e2e` de la CI.
+ *
+ * La liste et les prises en charge sont fixées (30 organismes, 50 versements) :
+ * leur contenu ne dépend ni de la base, ni de l'ordre des données. L'année
+ * scolaire, elle, vient de la base de test provisionnée par le job e2e : la
+ * page n'affiche la liste qu'une fois cette année connue.
+ */
+
+const PAGES = [
+  {
+    chemin: '/admin/payments',
+    nom: 'journal des paiements',
+    premiereLigne: { bureau: '[data-testid="paiement-ligne"]', telephone: '[data-testid="paiement-carte"]' },
+    barreOutils: '[data-toolbar="paiements"]',
+  },
+] as const
+
+const VUES = [
+  { nom: 'bureau 1366 × 768', taille: { width: 1366, height: 768 }, mode: 'bureau' as const },
+  { nom: 'téléphone 360 × 800', taille: { width: 360, height: 800 }, mode: 'telephone' as const },
+]
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': '*',
+  'Access-Control-Allow-Methods': 'GET,OPTIONS',
+}
+
+function versement(i: number) {
+  return {
+    id: 1000 + i,
+    enrollment_id: 1,
+    amount: 15000 + i * 100,
+    method: 'cash',
+    status: 'completed',
+    reference: `REC-${1000 + i}`,
+    received_by: 1,
+    received_by_name: 'Sophie Yao',
+    funding_organization_id: null,
+    funding_organization_name: null,
+    created_at: `2026-08-${String((i % 28) + 1).padStart(2, '0')}T10:00:00`,
+    updated_at: '2026-08-01T10:00:00',
+    student_name: `Élève ${i + 1}`,
+    fee_name: 'Scolarité T1',
+    allocations: [],
+  }
+}
+
+function montants(i: number) {
+  return {
+    payment_count: 2,
+    total_recorded: 100000 + i * 1000,
+    total_pending: (i % 5) * 1000,
+    total_validated: 90000,
+    total_rejected: 0,
+    total_cancelled: 0,
+  }
+}
+
+const LISTE = { items: Array.from({ length: 50 }, (_, i) => versement(i)), total: 50, page: 1, size: 50 }
+
+const PRISES_EN_CHARGE = {
+  organizations: Array.from({ length: 30 }, (_, i) => ({
+    funding_organization_id: i + 1,
+    name: `Organisme ${String(i + 1).padStart(2, '0')}`,
+    category_name: null,
+    ...montants(i),
+  })),
+  totals: { ...montants(0), payment_count: 60, total_pending: 60000 },
+}
+
+async function repondre(route: Route, corps: unknown) {
+  if (route.request().method() === 'OPTIONS') {
+    return route.fulfill({ status: 204, headers: CORS })
+  }
+  return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(corps) })
+}
+
+/**
+ * Fixe la liste et les prises en charge. `requetes` garde les adresses appelées.
+ *
+ * Le filtre porte sur le chemin exact de l'API : une expression sur `/payments`
+ * capturerait aussi la navigation vers `/admin/payments` elle-même.
+ */
+async function mockPaiements(page: Page, requetes: string[] = [], echec = false) {
+  await page.route((url) => url.pathname === '/payments/funding-summary', (route) => repondre(route, PRISES_EN_CHARGE))
+  await page.route((url) => url.pathname === '/payments', (route) => {
+    requetes.push(route.request().url())
+    if (echec && route.request().method() !== 'OPTIONS') return route.abort()
+    return repondre(route, LISTE)
+  })
+}
+
+test.describe('Pages de liste : la liste passe avant tout', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  })
+
+  for (const cible of PAGES) {
+    for (const vue of VUES) {
+      test.describe(`${cible.nom}, ${vue.nom}`, () => {
+        test.use({ viewport: vue.taille })
+
+        const premiere = vue.mode === 'bureau' ? cible.premiereLigne.bureau : cible.premiereLigne.telephone
+
+        test('la première ligne est entière dans l’écran, sans défilement', async ({ page }) => {
+          await mockPaiements(page)
+          await page.goto(cible.chemin)
+
+          const ligne = page.locator(`${premiere}:visible`).first()
+          await expect(ligne).toBeVisible({ timeout: 15_000 })
+          const boite = await ligne.boundingBox()
+          const ecran = page.viewportSize()
+          expect(boite).not.toBeNull()
+          expect(ecran).not.toBeNull()
+          expect(boite!.y).toBeGreaterThanOrEqual(0)
+          expect(boite!.y + boite!.height).toBeLessThanOrEqual(ecran!.height)
+          expect(await page.evaluate(() => window.scrollY)).toBe(0)
+        })
+
+        if (vue.mode === 'telephone') {
+          test('la barre compte au plus quatre commandes, toutes à 44 px', async ({ page }) => {
+            await mockPaiements(page)
+            await page.goto(cible.chemin)
+            await expect(page.locator(`${premiere}:visible`).first()).toBeVisible({ timeout: 15_000 })
+
+            const commandes = page.locator(`${cible.barreOutils} button:visible, ${cible.barreOutils} input:visible`)
+            const nombre = await commandes.count()
+            expect(nombre).toBeLessThanOrEqual(4)
+            for (let i = 0; i < nombre; i++) {
+              const boite = await commandes.nth(i).boundingBox()
+              expect(boite?.height ?? 0).toBeGreaterThanOrEqual(44)
+            }
+          })
+
+          test('pas de défilement horizontal', async ({ page }) => {
+            await mockPaiements(page)
+            await page.goto(cible.chemin)
+            await expect(page.locator(`${premiere}:visible`).first()).toBeVisible({ timeout: 15_000 })
+
+            const deborde = await page.evaluate(
+              () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+            )
+            expect(deborde).toBe(false)
+          })
+        }
+      })
+    }
+  }
+})
+
+test.describe('Journal des paiements : comportements', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  })
+
+  test('une requête en échec affiche « Réessayer », jamais « Aucun paiement trouvé »', async ({ page }) => {
+    test.setTimeout(60_000)
+    await mockPaiements(page, [], true)
+    await page.goto('/admin/payments')
+
+    await expect(page.getByText('Impossible de charger les paiements.')).toBeVisible({ timeout: 40_000 })
+    await expect(page.getByRole('button', { name: /réessayer/i })).toBeVisible()
+    await expect(page.getByText('Aucun paiement trouvé')).toHaveCount(0)
+  })
+
+  test('les filtres survivent au rechargement', async ({ page }) => {
+    const requetes: string[] = []
+    await mockPaiements(page, requetes)
+    await page.goto('/admin/payments?statut=pending')
+
+    const statut = page.getByRole('combobox', { name: 'Statut des paiements' })
+    await expect(statut).toContainText('En attente')
+    await page.reload()
+    await expect(page).toHaveURL(/statut=pending/)
+    await expect(statut).toContainText('En attente')
+    expect(requetes.some((url) => url.includes('status=pending'))).toBe(true)
+  })
+
+  test('un clic sur un financeur filtre la liste et referme la feuille', async ({ page }) => {
+    const requetes: string[] = []
+    await mockPaiements(page, requetes)
+    await page.goto('/admin/payments')
+
+    await page.getByRole('button', { name: /Prises en charge \(30\)/ }).click()
+    const feuille = page.getByRole('dialog')
+    await feuille.getByRole('button', { name: /Voir ses versements/ }).first().click()
+
+    await expect(feuille).toBeHidden()
+    await expect(page).toHaveURL(/financeur=\d+/)
+    expect(requetes.some((url) => /funding_organization_id=\d+/.test(url))).toBe(true)
+  })
+})
