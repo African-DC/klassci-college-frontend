@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { FamilyFundingPaymentSchema } from "@/lib/contracts/family-payment"
+import { UpcomingEnrollmentFeesSchema } from "@/lib/contracts/upcoming-enrollment"
 
 // Contrats pour le portail parent — endpoints /parent/*
 
@@ -17,24 +19,27 @@ export const ParentDashboardSchema = z.object({
   parent_name: z.string(),
   total_children: z.number(),
   children: z.array(ParentChildSchema),
+  current_academic_year: z.string().nullish(),
 })
 
-// Notes d'un enfant — même structure que les notes élève
+// Notes d'un enfant — même structure que les notes élève.
+// `value`, `average`, montants → `z.coerce.number()` car le BE sérialise
+// les Decimal Pydantic en string JSON par défaut.
 export const ParentChildGradeEntrySchema = z.object({
   id: z.number(),
   title: z.string(),
   type: z.enum(["devoir", "interro", "examen", "composition"]),
   date: z.string(),
   coefficient: z.number(),
-  value: z.number().nullable(),
-  out_of: z.number(),
+  value: z.coerce.number().nullable(),
+  out_of: z.coerce.number(),
 })
 
 export const ParentChildSubjectGradesSchema = z.object({
   subject_id: z.number(),
   subject_name: z.string(),
   coefficient: z.number(),
-  average: z.number().nullable(),
+  average: z.coerce.number().nullable(),
   grades: z.array(ParentChildGradeEntrySchema),
 })
 
@@ -42,7 +47,7 @@ export const ParentChildGradesResponseSchema = z.object({
   child_name: z.string(),
   class_name: z.string(),
   trimester: z.string().nullable(),
-  general_average: z.number().nullable(),
+  general_average: z.coerce.number().nullable(),
   rank: z.number().nullable(),
   total_students: z.number(),
   subjects: z.array(ParentChildSubjectGradesSchema),
@@ -52,34 +57,44 @@ export const ParentChildGradesResponseSchema = z.object({
 export const ParentChildFeeItemSchema = z.object({
   id: z.number(),
   category_name: z.string(),
-  total_amount: z.number(),
-  paid_amount: z.number(),
-  remaining: z.number(),
-  status: z.enum(["paye", "partiel", "impaye"]),
+  total_amount: z.coerce.number(),
+  paid_amount: z.coerce.number(),
+  remaining: z.coerce.number(),
+  status: z.enum(["paye", "partiel", "impaye", "depose", "exonere"]),
   last_payment_date: z.string().nullish(),
+  funding_payments: z.array(FamilyFundingPaymentSchema).optional(),
 })
 
 export const ParentChildFeesResponseSchema = z.object({
-  child_name: z.string(),
-  class_name: z.string(),
-  academic_year: z.string(),
-  total_expected: z.number(),
-  total_paid: z.number(),
-  total_remaining: z.number(),
+  // Le BE ne renvoie pas le nom/classe/année de l'enfant sur cet endpoint :
+  // champs optionnels, l'en-tête dégrade proprement si absents.
+  child_name: z.string().nullish(),
+  class_name: z.string().nullish(),
+  academic_year: z.string().nullish(),
+  total_expected: z.coerce.number(),
+  total_paid: z.coerce.number(),
+  total_remaining: z.coerce.number(),
   fees: z.array(ParentChildFeeItemSchema),
+  upcoming: z.array(UpcomingEnrollmentFeesSchema).default([]),
 })
 
 // Bulletins d'un enfant
 export const ParentChildBulletinSchema = z.object({
   id: z.number(),
   trimester: z.number(),
-  average: z.number().nullable(),
+  average: z.coerce.number().nullable(),
   rank: z.number().nullable(),
   mention: z.string().nullable(),
   class_name: z.string(),
   academic_year_name: z.string(),
   is_published: z.boolean(),
   generated_at: z.string().nullable(),
+  // Retenue pour impayé : le bulletin existe et reste annoncé, mais moyenne,
+  // rang et mention reviennent vides. Facultatifs plutôt que requis, le front
+  // pouvant être déployé avant le serveur qui les pose.
+  is_withheld: z.boolean().optional(),
+  withheld_reason: z.string().nullable().optional(),
+  withheld_amount: z.coerce.number().nullable().optional(),
 })
 
 export const ParentChildBulletinsResponseSchema = z.object({

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Loader2 } from "lucide-react"
+import { ASSIGNMENT_SCOPES, ENROLLMENT_PROFILES } from "@/lib/contracts/fee"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -18,12 +19,22 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
+import { FeeAudienceSelect } from "./FeeAudienceSelect"
+import { FeesAcademicYearNotice } from "./FeesAcademicYearBar"
 import { useCreateFeeVariant, useFeeCategories } from "@/lib/hooks/useFees"
 import { useLevels } from "@/lib/hooks/useLevels"
 import { useQueryClient } from "@tanstack/react-query"
+import type { AcademicYear } from "@/lib/contracts/academic-year"
 
 const FormSchema = z.object({
   fee_category_id: z.number({ required_error: "La catégorie est requise" }).positive(),
+  // `null` = ce montant vaut pour tout le monde. Un montant réservé aux
+  // affectés et un autre aux non affectés coexistent sur le même niveau.
+  assignment_scope: z.enum(["affecte", "non_affecte"]).nullable().default(null),
+  // `null` = facturé aux nouveaux comme aux anciens. Réservé à un profil, le
+  // montant n'est pas seulement différent pour l'autre : il ne lui est plus
+  // facturé du tout.
+  enrollment_profile: z.enum(["nouveau", "ancien"]).nullable().default(null),
   amount: z.number({ required_error: "Le montant est requis" }).positive("Le montant doit être positif"),
 })
 
@@ -31,9 +42,11 @@ interface FeeVariantCreateModalProps {
   open: boolean
   onClose: () => void
   academicYearId: number
+  /** Année affichée par l'écran, rappelée ici avant d'enregistrer. */
+  academicYear?: AcademicYear
 }
 
-export function FeeVariantCreateModal({ open, onClose, academicYearId }: FeeVariantCreateModalProps) {
+export function FeeVariantCreateModal({ open, onClose, academicYearId, academicYear }: FeeVariantCreateModalProps) {
   const [selectedLevelIds, setSelectedLevelIds] = useState<Set<number>>(new Set())
   const [isCreating, setIsCreating] = useState(false)
 
@@ -80,6 +93,8 @@ export function FeeVariantCreateModal({ open, onClose, academicYearId }: FeeVari
         await mutateAsync({
           fee_category_id: data.fee_category_id,
           level_id: levelId,
+          assignment_scope: data.assignment_scope,
+          enrollment_profile: data.enrollment_profile,
           academic_year_id: academicYearId,
           amount: data.amount,
         })
@@ -112,6 +127,7 @@ export function FeeVariantCreateModal({ open, onClose, academicYearId }: FeeVari
         <DialogHeader>
           <DialogTitle>Nouvelle variante de frais</DialogTitle>
         </DialogHeader>
+        <FeesAcademicYearNotice year={academicYear} action="Ces montants seront enregistrés sur" />
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -169,6 +185,32 @@ export function FeeVariantCreateModal({ open, onClose, academicYearId }: FeeVari
                 </p>
               )}
             </div>
+
+            <FormField
+              control={form.control}
+              name="assignment_scope"
+              render={({ field }) => (
+                <FeeAudienceSelect
+                  label="À qui s'applique ce montant"
+                  options={ASSIGNMENT_SCOPES}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="enrollment_profile"
+              render={({ field }) => (
+                <FeeAudienceSelect
+                  label="Nouveaux ou anciens élèves"
+                  options={ENROLLMENT_PROFILES}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
 
             <FormField
               control={form.control}

@@ -1,20 +1,43 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Plus } from "lucide-react"
+import { AlertTriangle, CheckCircle2 } from "lucide-react"
 import { TimetableSlotCreateSchema, type TimetableSlotCreate } from "@/lib/contracts/timetable"
-import { useCreateSlot, useUpdateSlot } from "@/lib/hooks/useTimetable"
+import { useCreateSlot, useTeacherWeek, useTimetable, useUpdateSlot } from "@/lib/hooks/useTimetable"
 import type { TimetableSlot } from "@/lib/contracts/timetable"
-import { useSubjects, useCreateSubject } from "@/lib/hooks/useSubjects"
-import { useTeachers, useCreateTeacher } from "@/lib/hooks/useTeachers"
+import { useSubjects } from "@/lib/hooks/useSubjects"
 import { useClass } from "@/lib/hooks/useClasses"
+import { useClassSubjectTeachers } from "@/lib/hooks/useClassSubjectTeachers"
 import { useRooms } from "@/lib/hooks/useRooms"
 import { useAcademicYears } from "@/lib/hooks/useAcademicYears"
+import { ChampsDuCreneau } from "@/components/forms/timetable-slot/ChampsDuCreneau"
+import { SubjectField } from "@/components/forms/timetable-slot/SubjectField"
+import { TeacherField } from "@/components/forms/timetable-slot/TeacherField"
+import { ClassTeachersDialog } from "@/components/admin/timetable/class-teachers/ClassTeachersDialog"
+import { Badge } from "@/components/ui/badge"
+import { TeacherWeekPanel } from "@/components/timetable/TeacherWeekPanel"
+import type { PlageChoisie } from "@/components/timetable/week-grid/use-selection-glissee"
+import { projectedSubjectMinutes, formatWeeklyMinutes } from "@/lib/timetable/hour-balance"
+import { trouverEmpechement } from "@/lib/timetable/week-overlap"
+import { JOURS_FR } from "@/lib/timetable/semaine"
+import {
+  InlineCreateSubjectDialog,
+  InlineCreateTeacherDialog,
+  addHour,
+} from "@/components/forms/timetable-slot/inline-create-dialogs"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import {
   Select,
   SelectContent,
@@ -22,13 +45,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
 import {
   Form,
   FormControl,
@@ -38,14 +54,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 
-const DAYS = [
-  { value: "lundi", label: "Lundi" },
-  { value: "mardi", label: "Mardi" },
-  { value: "mercredi", label: "Mercredi" },
-  { value: "jeudi", label: "Jeudi" },
-  { value: "vendredi", label: "Vendredi" },
-  { value: "samedi", label: "Samedi" },
-] as const
 
 interface TimetableSlotFormProps {
   defaultDay?: string
@@ -70,6 +78,8 @@ export function TimetableSlotForm({
   // Inline create dialogs
   const [showCreateSubject, setShowCreateSubject] = useState(false)
   const [showCreateTeacher, setShowCreateTeacher] = useState(false)
+  const [overrun, setOverrun] = useState<{ payload: TimetableSlotCreate; excess: number; target: number } | null>(null)
+  const [showClassTeachers, setShowClassTeachers] = useState(false)
 
   // Fetch class to get level_id/series_id for subject filtering
   const { data: classData } = useClass(effectiveClassId ?? 0)
@@ -80,13 +90,14 @@ export function TimetableSlotForm({
   )
   const subjects = subjectsData?.items ?? []
 
-  // Teachers — only show the teacher assigned to the selected subject
-  const { data: teachersData } = useTeachers({ size: 100 })
-  const allTeachers = teachersData?.items ?? []
+  // Enseignants retenus par matière dans cette classe : ils fixent le choix du créneau.
+  const classTeachers = useClassSubjectTeachers(effectiveClassId)
+  const { data: existingSlots } = useTimetable(effectiveClassId ?? 0)
+  const teacherStatus = classTeachers.isError ? "error" : classTeachers.data ? "ready" : "loading"
 
   // Rooms — only show: 1) the class's assigned room, 2) non-classroom rooms (labos, etc.)
   const { data: roomsData } = useRooms({ size: 100 })
-  const allRooms = roomsData?.items ?? []
+  const allRooms = useMemo(() => roomsData?.items ?? [], [roomsData])
   const filteredRooms = useMemo(() => {
     return allRooms.filter((r) => {
       // Show the room assigned to this class (room.id matches class.room_id)
@@ -127,15 +138,89 @@ export function TimetableSlotForm({
         },
   })
 
+  // La semaine de l'enseignant choisi, chargee des qu'il est choisi : elle
+  // sert a montrer l'empechement pendant la saisie, au lieu de le decouvrir en
+  // validant. Le backend refait la verification, celle-ci ne fait qu'avertir.
   const selectedSubjectId = form.watch("subject_id")
-  const selectedSubject = subjects.find((s) => s.id === selectedSubjectId)
+  const assignedSubject = classTeachers.data?.items.find((item) => item.subject_id === selectedSubjectId)
+  const resolvedTeacher = assignedSubject?.resolved_teacher_id
+  const lastResolution = useRef<{ subjectId: number; teacherId: number } | null>(null)
+  const prefilledRoomClass = useRef<number | null>(null)
 
-  // Auto-select teacher when subject changes (if subject has assigned teacher)
-  const prevSubjectRef = useMemo(() => ({ id: 0 }), [])
-  if (selectedSubject?.teacher_id && selectedSubjectId !== prevSubjectRef.id) {
-    prevSubjectRef.id = selectedSubjectId ?? 0
-    form.setValue("teacher_id", selectedSubject.teacher_id)
-  }
+  // L'affectation est chargée de façon asynchrone : choisir la matière avant la réponse
+  // ne doit jamais laisser un enseignant vide si l'établissement en a déjà affecté un.
+  // Un enseignant hors des retenus pour la matière est remplacé ; une saisie valide est gardée.
+  useEffect(() => {
+    if (isEdit || !selectedSubjectId || !resolvedTeacher) return
+    const current = form.getValues("teacher_id")
+    const eligible = assignedSubject?.eligible_teachers ?? []
+    const changedAssignment =
+      lastResolution.current?.subjectId === selectedSubjectId &&
+      lastResolution.current.teacherId !== resolvedTeacher
+    if (!current || changedAssignment || !eligible.some((t) => t.id === current)) {
+      form.setValue("teacher_id", resolvedTeacher, { shouldValidate: true })
+    }
+    lastResolution.current = { subjectId: selectedSubjectId, teacherId: resolvedTeacher }
+  }, [isEdit, selectedSubjectId, resolvedTeacher, assignedSubject, form])
+
+  // Suggest the classroom only once. Subsequent manual changes remain intact.
+  useEffect(() => {
+    if (isEdit || !effectiveClassId || !classData?.room_id) return
+    if (prefilledRoomClass.current === effectiveClassId) return
+    const classroom = allRooms.find((room) => room.id === classData.room_id)
+    if (!classroom) return
+    prefilledRoomClass.current = effectiveClassId
+    if (!form.getValues("room")) form.setValue("room", classroom.name)
+  }, [allRooms, classData?.room_id, effectiveClassId, form, isEdit])
+
+
+  const selectedTeacherId = form.watch("teacher_id")
+  const watchedDay = form.watch("day")
+  const watchedStart = form.watch("start_time")
+  const watchedEnd = form.watch("end_time")
+  const { data: teacherWeek, isLoading: weekLoading } = useTeacherWeek(selectedTeacherId)
+
+  // En modification, le creneau qu'on deplace figure dans sa propre semaine :
+  // sans cela, il se signalerait lui-meme comme conflit.
+  const weekSansCeCreneau = useMemo(() => {
+    if (!teacherWeek || !slot) return teacherWeek
+    return {
+      ...teacherWeek,
+      busy: teacherWeek.busy.filter(
+        (b) =>
+          !(
+            b.kind === "course" &&
+            b.start_time === slot.start_time &&
+            b.end_time === slot.end_time &&
+            b.class_name === slot.class_name
+          ),
+      ),
+    }
+  }, [teacherWeek, slot])
+
+  /**
+   * Ce qui a ete trace sur la grille devient la saisie.
+   *
+   * Le formulaire stocke le jour en francais, la grille raisonne en anglais :
+   * la traduction se fait ici, au seul endroit ou les deux se rencontrent.
+   */
+  const choisirSurLaGrille = useCallback(
+    (plage: PlageChoisie) => {
+      form.setValue("day", JOURS_FR[plage.jour], { shouldValidate: true, shouldDirty: true })
+      // La plage arrive deja en « HH:MM » : la reformater y ajoutait des
+      // secondes, que le schema refuse.
+      form.setValue("start_time", plage.debut, { shouldValidate: true, shouldDirty: true })
+      form.setValue("end_time", plage.fin, { shouldValidate: true, shouldDirty: true })
+    },
+    [form],
+  )
+
+  const empechement = trouverEmpechement(
+    weekSansCeCreneau,
+    watchedDay,
+    watchedStart,
+    watchedEnd,
+  )
 
   const createMutation = useCreateSlot()
   const updateMutation = useUpdateSlot(slot?.id ?? 0)
@@ -143,12 +228,7 @@ export function TimetableSlotForm({
   const isPending = mutation.isPending
   const error = mutation.error
 
-  function onSubmit(data: TimetableSlotCreate) {
-    // Auto-set academic_year_id if not set
-    const payload = {
-      ...data,
-      academic_year_id: data.academic_year_id || currentYear?.id || 1,
-    }
+  function persist(payload: TimetableSlotCreate) {
     if (isEdit) {
       updateMutation.mutate(
         {
@@ -171,189 +251,144 @@ export function TimetableSlotForm({
     }
   }
 
+  function onSubmit(data: TimetableSlotCreate) {
+    const academicYearId = data.academic_year_id || currentYear?.id
+    if (!academicYearId) {
+      form.setError("academic_year_id", { message: "Sélectionnez une année scolaire active." })
+      return
+    }
+    const payload = { ...data, academic_year_id: academicYearId }
+    const target = classTeachers.data?.items.find((item) => item.subject_id === data.subject_id)?.hours_per_week
+    if (existingSlots && target !== undefined) {
+      const minutes = projectedSubjectMinutes(existingSlots, payload, slot?.id)
+      const maximum = Math.round(target * 60)
+      if (minutes > maximum) {
+        setOverrun({ payload, excess: minutes - maximum, target: maximum })
+        return
+      }
+    }
+    persist(payload)
+  }
+
   return (
     <>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          {/* Subject select — filtered by class level */}
-          <FormField
-            control={form.control}
-            name="subject_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Matière *</FormLabel>
-                <div className="flex items-center gap-2">
-                  <Select
-                    onValueChange={(v) => field.onChange(Number(v))}
-                    value={field.value?.toString() ?? ""}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="h-11 flex-1">
-                        <SelectValue placeholder="Sélectionner une matière" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {subjects.map((s) => (
-                        <SelectItem key={s.id} value={s.id.toString()}>
-                          {s.name} (Coef. {s.coefficient}, {s.hours_per_week}h/sem)
-                          {s.teacher_name ? ` — ${s.teacher_name}` : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 shrink-0"
-                    onClick={() => setShowCreateSubject(true)}
-                    title="Créer une matière"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        <form onSubmit={form.handleSubmit(onSubmit)} className="min-w-0 space-y-4">
+          <div className="min-w-0 lg:grid lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <div className="min-w-0 space-y-4">
+              {/* Subject select — filtered by class level */}
+              <SubjectField
+                form={form}
+                subjects={subjects}
+                items={classTeachers.data?.items}
+                onCreateSubject={() => setShowCreateSubject(true)}
+              />
 
-          {/* Teacher select */}
-          <FormField
-            control={form.control}
-            name="teacher_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Enseignant *</FormLabel>
-                <div className="flex items-center gap-2">
-                  <Select
-                    onValueChange={(v) => field.onChange(Number(v))}
-                    value={field.value?.toString() ?? ""}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="h-11 flex-1">
-                        <SelectValue placeholder="Sélectionner un enseignant" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {selectedSubject?.teacher_id && selectedSubject?.teacher_name ? (
-                        /* Subject has an assigned teacher: show only that teacher */
-                        <SelectItem value={selectedSubject.teacher_id.toString()}>
-                          {selectedSubject.teacher_name}
-                        </SelectItem>
-                      ) : (
-                        /* No assigned teacher: show all teachers */
-                        allTeachers.map((t) => (
-                          <SelectItem key={t.id} value={t.id.toString()}>
-                            {t.first_name} {t.last_name} {t.speciality ? `(${t.speciality})` : ""}
+              <TeacherField
+                form={form}
+                items={classTeachers.data?.items}
+                status={teacherStatus}
+                currentTeacher={
+                  isEdit && slot ? { id: slot.teacher_id, name: slot.teacher_name } : undefined
+                }
+                onRetry={() => void classTeachers.refetch()}
+                onCreateTeacher={() => setShowCreateTeacher(true)}
+                onManageAssignment={() => setShowClassTeachers(true)}
+              />
+
+              {effectiveClassId && selectedSubjectId && (
+                <div className="space-y-2 rounded-xl border bg-muted/20 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {assignedSubject?.resolved_teacher_id ? (
+                      <Badge variant="secondary" className="gap-1">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Affectation de la classe
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">Affectation à compléter</Badge>
+                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {assignedSubject?.resolved_teacher_id
+                        ? "L’enseignant retenu est proposé automatiquement."
+                        : "Définissez l’enseignant de cette matière pour cette classe."}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <ChampsDuCreneau
+                form={form}
+                empechement={empechement}
+                erreurServeur={Boolean(error)}
+              />
+
+              {/* Room select */}
+              <FormField
+                control={form.control}
+                name="room"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Salle</FormLabel>
+                    <Select
+                      onValueChange={(v) => field.onChange(v === "none" ? "" : v)}
+                      value={field.value || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="h-11">
+                          <SelectValue placeholder="Sélectionner une salle (optionnel)" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Aucune salle</SelectItem>
+                        {filteredRooms.map((r) => (
+                          <SelectItem key={r.id} value={r.name}>
+                            {r.name} {r.capacity ? `(${r.capacity} places)` : ""} {r.room_type !== "classroom" ? `— ${r.room_type}` : ""}
                           </SelectItem>
-                        ))
-                      )}
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 shrink-0"
-                    onClick={() => setShowCreateTeacher(true)}
-                    title="Créer un enseignant"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+            </div>
+
+            {/* La semaine a cote des champs, et non au-dessus : on doit voir les
+                heures se remplir pendant qu'on les trace. */}
+            <div className="mt-4 min-w-0 lg:mt-0">
+              {selectedTeacherId ? (
+                <TeacherWeekPanel
+                  week={weekSansCeCreneau}
+                  isLoading={weekLoading}
+                  highlightDay={watchedDay}
+                  highlightStart={watchedStart}
+                  highlightEnd={watchedEnd}
+                  editHref={`/admin/teachers/${selectedTeacherId}?tab=disponibilites`}
+                  onChoisir={choisirSurLaGrille}
+                />
+              ) : (
+                <div className="hidden rounded-xl border border-dashed bg-muted/20 p-6 text-center lg:block">
+                  <p className="text-sm text-muted-foreground">
+                    Choisissez un enseignant pour voir sa semaine et y tracer le créneau.
+                  </p>
                 </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormField
-              control={form.control}
-              name="day"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Jour *</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-11">
-                        <SelectValue placeholder="Jour" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {DAYS.map((d) => (
-                        <SelectItem key={d.value} value={d.value}>
-                          {d.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
               )}
-            />
-
-            <FormField
-              control={form.control}
-              name="start_time"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Début *</FormLabel>
-                  <FormControl>
-                    <Input type="time" className="h-11" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="end_time"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Fin *</FormLabel>
-                  <FormControl>
-                    <Input type="time" className="h-11" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            </div>
           </div>
 
-          {/* Room select */}
-          <FormField
-            control={form.control}
-            name="room"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Salle</FormLabel>
-                <Select
-                  onValueChange={(v) => field.onChange(v === "none" ? "" : v)}
-                  value={field.value || "none"}
-                >
-                  <FormControl>
-                    <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Sélectionner une salle (optionnel)" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="none">Aucune salle</SelectItem>
-                    {filteredRooms.map((r) => (
-                      <SelectItem key={r.id} value={r.name}>
-                        {r.name} {r.capacity ? `(${r.capacity} places)` : ""} {r.room_type !== "classroom" ? `— ${r.room_type}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           {error && (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3">
-              <p className="text-sm text-destructive">{error.message}</p>
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-destructive">
+                  Enregistrement refusé
+                </p>
+                <p className="text-sm text-destructive/90">{error.message}</p>
+              </div>
             </div>
           )}
 
@@ -367,6 +402,36 @@ export function TimetableSlotForm({
         </form>
       </Form>
 
+      <AlertDialog open={Boolean(overrun)} onOpenChange={(open) => { if (!open) setOverrun(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Volume horaire dépassé</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette opération dépasse le volume prévu de {overrun ? formatWeeklyMinutes(overrun.target) : ""} pour la matière.
+              Excédent : {overrun ? formatWeeklyMinutes(overrun.excess) : ""}.
+              Vérifiez la maquette de la classe avant de confirmer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Revoir le créneau</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              if (overrun) persist(overrun.payload)
+              setOverrun(null)
+            }}>
+              Confirmer le dépassement
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {effectiveClassId && (
+        <ClassTeachersDialog
+          classId={effectiveClassId}
+          open={showClassTeachers}
+          onOpenChange={setShowClassTeachers}
+          trigger={false}
+        />
+      )}
       {/* Inline create subject dialog */}
       <InlineCreateSubjectDialog
         open={showCreateSubject}
@@ -388,184 +453,4 @@ export function TimetableSlotForm({
       />
     </>
   )
-}
-
-// ---------------------------------------------------------------------------
-// Inline mini-dialogs
-// ---------------------------------------------------------------------------
-
-function InlineCreateSubjectDialog({
-  open,
-  onClose,
-  onCreated,
-}: {
-  open: boolean
-  onClose: () => void
-  onCreated: (id: number) => void
-}) {
-  const [name, setName] = useState("")
-  const { mutate, isPending } = useCreateSubject()
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!name.trim()) return
-    mutate(
-      {
-        name: name.trim(),
-        coefficient: 1,
-        hours_per_week: 1,
-      },
-      {
-        onSuccess: (created) => {
-          setName("")
-          onCreated(created.id)
-        },
-      },
-    )
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Créer une matière</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="subject-name">Nom de la matière *</Label>
-            <Input
-              id="subject-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Mathématiques"
-              className="h-11"
-              autoFocus
-            />
-            <p className="text-xs text-muted-foreground">
-              Crée une matière catalogue. Le coefficient et les heures seront configurés lors de l'assignation à un niveau.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
-            </Button>
-            <Button type="submit" disabled={isPending || !name.trim()}>
-              {isPending ? "Création..." : "Créer"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function generateAutoCredentials(first: string, last: string) {
-  const slug = `${first}.${last}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".")
-  const suffix = String(Math.floor(Math.random() * 900) + 100)
-  return {
-    email: `${slug}.${suffix}@klassci.local`,
-    password: `Klassci${suffix}!${first[0]?.toUpperCase() ?? "X"}`,
-  }
-}
-
-function InlineCreateTeacherDialog({
-  open,
-  onClose,
-  onCreated,
-}: {
-  open: boolean
-  onClose: () => void
-  onCreated: (id: number) => void
-}) {
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [speciality, setSpeciality] = useState("")
-  const { mutate, isPending } = useCreateTeacher()
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!firstName.trim() || !lastName.trim()) return
-    const { email, password } = generateAutoCredentials(firstName.trim(), lastName.trim())
-    mutate(
-      {
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        email,
-        password,
-        speciality: speciality.trim() || undefined,
-      },
-      {
-        onSuccess: (created) => {
-          setFirstName("")
-          setLastName("")
-          setSpeciality("")
-          onCreated(created.id)
-        },
-      },
-    )
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Créer un enseignant</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="teacher-first">Prénom *</Label>
-              <Input
-                id="teacher-first"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                placeholder="Prénom"
-                className="h-11"
-                autoFocus
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="teacher-last">Nom *</Label>
-              <Input
-                id="teacher-last"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                placeholder="Nom"
-                className="h-11"
-            />
-          </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="teacher-spec">Spécialité</Label>
-            <Input
-              id="teacher-spec"
-              value={speciality}
-              onChange={(e) => setSpeciality(e.target.value)}
-              placeholder="Ex: Mathématiques (optionnel)"
-              className="h-11"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Un compte sera créé automatiquement. Pour configurer les identifiants, rendez-vous sur la page de l'enseignant.
-          </p>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
-            </Button>
-            <Button
-              type="submit"
-              disabled={isPending || !firstName.trim() || !lastName.trim()}
-            >
-              {isPending ? "Création..." : "Créer"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function addHour(time: string): string {
-  const [h, m] = time.split(":").map(Number)
-  return `${String(h + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`
 }

@@ -1,0 +1,89 @@
+/**
+ * Helpers et constantes pour l'onglet Disponibilités enseignant.
+ *
+ * Extrait de TeacherAvailabilityTab.tsx pour respecter la rule
+ * `.claude/rules/detail-tab-split-pattern.md` (450 LOC -> split).
+ */
+
+import type { DayOfWeek, TeacherAvailability } from "@/lib/contracts/timetable"
+import { HEURES, JOURS, JOURS_COURTS, JOURS_NOMS } from "@/lib/timetable/semaine"
+import { styleDe } from "@/components/timetable/week-grid/etats"
+
+
+/** Les jours, depuis la source unique — plus une table de plus. */
+export const DAYS: { key: DayOfWeek; label: string; court: string }[] = JOURS.map((key) => ({
+  key,
+  label: JOURS_NOMS[key].long,
+  court: JOURS_COURTS[key],
+}))
+
+/** Une case par heure, sur l'amplitude partagée. */
+export const HOURS = HEURES.map((h) => ({
+  start: `${String(h).padStart(2, "0")}:00`,
+  end: `${String(h + 1).padStart(2, "0")}:00`,
+  label: `${String(h).padStart(2, "0")}h`,
+}))
+
+export type CellState = "unavailable" | "available" | "preferred"
+
+// L'utilisateur clique pour cycler : unavailable -> available -> preferred ->
+// unavailable (delete). En mode edition seulement.
+export const NEXT_STATE: Record<CellState, CellState> = {
+  unavailable: "available",
+  available: "preferred",
+  preferred: "unavailable",
+}
+
+/** Les couleurs viennent d'`etats.ts`, comme celles de la semaine enseignant.
+ *  Deux tables, c'est deux ecrans qui finissent par dire le rose differemment. */
+export const STATE_STYLES: Record<CellState, string> = {
+  unavailable: styleDe("ferme").className,
+  available: styleDe("ouvert").className,
+  preferred: styleDe("prefere").className,
+}
+
+export const STATE_LABELS: Record<CellState, string> = {
+  unavailable: "",
+  available: "Dispo",
+  preferred: "Préféré",
+}
+
+/**
+ * Une case vide ne veut pas dire la meme chose selon la semaine.
+ *
+ * Tant que l'enseignant n'a rien declare, il est disponible partout : peindre
+ * la semaine entiere en rouge « indisponible » etait un mensonge, et il
+ * contredisait le bandeau juste au-dessus. Des qu'une plage est declaree, la
+ * regle passe en liste blanche — cote backend comme pour la generation
+ * automatique — et le reste est bel et bien ferme.
+ */
+export const UNDECLARED_STYLE = styleDe("libre").className
+
+export interface SavedCell {
+  id: number
+  state: CellState
+}
+
+export type PendingChange =
+  | { kind: "create"; target: Exclude<CellState, "unavailable"> }
+  | { kind: "update"; existingId: number; target: Exclude<CellState, "unavailable"> }
+  | { kind: "delete"; existingId: number; target: "unavailable" }
+
+export function cellKey(day: DayOfWeek, start: string, end: string) {
+  return `${day}|${start}|${end}`
+}
+
+export function buildSavedMap(
+  availabilities: TeacherAvailability[],
+): Map<string, SavedCell> {
+  const m = new Map<string, SavedCell>()
+  for (const av of availabilities) {
+    const state: CellState = av.preferred
+      ? "preferred"
+      : av.available
+        ? "available"
+        : "unavailable"
+    m.set(cellKey(av.day, av.start_time, av.end_time), { id: av.id, state })
+  }
+  return m
+}

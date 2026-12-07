@@ -6,24 +6,20 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
 import { useGenerateBulletins } from "@/lib/hooks/useBulletins"
 import { BulletinGenerateSchema } from "@/lib/contracts/bulletin"
+import { trimesterFullLabel } from "@/lib/utils/trimester"
 
 interface BulletinGenerateButtonProps {
   classId: number | undefined
   trimester: number | undefined
   academicYearId: number | undefined
   className?: string
-}
-
-const trimesterLabels: Record<number, string> = {
-  1: "1er trimestre",
-  2: "2ème trimestre",
-  3: "3ème trimestre",
 }
 
 export function BulletinGenerateButton({
@@ -62,12 +58,12 @@ export function BulletinGenerateButton({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Générer les bulletins</DialogTitle>
+            <DialogDescription>
+              Cette action va générer les bulletins pour le{" "}
+              <strong>{trimester ? trimesterFullLabel(trimester) : ""}</strong>.
+              Les bulletins existants en brouillon seront recalculés.
+            </DialogDescription>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Cette action va générer les bulletins pour le{" "}
-            <strong>{trimester ? trimesterLabels[trimester] ?? `trimestre ${trimester}` : ""}</strong>.
-            Les bulletins existants en brouillon seront recalculés.
-          </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
               Annuler

@@ -1,99 +1,101 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Plus, GraduationCap, Users, CheckCircle, Clock } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { ClipboardList, GraduationCap, Plus, ListChecks, CheckCircle2, Clock, XCircle } from "lucide-react"
+import Link from "next/link"
+import type { Route } from "next"
+import { PageHero, heroAccentBtn, heroGlassBtn, type HeroKpi } from "@/components/shared/PageHero"
 import { EnrollmentsTable } from "./EnrollmentsTable"
 import { EnrollmentCreateModal } from "./EnrollmentCreateModal"
-import { useEnrollments } from "@/lib/hooks/useEnrollments"
+import { useAdminSummary } from "@/lib/hooks/useDashboard"
+import { useCurrentAcademicYearId } from "@/lib/hooks/useCurrentAcademicYear"
+import type { AdminSummary } from "@/lib/contracts/dashboard"
 
-function EnrollmentKpis() {
-  const { data } = useEnrollments({ size: 1 })
-  const { data: validated } = useEnrollments({ status: "valide", size: 1 })
-  const { data: pending } = useEnrollments({ status: "en_validation", size: 1 })
+function useEnrollmentsKpis(data: AdminSummary | undefined): HeroKpi[] {
+  return useMemo(() => {
+    const e = data?.enrollments
+    return [
+      { label: "Inscriptions", value: e?.total ?? 0, icon: ListChecks },
+      { label: "Validées", value: e?.valid ?? 0, icon: CheckCircle2 },
+      { label: "À valider", value: e?.pending ?? 0, icon: Clock },
+      { label: "Rejetées / annulées", value: e?.closed ?? 0, icon: XCircle },
+    ]
+  }, [data])
+}
 
-  const total = data?.total ?? 0
-  const totalValidated = validated?.total ?? 0
-  const totalPending = pending?.total ?? 0
-
+// Le bandeau, le sous-titre et la liste parlent de la même année : mêlées
+// toutes années, les compteurs annonçaient un total introuvable ailleurs.
+function EnrollmentsSubtitle({ total, yearName }: { total: number | undefined; yearName: string | undefined }) {
+  if (total == null || !yearName) {
+    return <span>Gérez les inscriptions des élèves</span>
+  }
+  if (total === 0) {
+    return <span>Aucune inscription en {yearName}</span>
+  }
   return (
-    <div className="grid grid-cols-3 gap-4">
-      <Card className="border-0 shadow-sm ring-1 ring-border">
-        <CardContent className="p-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-            <Users className="h-4 w-4 text-primary" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-xl font-bold">{total}</p>
-          </div>
-        </CardContent>
-      </Card>
-      <Card className="border-0 shadow-sm ring-1 ring-border">
-        <CardContent className="p-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100">
-            <CheckCircle className="h-4 w-4 text-emerald-600" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Validées</p>
-            <p className="text-xl font-bold">{totalValidated}</p>
-          </div>
-        </CardContent>
-      </Card>
-      <Card className="border-0 shadow-sm ring-1 ring-border">
-        <CardContent className="p-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100">
-            <Clock className="h-4 w-4 text-amber-600" />
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">En validation</p>
-            <p className="text-xl font-bold">{totalPending}</p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <span>
+      {total} inscription{total > 1 ? "s" : ""} en {yearName}
+    </span>
   )
 }
 
 export function EnrollmentsPageClient() {
   const searchParams = useSearchParams()
   const [createOpen, setCreateOpen] = useState(false)
+  const [preselectedStudentId, setPreselectedStudentId] = useState<number | undefined>(undefined)
+  const [pickedYearId, setPickedYearId] = useState<number | undefined>(undefined)
+  const { academicYearId, years } = useCurrentAcademicYearId(pickedYearId)
+  const yearName = years?.find((y) => y.id === academicYearId)?.name
+  const { data: summary } = useAdminSummary(academicYearId)
+  const kpis = useEnrollmentsKpis(summary)
 
   useEffect(() => {
     if (searchParams.get("action") === "create") {
+      // Bug #22 : si le badge "À inscrire" passe student_id en query,
+      // on l'extrait et on le file au modal pour pré-remplissage + skip step.
+      const sid = searchParams.get("student_id")
+      const parsed = sid ? parseInt(sid, 10) : NaN
+      setPreselectedStudentId(Number.isFinite(parsed) && parsed > 0 ? parsed : undefined)
       setCreateOpen(true)
     }
   }, [searchParams])
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <GraduationCap className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="font-serif text-2xl tracking-tight">Inscriptions</h1>
-            <p className="text-sm text-muted-foreground">
-              Gérez les inscriptions des élèves
-            </p>
-          </div>
-        </div>
-        <Button onClick={() => setCreateOpen(true)} className="h-10">
-          <Plus className="mr-2 h-4 w-4" />
-          Nouvelle inscription
-        </Button>
-      </div>
+      <PageHero
+        icon={GraduationCap}
+        title="Inscriptions"
+        subtitle={<EnrollmentsSubtitle total={summary?.enrollments.total} yearName={yearName} />}
+        actions={
+          <>
+            {/*
+              La porte de la saisie en lot. Elle est ici parce que c'est d'ici
+              qu'on constate qu'il reste des dossiers a renseigner, et parce
+              qu'une fonctionnalite qu'on ne trouve pas n'existe pas.
+            */}
+            <Link href={"/admin/enrollments/saisie-classe" as Route} className={heroGlassBtn}>
+              <ClipboardList className="h-4 w-4" />
+              Saisie par classe
+            </Link>
+            <button type="button" className={heroAccentBtn} onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Nouvelle inscription
+            </button>
+          </>
+        }
+        kpis={kpis}
+      />
 
-      <EnrollmentKpis />
-
-      <EnrollmentsTable />
+      <EnrollmentsTable key={searchParams.get("status") === "a_valider" ? "review" : "default"} pickedYearId={pickedYearId} onPickYear={setPickedYearId} />
 
       <EnrollmentCreateModal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false)
+          setPreselectedStudentId(undefined)
+        }}
+        preselectedStudentId={preselectedStudentId}
       />
     </div>
   )

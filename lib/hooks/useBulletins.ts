@@ -1,5 +1,6 @@
 "use client"
 
+import { useListeInfinie } from "./useListeInfinie"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { bulletinsApi } from "@/lib/api/bulletins"
@@ -19,6 +20,13 @@ export function useBulletins(params: BulletinListParams = {}) {
   })
 }
 
+/** useBulletins, chargé au fil du défilement. */
+export function useInfiniteBulletins(params: BulletinListParams = {}) {
+  return useListeInfinie(bulletinKeys.list(params), (page) =>
+    bulletinsApi.list({ ...params, page }),
+  )
+}
+
 export function useBulletin(id: number | null) {
   return useQuery({
     queryKey: id ? bulletinKeys.detail(id) : ["bulletins", "none"],
@@ -33,7 +41,7 @@ export function useGenerateBulletins() {
   return useMutation({
     mutationFn: (data: BulletinGenerate) => bulletinsApi.generate(data),
     onSuccess: (result) => {
-      toast.success(`${result.count} bulletin(s) généré(s) avec succès`)
+      toast.success(`${result.generated} bulletin(s) généré(s) avec succès`)
       queryClient.invalidateQueries({ queryKey: bulletinKeys.all })
     },
     onError: (err) => {
@@ -45,8 +53,15 @@ export function useGenerateBulletins() {
 export function usePublishBulletins() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ classId, trimester }: { classId: number; trimester: string }) =>
-      bulletinsApi.publish(classId, trimester),
+    mutationFn: ({
+      classId,
+      trimester,
+      academicYearId,
+    }: {
+      classId: number
+      trimester: number
+      academicYearId: number
+    }) => bulletinsApi.publish(classId, trimester, academicYearId),
     onSuccess: (result) => {
       toast.success(`${result.count} bulletin(s) publié(s)`)
       queryClient.invalidateQueries({ queryKey: bulletinKeys.all })

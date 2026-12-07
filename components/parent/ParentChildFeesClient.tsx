@@ -1,10 +1,12 @@
 "use client"
 
-import { ArrowLeft, CheckCircle, Clock, AlertCircle } from "lucide-react"
+import { ArrowLeft, CheckCircle, Clock, AlertCircle, Package } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { FeeSummaryHero } from "@/components/shared/fees/FeeSummaryHero"
+import { FamilyFundingDetails } from "@/components/shared/fees/FamilyFundingDetails"
+import { UpcomingEnrollmentCard } from "@/components/shared/fees/UpcomingEnrollmentCard"
 import {
   Table,
   TableBody,
@@ -21,6 +23,8 @@ const STATUS_CONFIG: Record<ParentChildFeeItem["status"], { label: string; varia
   paye: { label: "Payé", variant: "default", icon: CheckCircle },
   partiel: { label: "Partiel", variant: "secondary", icon: Clock },
   impaye: { label: "Impayé", variant: "destructive", icon: AlertCircle },
+  depose: { label: "Déposé en nature", variant: "secondary", icon: Package },
+  exonere: { label: "Exonéré", variant: "secondary", icon: CheckCircle },
 }
 
 interface ParentChildFeesClientProps {
@@ -37,17 +41,18 @@ export function ParentChildFeesClient({ childId }: ParentChildFeesClientProps) {
         <Link
           href="/parent/children"
           aria-label="Retour à la liste des enfants"
-          className="flex h-8 w-8 items-center justify-center rounded-md border hover:bg-muted transition-colors"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border transition-colors hover:bg-muted sm:h-9 sm:w-9"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         </Link>
         <div>
           <h1 className="font-serif text-xl tracking-tight">
-            {data ? `Frais — ${data.child_name}` : "Frais scolaires"}
+            {data?.child_name ? `Frais — ${data.child_name}` : "Frais scolaires"}
           </h1>
-          {data && (
+          {data?.class_name && (
             <p className="text-sm text-muted-foreground">
-              {data.class_name} • {data.academic_year}
+              {data.class_name}
+              {data.academic_year ? ` • ${data.academic_year}` : ""}
             </p>
           )}
         </div>
@@ -63,43 +68,16 @@ export function ParentChildFeesClient({ childId }: ParentChildFeesClientProps) {
         </div>
       ) : (
         <>
-          {/* Résumé financier */}
-          <div className="grid grid-cols-3 gap-3">
-            <SummaryCard label="Total" value={`${data.total_expected.toLocaleString("fr-FR")} FCFA`} />
-            <SummaryCard
-              label="Payé"
-              value={`${data.total_paid.toLocaleString("fr-FR")} FCFA`}
-              className="text-emerald-600 dark:text-emerald-400"
-            />
-            <SummaryCard
-              label="Restant"
-              value={`${data.total_remaining.toLocaleString("fr-FR")} FCFA`}
-              className={data.total_remaining === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-accent"}
-            />
-          </div>
+          {/* Synthèse aux couleurs KLASSCI */}
+          <FeeSummaryHero
+            totalExpected={data.total_expected}
+            totalPaid={data.total_paid}
+            totalRemaining={data.total_remaining}
+          />
 
-          {/* Barre de progression */}
-          {(() => {
-            const paymentPercent = data.total_expected > 0
-              ? Math.min(100, (data.total_paid / data.total_expected) * 100)
-              : 0
-            return (
-              <Card className="border-0 shadow-sm ring-1 ring-border">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-muted-foreground">Progression des paiements</span>
-                    <span className="text-xs font-medium">{paymentPercent.toFixed(0)}%</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-emerald-500 transition-all"
-                      style={{ width: `${paymentPercent}%` }}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })()}
+          {data.upcoming.map((upcoming) => (
+            <UpcomingEnrollmentCard key={upcoming.academic_year_name} upcoming={upcoming} />
+          ))}
 
           {/* Détail par catégorie */}
           {data.fees.length === 0 ? (
@@ -122,12 +100,17 @@ export function ParentChildFeesClient({ childId }: ParentChildFeesClientProps) {
                     const config = STATUS_CONFIG[fee.status]
                     return (
                       <TableRow key={fee.id}>
-                        <TableCell className="font-medium text-sm">{fee.category_name}</TableCell>
+                        <TableCell className="font-medium text-sm">
+                          {fee.category_name}
+                          <FamilyFundingDetails payments={fee.funding_payments ?? []} />
+                        </TableCell>
                         <TableCell className="text-right text-sm">
                           {fee.total_amount.toLocaleString("fr-FR")} FCFA
                         </TableCell>
                         <TableCell className="text-right text-sm text-emerald-600 dark:text-emerald-400">
-                          {fee.paid_amount.toLocaleString("fr-FR")} FCFA
+                          {fee.status === "depose"
+                            ? "—"
+                            : `${fee.paid_amount.toLocaleString("fr-FR")} FCFA`}
                         </TableCell>
                         <TableCell>
                           <Badge variant={config.variant} className="text-[10px]">
@@ -144,25 +127,6 @@ export function ParentChildFeesClient({ childId }: ParentChildFeesClientProps) {
         </>
       )}
     </div>
-  )
-}
-
-function SummaryCard({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: string
-  className?: string
-}) {
-  return (
-    <Card className="border-0 shadow-sm ring-1 ring-border">
-      <CardContent className="p-3 text-center">
-        <p className={`text-sm font-bold ${className ?? ""}`}>{value}</p>
-        <p className="text-[10px] text-muted-foreground">{label}</p>
-      </CardContent>
-    </Card>
   )
 }
 

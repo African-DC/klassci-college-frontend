@@ -1,12 +1,37 @@
-import { getSession } from "next-auth/react"
-import { StudentSchema } from "@/lib/contracts/student"
-import type { Student, StudentCreate, StudentUpdate } from "@/lib/contracts/student"
+import { StudentFiltersSchema, StudentFullSchema, StudentSchema } from "@/lib/contracts/student"
+import type { Student, StudentCreate, StudentFilters, StudentFull, StudentUpdate } from "@/lib/contracts/student"
 import { createCrudApi } from "./createCrudApi"
+import { apiFetch, apiFetchMultipart, safeValidate } from "./client"
+import { z } from "zod"
+import { FeeEntitlementSchema } from "@/lib/contracts/fee"
 
-function getBaseUrl(): string {
-  const url = process.env.NEXT_PUBLIC_API_URL
-  if (!url) throw new Error("NEXT_PUBLIC_API_URL is not defined")
-  return url
+const PhotoUploadResponseSchema = z.object({ photo_url: z.string() })
+
+const StudentEnrollmentFeeSchema = z.object({
+  id: z.number(),
+  enrollment_id: z.number(),
+  category_name: z.string(),
+  entitlements: z.array(FeeEntitlementSchema).optional(),
+  amount: z.number(),
+  paid: z.number(),
+  remaining: z.number(),
+  status: z.string(),
+  accepts_in_kind: z.boolean().optional(),
+  // Le nom de l'option prime sur celui de la catégorie à l'affichage : une
+  // famille reconnaît « Cantine midi », pas « Frais optionnels ».
+  is_optional: z.boolean().optional(),
+  option_name: z.string().nullish(),
+})
+const StudentEnrollmentFeeListSchema = z.array(StudentEnrollmentFeeSchema)
+
+function unwrapItems(json: unknown): unknown {
+  if (Array.isArray(json)) return json
+  if (json !== null && typeof json === "object") {
+    const obj = json as Record<string, unknown>
+    if (obj.items !== undefined) return obj.items
+    if (obj.data !== undefined) return obj.data
+  }
+  return json
 }
 
 export const studentsApi = {
@@ -16,54 +41,33 @@ export const studentsApi = {
   ),
 
   uploadPhoto: async (studentId: number, file: File): Promise<{ photo_url: string }> => {
-    const session = await getSession()
     const formData = new FormData()
     formData.append("file", file)
-    const res = await fetch(`${getBaseUrl()}/admin/students/${studentId}/photo`, {
-      method: "POST",
-      headers: {
-        ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      },
-      body: formData,
+    return apiFetchMultipart(`/admin/students/${studentId}/photo`, formData, {
+      schema: PhotoUploadResponseSchema,
+      context: "POST /admin/students/:id/photo",
+      fallback: "Échec de l'envoi de la photo",
     })
-    if (!res.ok) throw new Error("Upload failed")
-    return res.json()
   },
 
   deletePhoto: async (studentId: number): Promise<void> => {
-    const session = await getSession()
-    const res = await fetch(`${getBaseUrl()}/admin/students/${studentId}/photo`, {
-      method: "DELETE",
-      headers: {
-        ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      },
-    })
-    if (!res.ok) throw new Error("Erreur lors de la suppression de la photo")
+    await apiFetch<void>(`/admin/students/${studentId}/photo`, { method: "DELETE" })
+  },
+
+  getFilters: async (): Promise<StudentFilters> => {
+    const data = await apiFetch<unknown>("/admin/students/filters")
+    return safeValidate(StudentFiltersSchema, data, "GET /admin/students/filters")
   },
 
   getEnrollmentFees: async (studentId: number): Promise<StudentEnrollmentFee[]> => {
-    const session = await getSession()
-    const res = await fetch(`${getBaseUrl()}/admin/students/${studentId}/fees`, {
-      headers: {
-        "Content-Type": "application/json",
-        ...(session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}),
-      },
-    })
-    if (!res.ok) {
-      const error = await res.json().catch(() => ({ detail: "Erreur serveur" }))
-      throw new Error(error.detail || "Impossible de charger les frais")
-    }
-    const data = await res.json()
-    return Array.isArray(data) ? data : data.items ?? data.data ?? []
+    const data = await apiFetch<unknown>(`/admin/students/${studentId}/fees`)
+    return safeValidate(StudentEnrollmentFeeListSchema, unwrapItems(data), `GET /admin/students/${studentId}/fees`)
+  },
+
+  getFull: async (studentId: number): Promise<StudentFull> => {
+    const data = await apiFetch<unknown>(`/admin/students/${studentId}/full`)
+    return safeValidate(StudentFullSchema, data, `GET /admin/students/${studentId}/full`)
   },
 }
 
-export interface StudentEnrollmentFee {
-  id: number
-  enrollment_id: number
-  category_name: string
-  amount: number
-  paid: number
-  remaining: number
-  status: string
-}
+export type StudentEnrollmentFee = z.infer<typeof StudentEnrollmentFeeSchema>

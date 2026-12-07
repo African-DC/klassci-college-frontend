@@ -8,6 +8,7 @@ import { createCrudHooks } from "./createCrudHooks"
 const {
   keys: studentKeys,
   useList,
+  useInfiniteList,
   useDetail,
   useCreate,
   useUpdate,
@@ -20,6 +21,7 @@ const {
 
 export { studentKeys }
 export const useStudents = useList
+export const useInfiniteStudents = useInfiniteList
 export const useStudent = useDetail
 export const useCreateStudent = useCreate
 export const useUpdateStudent = useUpdate
@@ -31,5 +33,27 @@ export function useStudentFees(studentId: number) {
     queryFn: () => studentsApi.getEnrollmentFees(studentId),
     enabled: !!studentId,
     staleTime: 1000 * 60 * 2,
+  })
+}
+
+// Vue enrichie /admin/students/{id}/full : KPIs annuels + breakdowns trimestre.
+// Utilisé par OverviewTab, ProfileTab (account info) et StudentAcademicCharts.
+export function useStudentFull(studentId: number) {
+  return useQuery({
+    queryKey: ["students", studentId, "full"],
+    queryFn: () => studentsApi.getFull(studentId),
+    enabled: !!studentId,
+    staleTime: 1000 * 60 * 2,
+  })
+}
+
+// Counts pour la barre de chips. staleTime aligné avec le cache BE Redis (60s
+// quand celui-ci sera ajouté en v1.2.1). Invalidate via studentKeys.all après
+// toute mutation student / enrollment.
+export function useStudentFilters() {
+  return useQuery({
+    queryKey: ["students", "filters"],
+    queryFn: () => studentsApi.getFilters(),
+    staleTime: 1000 * 60,
   })
 }

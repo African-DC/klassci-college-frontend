@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { Download, FileSpreadsheet, Loader2, Users, UserCheck, TrendingUp, BarChart3, Building } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Download, Eye, FileSpreadsheet, Loader2, Users, UserCheck, TrendingUp, BarChart3, Building } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -25,61 +24,102 @@ const SuccessRateChart = dynamic(() => import("./SuccessRateChart").then(m => m.
   loading: () => <Skeleton className="h-64 w-full" />,
 })
 import { LevelStatsTable } from "./LevelStatsTable"
+import { PageHero, heroAccentBtn, heroGlassBtn } from "@/components/shared/PageHero"
+import { ReportsNav } from "../ReportsNav"
 import { useDrenStats } from "@/lib/hooks/useDrenStats"
-import { useAcademicYears } from "@/lib/hooks/useAcademicYears"
+import { useCurrentAcademicYearId } from "@/lib/hooks/useCurrentAcademicYear"
 import { drenApi } from "@/lib/api/dren"
+import { openPdfPreview } from "@/lib/pdf/preview"
 
 export function DrenPageClient() {
-  const { data: academicYearsData } = useAcademicYears()
-  const academicYears = academicYearsData?.items
   const [academicYearId, setAcademicYearId] = useState<number | undefined>(undefined)
-  const activeYearId = academicYearId ?? academicYears?.[0]?.id
+  const { academicYearId: activeYearId, years: academicYears } =
+    useCurrentAcademicYearId(academicYearId)
   const { data: stats, isLoading, isError } = useDrenStats(activeYearId)
   const [downloading, setDownloading] = useState<"excel" | "pdf" | null>(null)
+  const [previewingPdf, setPreviewingPdf] = useState(false)
 
   // Téléchargement authentifié via blob
   const handleDownload = useCallback(async (type: "excel" | "pdf") => {
-    if (!activeYearId) return
+    if (!activeYearId) {
+      toast.info("Choisissez une année scolaire avant d'exporter.")
+      return
+    }
     setDownloading(type)
+    // La génération peut prendre plusieurs secondes : on le dit, au lieu de
+    // laisser croire que le bouton ne répond pas.
+    const pending = toast.loading(`Préparation du fichier ${type === "excel" ? "Excel" : "PDF"}…`)
     try {
       const blob = type === "excel"
         ? await drenApi.downloadExcel(activeYearId)
         : await drenApi.downloadPdf(activeYearId)
       downloadBlob(blob, `stats-dren-${activeYearId}.${type === "excel" ? "xlsx" : "pdf"}`)
+      toast.success("Fichier téléchargé", { id: pending })
     } catch (err) {
       console.error(`[DREN] ${type} download failed:`, err)
-      toast.error(err instanceof Error ? err.message : `Impossible de télécharger le fichier ${type.toUpperCase()}`)
+      toast.error(err instanceof Error ? err.message : `Impossible de télécharger le fichier ${type.toUpperCase()}`, { id: pending })
     } finally {
       setDownloading(null)
+    }
+  }, [activeYearId])
+
+  // Aperçu inline du PDF (même blob authentifié que le téléchargement)
+  const handlePreviewPdf = useCallback(async () => {
+    if (!activeYearId) return
+    setPreviewingPdf(true)
+    try {
+      await openPdfPreview(() => drenApi.downloadPdf(activeYearId))
+    } finally {
+      setPreviewingPdf(false)
     }
   }, [activeYearId])
 
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <Building className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="font-serif text-2xl tracking-tight">Statistiques DREN</h1>
-            <p className="text-sm text-muted-foreground">
-              Tableau de bord des indicateurs pour la Direction Régionale
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => handleDownload("excel")} disabled={downloading === "excel"}>
-            {downloading === "excel" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}
-            Excel
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => handleDownload("pdf")} disabled={downloading === "pdf"}>
-            {downloading === "pdf" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            PDF
-          </Button>
-        </div>
-      </div>
+      <PageHero
+        icon={Building}
+        title="Statistiques DREN"
+        subtitle="Tableau de bord des indicateurs pour la Direction Régionale"
+        actions={
+          <>
+            <button
+              type="button"
+              className={`${heroGlassBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+              onClick={() => handleDownload("excel")}
+              disabled={downloading === "excel" || !activeYearId}
+              aria-busy={downloading === "excel"}
+              aria-label="Télécharger les statistiques DREN au format Excel"
+            >
+              {downloading === "excel" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+              Excel
+            </button>
+            <button
+              type="button"
+              className={`${heroGlassBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+              onClick={handlePreviewPdf}
+              disabled={previewingPdf || !activeYearId}
+              aria-label="Aperçu du PDF des statistiques DREN"
+            >
+              {previewingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+              Aperçu
+            </button>
+            <button
+              type="button"
+              className={`${heroAccentBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+              onClick={() => handleDownload("pdf")}
+              disabled={downloading === "pdf" || !activeYearId}
+              aria-busy={downloading === "pdf"}
+              aria-label="Télécharger le PDF des statistiques DREN"
+            >
+              {downloading === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              PDF
+            </button>
+          </>
+        }
+      />
+
+      <ReportsNav current="dren" />
 
       {/* Filtre année */}
       <Select
@@ -124,6 +164,7 @@ export function DrenPageClient() {
               icon={BarChart3}
               label="Garçons / Filles"
               value={`${stats.male_count} / ${stats.female_count}`}
+              hint={stats.unspecified_count > 0 ? `${stats.unspecified_count} sans sexe renseigné` : undefined}
             />
             <KpiCard
               icon={TrendingUp}
@@ -135,7 +176,11 @@ export function DrenPageClient() {
           {/* Graphiques */}
           <div className="grid gap-6 lg:grid-cols-2">
             <EnrollmentByLevelChart data={stats.levels.map((l) => ({ level: l.level_name, male: l.male_count, female: l.female_count }))} />
-            <SuccessRateChart data={stats.levels.map((l) => ({ level: l.level_name, rate: l.total_students > 0 ? (stats.success_rate ?? 0) : 0 }))} />
+            <SuccessRateChart
+              data={stats.levels
+                .filter((l) => l.success_rate != null)
+                .map((l) => ({ level: l.level_name, rate: l.success_rate as number }))}
+            />
           </div>
 
           {/* Tableau détaillé */}
@@ -151,11 +196,13 @@ function KpiCard({
   icon: Icon,
   label,
   value,
+  hint,
   className,
 }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
   value: string
+  hint?: string
   className?: string
 }) {
   return (
@@ -167,6 +214,7 @@ function KpiCard({
         <div>
           <p className="text-xs text-muted-foreground">{label}</p>
           <p className={`text-lg font-bold ${className ?? ""}`}>{value}</p>
+          {hint ? <p className="text-xs text-amber-700 dark:text-amber-400">{hint}</p> : null}
         </div>
       </CardContent>
     </Card>

@@ -12,15 +12,18 @@ export const TeacherNextCourseSchema = z.object({
   room: z.string().nullish(),
 })
 
-// Classe assignée à l'enseignant
+// Classe assignée à l'enseignant — aligné sur TeacherClassResponse (BE).
+// `general_average` et `total_evaluations` sont optionnels : le BE ne les
+// expose pas actuellement (les colonnes seront ajoutées si besoin pour la
+// vue Mes Classes).
 export const TeacherClassSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  level: z.string(),
+  class_id: z.number(),
+  class_name: z.string(),
+  level_name: z.string(),
   student_count: z.number(),
   subject_name: z.string(),
-  general_average: z.number().nullable(),
-  total_evaluations: z.number(),
+  general_average: z.number().nullish(),
+  total_evaluations: z.number().nullish(),
 })
 
 // Évaluation à venir
@@ -29,6 +32,7 @@ export const TeacherUpcomingEvalSchema = z.object({
   title: z.string(),
   type: EvaluationTypeSchema,
   date: z.string(),
+  class_id: z.number(),
   class_name: z.string(),
   subject_name: z.string(),
   graded_students: z.number(),
@@ -42,6 +46,7 @@ export const TeacherDashboardSchema = z.object({
   total_classes: z.number(),
   next_course: TeacherNextCourseSchema.nullable(),
   upcoming_evaluations: z.array(TeacherUpcomingEvalSchema),
+  current_academic_year: z.string().nullish(),
 })
 
 // Stats de présence par classe
@@ -62,6 +67,25 @@ export const TeacherClassAttendanceStatsSchema = z.object({
   attendance_rate: z.number(),
   students: z.array(TeacherStudentAttendanceSummarySchema),
 })
+
+// Roster d'une classe pour l'appel
+export const TeacherRosterStudentSchema = z.object({
+  student_id: z.number(),
+  first_name: z.string(),
+  last_name: z.string(),
+  matricule: z.string().nullish(),
+  photo_url: z.string().nullish(),
+})
+
+export const TeacherClassRosterSchema = z.object({
+  class_id: z.number(),
+  class_name: z.string(),
+  academic_year_id: z.number(),
+  students: z.array(TeacherRosterStudentSchema),
+})
+
+export type TeacherRosterStudent = z.infer<typeof TeacherRosterStudentSchema>
+export type TeacherClassRoster = z.infer<typeof TeacherClassRosterSchema>
 
 export type TeacherNextCourse = z.infer<typeof TeacherNextCourseSchema>
 export type TeacherClass = z.infer<typeof TeacherClassSchema>
