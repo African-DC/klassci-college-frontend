@@ -50,7 +50,7 @@ export function PaymentsPageClient() {
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewPaymentId, setPreviewPaymentId] = useState<number | null>(null)
-  const [exporting, setExporting] = useState<"pdf" | "xlsx" | "preview" | "daily" | null>(null)
+  const [exporting, setExporting] = useState<"pdf" | "xlsx" | "csv" | "preview" | "daily" | null>(null)
 
   const { filters, set, reset, params, activeCount } = usePaymentFilters()
   // `undefined` tant que l'utilisateur n'a rien choisi : l'écran suit alors
@@ -113,14 +113,14 @@ export function PaymentsPageClient() {
   // Les exports sont produits par le serveur, aux mêmes filtres que l'écran et
   // sous le même cloisonnement : un caissier n'obtient jamais dans un fichier
   // ce que son tableau ne lui montre pas.
-  async function handleExport(format: "pdf" | "xlsx") {
+  async function handleExport(format: "pdf" | "xlsx" | "csv") {
     if (!scopeReady) return
     setExporting(format)
     try {
       const blob = await paymentsApi.downloadJournal(scopedParams, format)
       const jour = new Date().toISOString().slice(0, 10)
-      downloadBlob(blob, `journal-versements-${jour}.${format}`)
-      toast.success(format === "pdf" ? "Journal PDF téléchargé" : "Journal Excel téléchargé")
+      downloadBlob(blob, `journal-${format === "csv" ? "imputations" : "versements"}-${jour}.${format}`)
+      toast.success(format === "csv" ? "Journal des imputations CSV téléchargé" : format === "pdf" ? "Journal PDF téléchargé" : "Journal Excel téléchargé")
     } catch (err) {
       toast.error("Export impossible", {
         description: err instanceof Error ? err.message : "Erreur inconnue",
@@ -288,6 +288,21 @@ export function PaymentsPageClient() {
                 <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               )}
               Excel
+            </button>
+            <button
+              type="button"
+              className={`${heroGlassBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+              onClick={() => handleExport("csv")}
+              disabled={!scopeReady || exporting !== null || payments.length === 0}
+              aria-label="Télécharger les imputations détaillées au format CSV"
+              title="Une ligne par catégorie imputée ; montant validé séparé"
+            >
+              {exporting === "csv" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+              )}
+              CSV
             </button>
             <button
               type="button"

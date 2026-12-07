@@ -266,7 +266,7 @@ export const paymentsApi = {
   // plus que l'écran.
   downloadJournal: (
     params: PaymentListParams = {},
-    format: "pdf" | "xlsx" = "pdf",
+    format: "pdf" | "xlsx" | "csv" = "pdf",
   ): Promise<Blob> => {
     // La pagination reste à l'écran : un journal se lit en entier, et un
     // document qui ne couvrirait que la page affichée annoncerait un total
