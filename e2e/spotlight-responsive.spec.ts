@@ -8,6 +8,12 @@ test.describe("Spotlight — navigation responsive", () => {
       await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
       const trigger = page.getByRole("button", { name: "Rechercher dans KLASSCI" })
       await expect(trigger).toBeVisible()
+      if (width < 1024) {
+        // Sous le bureau, le déclencheur est une icône de 44 px, sans texte visible.
+        const boite = await trigger.boundingBox()
+        expect(Math.round(boite?.width ?? 0)).toBe(44)
+        expect(Math.round(boite?.height ?? 0)).toBe(44)
+      }
       const header = await page.locator("header").first().evaluate(el => ({
         width: el.clientWidth,
         scroll: el.scrollWidth,
