@@ -70,7 +70,7 @@ describe("CrudTable avec corbeille", () => {
     )
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Traoré Aminata" }))
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer", exact: true }))
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }))
 
     expect(mutate).toHaveBeenCalledWith({ id: 3, reason: undefined }, expect.any(Object))
   })
@@ -91,7 +91,7 @@ describe("CrudTable sans corbeille", () => {
     expect(screen.getByText(/Cette action est irréversible/)).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/corbeille/i)
 
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer", exact: true }))
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }))
     expect(mutate).toHaveBeenCalledWith({ id: 3 }, expect.any(Object))
   })
 })

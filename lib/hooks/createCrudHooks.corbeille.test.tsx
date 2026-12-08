@@ -72,7 +72,7 @@ describe("useDelete avec corbeille", () => {
     })
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
 
-    const options = vi.mocked(toast.success).mock.calls[0][1] as { action: { onClick: () => void } }
+    const options = vi.mocked(toast.success).mock.calls[0][1] as unknown as { action: { onClick: () => void } }
     options.action.onClick()
 
     expect(restaurerFiche).toHaveBeenCalledWith(expect.anything(), "student", 3)
@@ -88,7 +88,7 @@ describe("useDelete avec corbeille", () => {
     })
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
 
-    const options = vi.mocked(toast.success).mock.calls[0][1] as { cancel: { onClick: () => void } }
+    const options = vi.mocked(toast.success).mock.calls[0][1] as unknown as { cancel: { onClick: () => void } }
     options.cancel.onClick()
 
     expect(push).toHaveBeenCalledWith("/admin/archive")
