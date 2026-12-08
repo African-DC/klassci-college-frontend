@@ -47,7 +47,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { DataError } from "@/components/shared/DataError"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { useSuppressionFiche } from "@/components/shared/trash/useSuppressionFiche"
 import type { PaginatedResponse } from "@/lib/contracts"
+import type { SuppressionVariables } from "@/lib/contracts/archive"
 import { useScrollSentinel } from "@/lib/hooks/useScrollSentinel"
 
 // ---------------------------------------------------------------------------
@@ -70,9 +73,15 @@ interface CrudTableProps<T extends { id: number }> {
   error: Error | null
   refetch: () => void
   deleteMutation: {
-    mutate: (id: number, options?: { onSuccess?: () => void }) => void
+    mutate: (variables: SuppressionVariables, options?: { onSuccess?: () => void }) => void
     isPending: boolean
   }
+  /**
+   * Pour une fiche qui passe par la corbeille : « Supprimer » ouvre le dialogue
+   * de mise à la corbeille, nommé d'après `nomDe`. Sans cela, la suppression est
+   * définitive et son dialogue n'en parle pas.
+   */
+  corbeille?: { nomDe: (item: T) => string }
   renderEditModal: (props: { itemId: number | null; open: boolean; onClose: () => void }) => ReactNode
   renderViewModal?: (props: { itemId: number | null; open: boolean; onClose: () => void }) => ReactNode
   getItemLabel: (item: T) => string
@@ -137,6 +146,7 @@ export function CrudTable<T extends { id: number }>({
   error,
   refetch,
   deleteMutation,
+  corbeille,
   renderEditModal,
   renderViewModal,
   getItemLabel,
@@ -159,6 +169,8 @@ export function CrudTable<T extends { id: number }>({
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [sorting, setSorting] = useState<SortingState>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const suppression = useSuppressionFiche<T>(deleteMutation, corbeille?.nomDe ?? getItemLabel)
+  const avecCorbeille = corbeille !== undefined
 
   // Inactive tant qu'aucun chargement continu n'est fourni : les tables qui
   // gardent des boutons de page ne posent alors aucun observateur.
@@ -197,7 +209,16 @@ export function CrudTable<T extends { id: number }>({
               <Pencil className="h-4 w-4" />
               <span className="sr-only">Modifier {label}</span>
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setDeleteId(row.original.id) }}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={(e) => {
+                e.stopPropagation()
+                if (avecCorbeille) suppression.ouvrir(row.original)
+                else setDeleteId(row.original.id)
+              }}
+            >
               <Trash2 className="h-4 w-4 text-destructive" />
               <span className="sr-only">Supprimer {label}</span>
             </Button>
@@ -206,7 +227,7 @@ export function CrudTable<T extends { id: number }>({
       },
     }
     return [...userColumns, actionColumn]
-  }, [userColumns])
+  }, [userColumns, avecCorbeille, suppression.ouvrir])
 
   const table = useReactTable({
     data: data?.items ?? [],
@@ -400,30 +421,39 @@ export function CrudTable<T extends { id: number }>({
       {renderViewModal?.({ itemId: viewId, open: viewId !== null, onClose: () => setViewId(null) })}
       {renderEditModal({ itemId: editId, open: editId !== null, onClose: () => setEditId(null) })}
 
-      <Dialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{deleteTitle}</DialogTitle>
-            <DialogDescription>{deleteDescription}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteId(null)}>
-              Annuler
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (deleteId) {
-                  deleteMutation.mutate(deleteId, { onSuccess: () => setDeleteId(null) })
-                }
-              }}
-            >
-              {deleteMutation.isPending ? "Suppression..." : "Supprimer"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {avecCorbeille ? (
+        <TrashConfirmDialog
+          nom={suppression.nom}
+          isPending={suppression.isPending}
+          onClose={suppression.fermer}
+          onConfirm={suppression.confirmer}
+        />
+      ) : (
+        <Dialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{deleteTitle}</DialogTitle>
+              <DialogDescription>{deleteDescription}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDeleteId(null)}>
+                Annuler
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  if (deleteId) {
+                    deleteMutation.mutate({ id: deleteId }, { onSuccess: () => setDeleteId(null) })
+                  }
+                }}
+              >
+                {deleteMutation.isPending ? "Suppression..." : "Supprimer"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   )
 }

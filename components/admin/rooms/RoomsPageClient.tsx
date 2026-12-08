@@ -266,7 +266,7 @@ export function RoomsPageClient() {
               disabled={deleteMutation.isPending}
               onClick={() => {
                 if (deleteTarget) {
-                  deleteMutation.mutate(deleteTarget.id, {
+                  deleteMutation.mutate({ id: deleteTarget.id }, {
                     onSuccess: () => setDeleteTarget(null),
                   })
                 }

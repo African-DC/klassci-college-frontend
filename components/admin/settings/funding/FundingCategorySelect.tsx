@@ -1,83 +1,67 @@
 "use client"
 
-import { forwardRef, useState } from "react"
-import { Check, ChevronsUpDown } from "lucide-react"
+import { forwardRef, useState, type ComponentPropsWithoutRef } from "react"
+import { ChevronsUpDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { Command, CommandInput, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Skeleton } from "@/components/ui/skeleton"
-import { DataError } from "@/components/shared/DataError"
-import { useDebounce } from "@/lib/hooks/useDebounce"
-import { useFundingCategories } from "@/lib/hooks/useFundingCatalog"
-import { useScrollSentinel } from "@/lib/hooks/useScrollSentinel"
+import { FundingCategoryOptions } from "./FundingCategoryOptions"
+import { useFundingCategoryCreate } from "./useFundingCategoryCreate"
+import { useFundingCategorySearch } from "./useFundingCategorySearch"
 
-interface Props {
+interface Props extends Omit<ComponentPropsWithoutRef<"button">, "value" | "onChange"> {
   value: number | null
   selectedName?: string
   onChange: (id: number | null, name?: string) => void
   allowAll?: boolean
-  disabled?: boolean
-  id?: string
-  "aria-invalid"?: boolean
-  "aria-describedby"?: string
+  /** Propose « Créer … » quand la saisie ne correspond à aucune catégorie. */
+  creatable?: boolean
 }
 
 export const FundingCategorySelect = forwardRef<HTMLButtonElement, Props>(
-  function FundingCategorySelect({ value, selectedName, onChange, allowAll, disabled, ...props }, ref) {
+  function FundingCategorySelect({ value, selectedName, onChange, allowAll, creatable, ...props }, ref) {
     const [open, setOpen] = useState(false)
-    const [search, setSearch] = useState("")
     const [chosen, setChosen] = useState<{ id: number; name: string } | null>(null)
-    const q = useDebounce(search.trim())
-    const query = useFundingCategories({ q, active: allowAll ? undefined : true }, open)
-    const rows = query.data?.pages.flatMap((p) => p.items) ?? []
-    const more = query.hasNextPage && !query.isFetchingNextPage
-    const sentinel = useScrollSentinel({ actif: open && more, onApproche: () => { void query.fetchNextPage() } })
+    const search = useFundingCategorySearch({ open, allowAll, creatable })
+    const creation = useFundingCategoryCreate(search.typed, (id, name) => pick(id, name))
     const label = value === null || value === 0
       ? allowAll ? "Toutes les catégories" : "Choisir une catégorie"
-      : rows.find((row) => row.id === value)?.name ?? (chosen?.id === value ? chosen.name : selectedName) ?? `Catégorie n° ${value}`
+      : search.rows.find((row) => row.id === value)?.name ?? (chosen?.id === value ? chosen.name : selectedName) ?? `Catégorie n° ${value}`
+
+    function changeOpen(next: boolean) {
+      setOpen(next)
+      if (!next) {
+        search.reset()
+        creation.clearError()
+      }
+    }
 
     function pick(id: number | null, name?: string) {
       setChosen(id !== null && name ? { id, name } : null)
       onChange(id, name)
-      setOpen(false)
-      setSearch("")
+      changeOpen(false)
     }
 
     return (
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={changeOpen}>
         <PopoverTrigger asChild>
-          <Button {...props} ref={ref} type="button" variant="outline" role="combobox"
-            aria-expanded={open} disabled={disabled} className="h-11 w-full justify-between font-normal">
+          <Button {...props} ref={ref} type="button" variant="outline" role="combobox" aria-haspopup="listbox"
+            aria-expanded={open} className="h-11 w-full justify-between font-normal">
             <span className="truncate">{label}</span>
             <ChevronsUpDown aria-hidden className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-2">
-          <Input aria-label="Rechercher une catégorie" placeholder="Rechercher…" value={search}
-            maxLength={100} onChange={(e) => setSearch(e.target.value)} className="h-11" />
-          <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
-            {allowAll && <Button type="button" variant="ghost" className="w-full justify-start"
-              onClick={() => pick(null)}>Toutes les catégories</Button>}
-            {query.isLoading ? <Skeleton className="h-24 w-full" /> : query.isError ? (
-              <DataError message="Catégories indisponibles" onRetry={() => query.refetch()} />
-            ) : (
-              <>
-                {rows.map((row) => (
-                  <Button key={row.id} type="button" variant="ghost" className="h-11 w-full justify-between"
-                    onClick={() => pick(row.id, row.name)}>
-                    <span className="truncate">{row.name}{!row.active && " (archivée)"}</span>
-                    {row.id === value && <Check aria-hidden className="size-4 shrink-0" />}
-                  </Button>
-                ))}
-                {!rows.length && <p className="p-2 text-sm text-muted-foreground">Aucune catégorie disponible.</p>}
-                <div ref={sentinel} aria-hidden />
-                {query.hasNextPage && <Button type="button" variant="outline" className="w-full"
-                  disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
-                  {query.isFetchingNextPage ? "Chargement…" : "Charger plus"}
-                </Button>}
-              </>
-            )}
-          </div>
+        <PopoverContent align="start" collisionPadding={12}
+          className="flex w-[--radix-popover-trigger-width] max-h-[min(22rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0">
+          <Command shouldFilter={false} className="min-h-0 flex-1">
+            <CommandInput aria-label="Rechercher une catégorie" placeholder="Rechercher ou créer…" maxLength={100}
+              value={search.text} onValueChange={search.setText} />
+            <CommandList className="max-h-none min-h-0 flex-1 p-1">
+              <FundingCategoryOptions search={search} value={value} allowAll={allowAll} creating={creation.creating}
+                onPick={pick} onCreate={() => void creation.create()} />
+            </CommandList>
+            {creation.error && <p role="alert" className="border-t px-3 py-2 text-sm text-destructive">{creation.error}</p>}
+          </Command>
         </PopoverContent>
       </Popover>
     )

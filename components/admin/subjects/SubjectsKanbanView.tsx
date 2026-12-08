@@ -182,7 +182,7 @@ export function SubjectsKanbanView() {
               disabled={deleteMutation.isPending}
               onClick={() => {
                 if (deleteTarget) {
-                  deleteMutation.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })
+                  deleteMutation.mutate({ id: deleteTarget.id }, { onSuccess: () => setDeleteTarget(null) })
                 }
               }}
             >
