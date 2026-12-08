@@ -82,6 +82,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Sur téléphone, la barre du haut tient sur une seule ligne : logo KLASSCI, recherche, notifications et compte, sans défilement *(tous)* (#592)
+- Sur téléphone, le thème, les nouveautés et l'année scolaire passent dans le menu du compte ; une pastille signale ce qui est à lire *(tous)* (#592)
+- Sur téléphone, une pastille rouge sur le compte signale qu'aucune année scolaire n'est définie *(administration)* (#592)
 - Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe *(administration)*
 - Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné *(administration)*
 - Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom *(administration)*

@@ -4,21 +4,14 @@ import Image from "next/image"
 import Link from "next/link"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
-import { Activity, Building2, KeyRound, ScrollText, LifeBuoy } from "lucide-react"
+import { SuperAdminMobileBar } from "@/components/super-admin/SuperAdminMobileBar"
+import { SUPER_ADMIN_NAV } from "@/components/super-admin/navigation"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Super Admin · KLASSCI",
 }
-
-const NAV = [
-  { href: "/super-admin/tenants" as Route, label: "Établissements", icon: Building2 },
-  { href: "/super-admin/pats" as Route, label: "Tokens", icon: KeyRound },
-  { href: "/super-admin/diagnose" as Route, label: "Diagnostic", icon: Activity },
-  { href: "/super-admin/logs" as Route, label: "Journaux", icon: ScrollText },
-  { href: "/super-admin/incidents" as Route, label: "Incidents", icon: LifeBuoy },
-]
 
 export default async function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -31,7 +24,13 @@ export default async function SuperAdminLayout({ children }: { children: React.R
 
   return (
     <div className="min-h-screen bg-muted/20">
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      {/* Téléphone : une seule ligne, le menu ouvre les pages du portail. */}
+      <div className="sticky top-0 z-30 lg:hidden">
+        <SuperAdminMobileBar />
+      </div>
+
+      {/* Bureau : inchangé. */}
+      <header className="sticky top-0 z-30 hidden border-b bg-background/95 backdrop-blur lg:block">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center justify-between gap-4">
             <Link href={"/super-admin/tenants" as Route} className="flex min-w-0 items-center gap-3">
@@ -43,10 +42,9 @@ export default async function SuperAdminLayout({ children }: { children: React.R
                 Super Admin
               </span>
             </Link>
-            <div className="truncate text-xs text-muted-foreground lg:hidden">{session.user.email}</div>
           </div>
           <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:pb-0">
-            {NAV.map((item) => {
+            {SUPER_ADMIN_NAV.map((item) => {
               const Icon = item.icon
               return (
                 <Link

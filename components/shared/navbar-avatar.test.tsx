@@ -33,6 +33,11 @@ vi.mock("@/components/shared/NotificationBell", () => ({ NotificationBell: () =>
 // demanderait un QueryClient pour verifier une photo de profil.
 vi.mock("@/components/shared/WhatsNewModal", () => ({ WhatsNewModal: () => null }))
 vi.mock("@/lib/hooks/useAcademicYears", () => ({ useCurrentAcademicYear: () => ({ data: null }) }))
+// La barre lit les nouveautés pour la pastille du compte : sans QueryClient
+// dans ce test, on fixe ce qu'elle renvoie.
+vi.mock("@/lib/hooks/useWhatsNew", () => ({
+  useWhatsNew: () => ({ lignes: [], tronquees: 0, duNeuf: false, marquerVu: () => {} }),
+}))
 
 vi.mock("@/components/ui/avatar", () => ({
   Avatar: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

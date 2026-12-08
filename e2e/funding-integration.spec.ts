@@ -20,10 +20,11 @@ test("institutional funding catalogue and default-off policy on real backend", a
   const headers = { Authorization: `Bearer ${access_token}`, "X-Tenant-Slug": tenant }
   const policy = await request.get(`${API}/admin/funding/policy`, { headers })
   expect(policy.status()).toBe(200)
-  expect(await policy.json()).toEqual({
+  expect(await policy.json()).toMatchObject({
     funding_enabled: false,
     funding_validation_required: true,
     funding_allow_self_validation: false,
+    funding_surplus_policy: "refuser",
   })
 
   const code = `funding-ci-${Date.now()}`

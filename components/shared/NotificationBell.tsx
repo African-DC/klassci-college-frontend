@@ -40,7 +40,14 @@ function timeAgo(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
 }
 
-export function NotificationBell() {
+interface NotificationBellProps {
+  /** Classes ajoutées au déclencheur (par exemple pour le masquer au bureau). */
+  className?: string
+  /** Lien « Voir toutes les notifications ». Nul : pas de lien, pas de page à ouvrir. */
+  toutesHref?: Route | null
+}
+
+export function NotificationBell({ className, toutesHref = "/admin/notifications" as Route }: NotificationBellProps) {
   const { data: countData } = useNotificationCount()
   const { data: recent } = useNotifications({ size: 5 })
   const markAsRead = useMarkAsRead()
@@ -65,7 +72,12 @@ export function NotificationBell() {
   return (
     <DropdownMenu onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lues` : "Notifications"}
+          className={cn("relative h-11 w-11 lg:h-10 lg:w-10", className)}
+        >
           <Bell className="h-5 w-5 text-muted-foreground" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
@@ -109,15 +121,19 @@ export function NotificationBell() {
           </div>
         )}
 
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link
-            href="/admin/notifications"
-            className="flex items-center justify-center text-xs text-primary font-medium"
-          >
-            Voir toutes les notifications
-          </Link>
-        </DropdownMenuItem>
+        {toutesHref && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link
+                href={toutesHref}
+                className="flex items-center justify-center text-xs text-primary font-medium"
+              >
+                Voir toutes les notifications
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
