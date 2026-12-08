@@ -9,6 +9,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Spotlight : chaque écran se trouve avec les mots de la caisse et de la scolarité (encaisser, reçu, impayés, mairie, corbeille, EDT) *(administration)*
+- Spotlight : quand les élèves et les reçus ne se cherchent pas depuis la palette, un nom tapé ouvre la liste des élèves ou des versements avec ce nom *(administration)*
+- Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs *(administration)*
 - Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé *(administration)* (#592)
 - Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus *(administration)* (#592)
 - Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.
@@ -76,6 +79,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe *(administration)*
+- Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné *(administration)*
+- Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom *(administration)*
 - Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste *(administration)* (#592)
 - Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix *(administration)* (#592)
 - Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux *(administration)* (#592)
