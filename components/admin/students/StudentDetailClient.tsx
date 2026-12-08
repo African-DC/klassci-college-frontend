@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
-  Archive,
   Camera,
   Pencil,
   Trash2,
@@ -35,20 +34,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { DataError } from "@/components/shared/DataError"
 import { DetailHero } from "@/components/shared/DetailHero"
-import { ArchiveActionDialog, ARCHIVE_MENU_LABEL } from "@/components/shared/ArchiveActionDialog"
-import { useArchiveAction } from "@/lib/hooks/useArchiveAction"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { ARCHIVABLE_ENTITIES } from "@/lib/contracts/archive"
 import { AccountSection } from "@/components/shared/account/AccountSection"
 import type { HeroKpi } from "@/components/shared/PageHero"
 import { PaymentStatusBadge } from "@/components/shared/finance/PaymentStatusBadge"
@@ -95,19 +84,15 @@ export function StudentDetailClient({ studentId, initialTab = "parcours" }: Stud
   const { has } = usePermissions()
 
   const [editOpen, setEditOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [suppressionOuverte, setSuppressionOuverte] = useState(false)
   const [photoPreview, setPhotoPreview] = useState(false)
   const [activeTab, setActiveTab] = useState<string>(initialTab)
   const [photoLoaded, setPhotoLoaded] = useState(false)
 
   const { data: student, isLoading, isError, refetch } = useStudent(studentId)
   const { data: full } = useStudentFull(studentId)
-  const { mutate: deleteStudent, isPending: deleting } = useDeleteStudent()
-  const archiveAction = useArchiveAction({
-    entity: "student",
-    id: studentId,
-    listRoute: "/admin/students",
-  })
+  const { mutate: supprimer, isPending: suppressionEnCours } = useDeleteStudent()
+  const peutSupprimer = has(ARCHIVABLE_ENTITIES.student.deletePermission)
 
   // Une seule entrée photo sur cet écran : l'import depuis le poste et le dépôt
   // par téléphone partagent le même envoi, la même réduction, la même
@@ -135,9 +120,10 @@ export function StudentDetailClient({ studentId, initialTab = "parcours" }: Stud
     }
   }
 
-  const handleDelete = () => {
-    deleteStudent(studentId, {
+  const confirmerSuppression = (reason: string | undefined) => {
+    supprimer({ id: studentId, reason }, {
       onSuccess: () => {
+        setSuppressionOuverte(false)
         router.push("/admin/students")
       },
     })
@@ -240,21 +226,15 @@ export function StudentDetailClient({ studentId, initialTab = "parcours" }: Stud
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              {/* Archiver est le geste courant, il précède donc la suppression
-                  définitive, qu'on ne veut pas rencontrer en premier. */}
-              {archiveAction.canArchive && (
-                <DropdownMenuItem onClick={archiveAction.open}>
-                  <Archive className="mr-2 h-4 w-4" />
-                  {ARCHIVE_MENU_LABEL.student}
+              {peutSupprimer && (
+                <DropdownMenuItem
+                  onClick={() => setSuppressionOuverte(true)}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Supprimer
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() => setDeleteOpen(true)}
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer l&apos;élève
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -386,36 +366,13 @@ export function StudentDetailClient({ studentId, initialTab = "parcours" }: Stud
       {/* Edit modal */}
       <StudentEditModal studentId={studentId} open={editOpen} onClose={() => setEditOpen(false)} />
 
-      {/* Archivage — hors du menu déroulant, qui se démonte à la fermeture */}
-      <ArchiveActionDialog
-        action={archiveAction}
-        entity="student"
-        subject={
-          student.enrollment_number ? `${fullName} · ${student.enrollment_number}` : fullName
-        }
+      <TrashConfirmDialog
+        nom={suppressionOuverte ? fullName : null}
+        isPending={suppressionEnCours}
+        onClose={() => setSuppressionOuverte(false)}
+        onConfirm={confirmerSuppression}
       />
 
-      {/* Delete confirmation */}
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cet élève ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible. L&apos;élève {fullName} sera définitivement supprimé.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Suppression..." : "Supprimer"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

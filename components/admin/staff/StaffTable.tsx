@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge"
 import { CrudTable } from "@/components/shared/CrudTable"
 import { DirectoryFiltersBar } from "@/components/shared/list/DirectoryFiltersBar"
 import { MobileEntityListItem } from "@/components/shared/MobileEntityListItem"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { useSuppressionFiche } from "@/components/shared/trash/useSuppressionFiche"
 import { useDebounce } from "@/lib/hooks/useDebounce"
 import { StaffEditModal } from "./StaffEditModal"
 import { getUploadUrl, cn } from "@/lib/utils"
@@ -83,6 +85,8 @@ function ContactActions({ staff }: { staff: Staff }) {
   )
 }
 
+const nomPersonnel = (s: Staff) => `${s.first_name} ${s.last_name}`
+
 export function StaffTable() {
   const router = useRouter()
   const [search, setSearch] = useState("")
@@ -94,6 +98,7 @@ export function StaffTable() {
 
   const { data, isLoading, isError, error, refetch, scrollInfini } = useInfiniteStaffList(params)
   const deleteMutation = useDeleteStaff()
+  const suppression = useSuppressionFiche(deleteMutation, nomPersonnel)
 
   const columns: ColumnDef<Staff>[] = useMemo(() => [
     {
@@ -162,10 +167,17 @@ export function StaffTable() {
           getItemLabel={(s) => `${s.last_name} ${s.first_name}`}
           emptyMessage="Aucun personnel trouvé"
           errorMessage="Impossible de charger le personnel"
-          deleteDescription="Cette action est irréversible. Le membre du personnel sera définitivement supprimé."
+          corbeille={{ nomDe: nomPersonnel }}
           scrollInfini={scrollInfini}
         />
       </div>
+
+      <TrashConfirmDialog
+        nom={suppression.nom}
+        isPending={suppression.isPending}
+        onClose={suppression.fermer}
+        onConfirm={suppression.confirmer}
+      />
 
       <div className="space-y-2 md:hidden">
         {isLoading && (
@@ -182,6 +194,8 @@ export function StaffTable() {
           <MobileEntityListItem
             key={s.id}
             href={`/admin/staff/${s.id}` as Route}
+            onSupprimer={() => suppression.ouvrir(s)}
+            libelleSuppression={`Supprimer ${nomPersonnel(s)}`}
             avatar={<StaffAvatar staff={s} size="sm" />}
             primary={
               <>
