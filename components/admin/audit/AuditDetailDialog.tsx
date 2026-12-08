@@ -71,7 +71,7 @@ function OuvrirLaFiche({ entry }: { entry: AuditEntry }) {
   if (entry.subject_state === "archived") {
     return (
       <p className="text-xs text-muted-foreground">
-        Cette fiche a été archivée depuis : elle n&apos;apparaît plus dans les listes.
+        Cette fiche a été mise à la corbeille depuis : elle n&apos;apparaît plus dans les listes.
       </p>
     )
   }

@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import {
-  Archive,
   Pencil,
   Trash2,
   Users,
@@ -40,10 +39,11 @@ import {
 } from "@/components/ui/alert-dialog"
 import { DataError } from "@/components/shared/DataError"
 import { DetailHero } from "@/components/shared/DetailHero"
+import { usePermissions } from "@/lib/hooks/usePermissions"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { ARCHIVABLE_ENTITIES } from "@/lib/contracts/archive"
 import { AccountSection } from "@/components/shared/account/AccountSection"
 import { ContactActions } from "@/components/shared/ContactActions"
-import { ArchiveActionDialog, ARCHIVE_MENU_LABEL } from "@/components/shared/ArchiveActionDialog"
-import { useArchiveAction } from "@/lib/hooks/useArchiveAction"
 import type { HeroKpi } from "@/components/shared/PageHero"
 import { useParent, useParentFull, useDeleteParent, useUnlinkParent } from "@/lib/hooks/useParents"
 import { formatXof } from "@/lib/export/format"
@@ -55,20 +55,17 @@ import { ParentChildCard } from "./ParentChildCard"
 export function ParentDetailClient({ parentId }: { parentId: number }) {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [suppressionOuverte, setSuppressionOuverte] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState(false)
   const [unlinkTarget, setUnlinkTarget] = useState<ParentChild | null>(null)
 
   const { data: parent, isLoading, isError, refetch } = useParent(parentId)
   const { data: full } = useParentFull(parentId)
-  const { mutate: deleteParent, isPending: deleting } = useDeleteParent()
+  const { has } = usePermissions()
+  const { mutate: supprimer, isPending: suppressionEnCours } = useDeleteParent()
+  const peutSupprimer = has(ARCHIVABLE_ENTITIES.parent.deletePermission)
   const { mutate: unlink, isPending: unlinking } = useUnlinkParent()
-  const archiveAction = useArchiveAction({
-    entity: "parent",
-    id: parentId,
-    listRoute: "/admin/parents",
-  })
 
   if (isLoading) return <DetailSkeleton />
   if (isError) return <DataError message="Impossible de charger la fiche parent." onRetry={() => refetch()} />
@@ -102,8 +99,14 @@ export function ParentDetailClient({ parentId }: { parentId: number }) {
         ]),
   ]
 
-  const handleDelete = () =>
-    deleteParent(parentId, { onSuccess: () => router.push("/admin/students" as Route) })
+  const confirmerSuppression = (reason: string | undefined) => {
+    supprimer({ id: parentId, reason }, {
+      onSuccess: () => {
+        setSuppressionOuverte(false)
+        router.push("/admin/parents" as Route)
+      },
+    })
+  }
 
   const confirmUnlink = () => {
     if (!unlinkTarget) return
@@ -144,21 +147,15 @@ export function ParentDetailClient({ parentId }: { parentId: number }) {
                 Lier un enfant
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {/* Archiver d'abord : c'est le geste réversible, donc celui que
-                  l'on veut voir avant la suppression définitive. */}
-              {archiveAction.canArchive && (
-                <DropdownMenuItem onClick={archiveAction.open}>
-                  <Archive className="mr-2 h-4 w-4" />
-                  {ARCHIVE_MENU_LABEL.parent}
+              {peutSupprimer && (
+                <DropdownMenuItem
+                  onClick={() => setSuppressionOuverte(true)}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Supprimer
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() => setDeleteOpen(true)}
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer le parent
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -229,8 +226,12 @@ export function ParentDetailClient({ parentId }: { parentId: number }) {
 
       <ParentEditModal parentId={parentId} open={editOpen} onClose={() => setEditOpen(false)} />
 
-      {/* Archivage — hors du menu déroulant, qui se démonte à la fermeture */}
-      <ArchiveActionDialog action={archiveAction} entity="parent" subject={fullName} />
+      <TrashConfirmDialog
+        nom={suppressionOuverte ? fullName : null}
+        isPending={suppressionEnCours}
+        onClose={() => setSuppressionOuverte(false)}
+        onConfirm={confirmerSuppression}
+      />
       <ParentLinkChildModal
         parentId={parentId}
         linkedStudentIds={children.map((c) => c.student_id)}
@@ -261,28 +262,6 @@ export function ParentDetailClient({ parentId }: { parentId: number }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete confirmation */}
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce parent ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible. Le parent {fullName} sera définitivement supprimé. Les
-              liens avec les enfants seront retirés.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Suppression..." : "Supprimer"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

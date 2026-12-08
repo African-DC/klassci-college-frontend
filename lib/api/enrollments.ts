@@ -58,6 +58,7 @@ export const enrollmentsApi = {
   ...createCrudApi<Enrollment, EnrollmentCreate, EnrollmentUpdate>(
     "/enrollments",
     EnrollmentSchema,
+    { corbeille: "enrollment" },
   ),
 
   /** Totaux des pastilles « Affectation » pour les mêmes filtres que la liste. */

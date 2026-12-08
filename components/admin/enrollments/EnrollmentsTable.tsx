@@ -33,6 +33,8 @@ import {
 import { CrudTable } from "@/components/shared/CrudTable"
 import { DirectoryFiltersBar } from "@/components/shared/list/DirectoryFiltersBar"
 import { MobileEntityListItem } from "@/components/shared/MobileEntityListItem"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { useSuppressionFiche } from "@/components/shared/trash/useSuppressionFiche"
 import { AssignmentStatusBadge } from "@/components/shared/AssignmentStatusBadge"
 import { useDebounce } from "@/lib/hooks/useDebounce"
 import { useCurrentAcademicYearId } from "@/lib/hooks/useCurrentAcademicYear"
@@ -106,6 +108,10 @@ interface EnrollmentsTableProps {
   onPickYear: (yearId: number | undefined) => void
 }
 
+/** Une inscription se nomme par son élève ; sans lui, par sa seule désignation. */
+const nomInscription = (e: { student_first_name?: string | null; student_last_name?: string | null }) =>
+  e.student_first_name && e.student_last_name ? `${e.student_first_name} ${e.student_last_name}` : "cette inscription"
+
 export function EnrollmentsTable({ pickedYearId, onPickYear }: EnrollmentsTableProps) {
   const router = useRouter()
   const [search, setSearch] = useState("")
@@ -150,6 +156,7 @@ export function EnrollmentsTable({ pickedYearId, onPickYear }: EnrollmentsTableP
 
   const { data, isLoading, isError, error, refetch, scrollInfini } = useInfiniteEnrollments(params)
   const deleteMutation = useDeleteEnrollment()
+  const suppression = useSuppressionFiche<Enrollment>(deleteMutation, nomInscription)
   const validateMutation = useValidateEnrollment()
   const bulkValidate = useBulkValidateEnrollments()
   // Les cases cochees. Ce qui part au serveur est `selectionVisible`, son
@@ -365,11 +372,17 @@ export function EnrollmentsTable({ pickedYearId, onPickYear }: EnrollmentsTableP
           getItemLabel={(e) => `#${e.id}`}
           emptyMessage={emptyMessage}
           errorMessage="Impossible de charger les inscriptions"
-          deleteTitle="Supprimer l'inscription"
-          deleteDescription="Cette action est irréversible. L'inscription sera définitivement supprimée."
+          corbeille={{ nomDe: nomInscription }}
           scrollInfini={scrollInfini}
         />
       </div>
+
+      <TrashConfirmDialog
+        nom={suppression.nom}
+        isPending={suppression.isPending}
+        onClose={suppression.fermer}
+        onConfirm={suppression.confirmer}
+      />
 
       <div className="space-y-2 md:hidden">
         {isLoading && (
@@ -386,6 +399,8 @@ export function EnrollmentsTable({ pickedYearId, onPickYear }: EnrollmentsTableP
           <div key={e.id} className="space-y-2">
             <MobileEntityListItem
               href={`/admin/enrollments/${e.id}` as Route}
+              onSupprimer={() => suppression.ouvrir(e)}
+              libelleSuppression={`Supprimer ${nomInscription(e)}`}
               avatar={
                 <StudentInitialsAvatar
                   firstName={e.student_first_name}
