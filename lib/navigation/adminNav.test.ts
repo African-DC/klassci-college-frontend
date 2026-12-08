@@ -99,6 +99,7 @@ describe("filterAdminNavigation", () => {
       "Caisse",
       "Journal des versements",
       "Point par catégorie",
+      "Balance âgée",
       "Bulletins",
       "Notifications",
     ])

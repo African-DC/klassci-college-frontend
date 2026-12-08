@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T01:24:15Z",
+  "generated_at": "2026-12-08T02:07:32Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,14 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
+            "audience": [
+              "comptable",
+              "direction"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes",
             "audience": [

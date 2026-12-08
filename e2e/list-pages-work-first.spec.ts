@@ -20,6 +20,12 @@ const PAGES = [
     premiereLigne: { bureau: '[data-testid="paiement-ligne"]', telephone: '[data-testid="paiement-carte"]' },
     barreOutils: '[data-toolbar="paiements"]',
   },
+  {
+    chemin: '/admin/receivables',
+    nom: 'balance âgée',
+    premiereLigne: { bureau: '[data-testid="creance-ligne"]', telephone: '[data-testid="creance-carte"]' },
+    barreOutils: '[data-toolbar="creances"]',
+  },
 ] as const
 
 const VUES = [
@@ -86,6 +92,35 @@ const PRISES_EN_CHARGE = {
   totals: { ...montants(0), payment_count: 60, total_pending: 60000 },
 }
 
+const MONTANTS_CREANCE = {
+  remaining: 120000,
+  overdue: 90000,
+  buckets: [30000, 0, 0, 60000, 0],
+  not_due: 30000,
+  unscheduled: 0,
+}
+
+const BALANCE_AGEE = {
+  computed_at: '2026-12-08T09:30:00',
+  has_grid: true,
+  bucket_labels: ['0 à 30 j', '31 à 60 j', '61 à 90 j', '91 à 180 j', 'Plus de 180 j'],
+  items: Array.from({ length: 20 }, (_, i) => ({
+    enrollment_id: i + 1,
+    student_name: `Élève au nom plutôt long ${i + 1}`,
+    matricule: `TEST-${i + 1}`,
+    class_id: 1,
+    class_name: '6ème A',
+    oldest_due_date: '2026-08-10',
+    days_overdue: 120,
+    ...MONTANTS_CREANCE,
+  })),
+  by_class: [{ class_id: 1, class_name: '6ème A', enrollments: 45, overdue_enrollments: 45, ...MONTANTS_CREANCE }],
+  totals: { enrollments: 45, overdue_enrollments: 45, ...MONTANTS_CREANCE },
+  total: 45,
+  page: 1,
+  size: 20,
+}
+
 async function repondre(route: Route, corps: unknown) {
   if (route.request().method() === 'OPTIONS') {
     return route.fulfill({ status: 204, headers: CORS })
@@ -98,10 +133,11 @@ const API = new URL(process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:8000').
 const api = (chemin: string) => (url: URL) => url.origin === API && url.pathname === chemin
 
 /**
- * Fixe les années, la liste et les prises en charge. `requetes` garde les adresses appelées.
+ * Fixe les années, la liste, les prises en charge et la balance âgée. `requetes` garde les adresses appelées.
  */
 async function mockPaiements(page: Page, requetes: string[] = [], echec = false) {
   await page.route(api('/admin/academic-years'), (route) => repondre(route, ANNEES))
+  await page.route(api('/admin/receivables/aging'), (route) => repondre(route, BALANCE_AGEE))
   await page.route(api('/payments/funding-summary'), (route) => repondre(route, PRISES_EN_CHARGE))
   await page.route(api('/payments'), (route) => {
     requetes.push(route.request().url())

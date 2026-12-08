@@ -1,11 +1,19 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-08T01:24:15Z",
+  "generated_at": "2026-12-08T02:07:32Z",
   "version": "Unreleased",
   "released": false,
-  "total": 410,
+  "total": 411,
   "sections": {
     "Added": [
+      {
+        "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
+        "audience": [
+          "comptable",
+          "direction"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes",
         "audience": [
@@ -34,14 +42,6 @@
       },
       {
         "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
-        "audience": [
-          "direction",
-          "administration"
-        ],
-        "pull_request": null
-      },
-      {
-        "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
         "audience": [
           "direction",
           "administration"
