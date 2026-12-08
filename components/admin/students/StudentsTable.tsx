@@ -125,6 +125,8 @@ type ChipKey = "all" | `class:${number}` | "unenrolled"
 export interface StudentsTableProps {
   initialUnenrolledOnly?: boolean
   onChipsConsumed?: () => void
+  /** Recherche ouverte depuis la palette Spotlight (?q=). */
+  initialSearch?: string
 }
 
 const nomEleve = (s: Student) => `${s.first_name} ${s.last_name}`
@@ -132,9 +134,10 @@ const nomEleve = (s: Student) => `${s.first_name} ${s.last_name}`
 export function StudentsTable({
   initialUnenrolledOnly = false,
   onChipsConsumed,
+  initialSearch = "",
 }: StudentsTableProps) {
   const router = useRouter()
-  const [search, setSearch] = useState("")
+  const [search, setSearch] = useState(initialSearch)
   const [activeChip, setActiveChip] = useState<ChipKey>("all")
   const debouncedSearch = useDebounce(search)
 
