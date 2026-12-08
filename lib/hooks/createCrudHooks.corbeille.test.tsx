@@ -28,9 +28,11 @@ function apiDe(corbeille?: "student"): CrudApi<Fiche, unknown, unknown> {
 
 function enveloppe() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-  return ({ children }: { children: ReactNode }) => (
+  return function Enveloppe({ children }: { children: ReactNode }) {
+    return (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
+  }
 }
 
 const libelles = { created: "Élève créé", updated: "Élève mis à jour", deleted: "Élève supprimé" }
