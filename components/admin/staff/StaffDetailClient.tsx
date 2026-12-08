@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 import {
-  Archive,
   Camera,
   Pencil,
   Smartphone,
@@ -26,22 +25,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { DataError } from "@/components/shared/DataError"
 import { DetailHero } from "@/components/shared/DetailHero"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { ARCHIVABLE_ENTITIES } from "@/lib/contracts/archive"
 import { AccountSection } from "@/components/shared/account/AccountSection"
 import { ContactActions } from "@/components/shared/ContactActions"
-import { ArchiveActionDialog, ARCHIVE_MENU_LABEL } from "@/components/shared/ArchiveActionDialog"
-import { useArchiveAction } from "@/lib/hooks/useArchiveAction"
 import type { HeroKpi } from "@/components/shared/PageHero"
 import { StaffEditModal } from "./StaffEditModal"
 import { StaffProfileTab } from "./tabs/StaffProfileTab"
@@ -63,18 +52,14 @@ export function StaffDetailClient({ staffId }: { staffId: number }) {
   const { has } = usePermissions()
 
   const [editOpen, setEditOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [suppressionOuverte, setSuppressionOuverte] = useState(false)
   const [photoPreview, setPhotoPreview] = useState(false)
   const [photoLoaded, setPhotoLoaded] = useState(false)
 
   const { data: staff, isLoading, isError, refetch } = useStaffMember(staffId)
   const { data: fullData } = useStaffFull(staffId)
-  const { mutate: deleteStaff, isPending: deleting } = useDeleteStaff()
-  const archiveAction = useArchiveAction({
-    entity: "staff",
-    id: staffId,
-    listRoute: "/admin/staff",
-  })
+  const { mutate: supprimer, isPending: suppressionEnCours } = useDeleteStaff()
+  const peutSupprimer = has(ARCHIVABLE_ENTITIES.staff.deletePermission)
 
   // `staffApi.uploadPhoto` n'avait aucun appelant : la fiche montrait la photo
   // sans jamais offrir de la poser. Même entrée que pour l'élève et
@@ -87,7 +72,14 @@ export function StaffDetailClient({ staffId }: { staffId: number }) {
   })
   const canEditPhoto = has("admin:staff:update")
 
-  const handleDelete = () => deleteStaff(staffId, { onSuccess: () => router.push("/admin/staff") })
+  const confirmerSuppression = (reason: string | undefined) => {
+    supprimer({ id: staffId, reason }, {
+      onSuccess: () => {
+        setSuppressionOuverte(false)
+        router.push("/admin/staff")
+      },
+    })
+  }
 
   if (isLoading) return <DetailSkeleton />
   if (isError)
@@ -171,21 +163,15 @@ export function StaffDetailClient({ staffId }: { staffId: number }) {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              {/* Archiver d'abord : c'est le geste réversible, donc celui que
-                  l'on veut voir avant la suppression définitive. */}
-              {archiveAction.canArchive && (
-                <DropdownMenuItem onClick={archiveAction.open}>
-                  <Archive className="mr-2 h-4 w-4" />
-                  {ARCHIVE_MENU_LABEL.staff}
+              {peutSupprimer && (
+                <DropdownMenuItem
+                  onClick={() => setSuppressionOuverte(true)}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Supprimer
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() => setDeleteOpen(true)}
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer le personnel
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -234,33 +220,13 @@ export function StaffDetailClient({ staffId }: { staffId: number }) {
 
       <StaffEditModal staffId={staffId} open={editOpen} onClose={() => setEditOpen(false)} />
 
-      {/* Archivage — hors du menu déroulant, qui se démonte à la fermeture */}
-      <ArchiveActionDialog
-        action={archiveAction}
-        entity="staff"
-        subject={`${fullName} · ${staffRoleLabel(staff.role)}`}
+      <TrashConfirmDialog
+        nom={suppressionOuverte ? fullName : null}
+        isPending={suppressionEnCours}
+        onClose={() => setSuppressionOuverte(false)}
+        onConfirm={confirmerSuppression}
       />
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce membre du personnel ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible. {fullName} sera définitivement supprimé.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Suppression..." : "Supprimer"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { entityLabel, formatStamp } from "@/components/admin/audit/audit-labels"
 import type { ArchiveEntry } from "@/lib/contracts/archive"
+import { ArchiveFate } from "./ArchiveFate"
 import { ArchiveRowActions } from "./ArchiveRowActions"
 
 interface ArchiveCardsProps {
@@ -44,13 +45,15 @@ export function ArchiveCards({ items, canPurge }: ArchiveCardsProps) {
                 Motif
               </p>
               <p className="mt-0.5 text-sm">
-                {entry.archive_reason ?? "Aucun motif enregistré"}
+                {entry.reason ?? "Aucun motif enregistré"}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Par {entry.archived_by_name ?? "auteur inconnu"}
                 {stamp ? ` le ${stamp.date} à ${stamp.time}` : ""}
               </p>
             </div>
+
+            <ArchiveFate entry={entry} className="mt-2" />
 
             <div className="mt-3">
               <ArchiveRowActions entry={entry} canPurge={canPurge} stacked />

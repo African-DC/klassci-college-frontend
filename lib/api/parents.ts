@@ -4,7 +4,7 @@ import { createCrudApi } from "./createCrudApi"
 import { apiFetch, safeValidate } from "./client"
 
 export const parentsApi = {
-  ...createCrudApi<Parent, ParentCreate, ParentUpdate>("/admin/parents", ParentSchema),
+  ...createCrudApi<Parent, ParentCreate, ParentUpdate>("/admin/parents", ParentSchema, { corbeille: "parent" }),
 
   getFull: async (id: number): Promise<ParentFull> => {
     const json = await apiFetch<unknown>(`/admin/parents/${id}/full`)

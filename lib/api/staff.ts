@@ -10,6 +10,7 @@ export const staffApi = {
   ...createCrudApi<Staff, StaffCreate, StaffUpdate>(
     "/admin/staff",
     StaffSchema,
+    { corbeille: "staff" },
   ),
 
   getFull: async (id: number): Promise<StaffFull> => {

@@ -5,7 +5,6 @@ import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
-  Archive,
   ExternalLink,
   Pencil,
   Trash2,
@@ -24,20 +23,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { DataError } from "@/components/shared/DataError"
 import { DetailHero } from "@/components/shared/DetailHero"
-import { ArchiveActionDialog, ARCHIVE_MENU_LABEL } from "@/components/shared/ArchiveActionDialog"
-import { useArchiveAction } from "@/lib/hooks/useArchiveAction"
+import { usePermissions } from "@/lib/hooks/usePermissions"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { ARCHIVABLE_ENTITIES } from "@/lib/contracts/archive"
 import type { HeroKpi } from "@/components/shared/PageHero"
 import { EnrollmentEditModal } from "./EnrollmentEditModal"
 import { EnrollmentNextStepCard } from "./EnrollmentNextStepCard"
@@ -54,19 +44,17 @@ export function EnrollmentDetailClient({ enrollmentId, initialTab = "overview" }
   const router = useRouter()
 
   const [editOpen, setEditOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [suppressionOuverte, setSuppressionOuverte] = useState(false)
 
   const { data: enrollment, isLoading, isError, refetch } = useEnrollment(enrollmentId)
-  const { mutate: deleteEnrollment, isPending: deleting } = useDeleteEnrollment()
-  const archiveAction = useArchiveAction({
-    entity: "enrollment",
-    id: enrollmentId,
-    listRoute: "/admin/enrollments",
-  })
+  const { has } = usePermissions()
+  const { mutate: supprimer, isPending: suppressionEnCours } = useDeleteEnrollment()
+  const peutSupprimer = has(ARCHIVABLE_ENTITIES.enrollment.deletePermission)
 
-  const handleDelete = () => {
-    deleteEnrollment(enrollmentId, {
+  const confirmerSuppression = (reason: string | undefined) => {
+    supprimer({ id: enrollmentId, reason }, {
       onSuccess: () => {
+        setSuppressionOuverte(false)
         router.push("/admin/enrollments")
       },
     })
@@ -122,23 +110,15 @@ export function EnrollmentDetailClient({ enrollmentId, initialTab = "overview" }
                 Modifier l&apos;inscription
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {/* Archiver d'abord : c'est le geste réversible, donc celui que
-                  l'on veut voir avant la suppression définitive. Le serveur
-                  refuse par ailleurs d'archiver une inscription qui porte des
-                  versements, et explique pourquoi. */}
-              {archiveAction.canArchive && (
-                <DropdownMenuItem onClick={archiveAction.open}>
-                  <Archive className="mr-2 h-4 w-4" />
-                  {ARCHIVE_MENU_LABEL.enrollment}
+              {peutSupprimer && (
+                <DropdownMenuItem
+                  onClick={() => setSuppressionOuverte(true)}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Supprimer
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() => setDeleteOpen(true)}
-                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer l&apos;inscription
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -178,34 +158,13 @@ export function EnrollmentDetailClient({ enrollmentId, initialTab = "overview" }
       {/* Edit modal */}
       <EnrollmentEditModal enrollmentId={enrollmentId} open={editOpen} onClose={() => setEditOpen(false)} />
 
-      {/* Archivage — hors du menu déroulant, qui se démonte à la fermeture */}
-      <ArchiveActionDialog
-        action={archiveAction}
-        entity="enrollment"
-        subject={[studentName, className, academicYear].filter(Boolean).join(" · ")}
+      <TrashConfirmDialog
+        nom={suppressionOuverte ? studentName : null}
+        isPending={suppressionEnCours}
+        onClose={() => setSuppressionOuverte(false)}
+        onConfirm={confirmerSuppression}
       />
 
-      {/* Delete confirmation */}
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette inscription ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Cette action est irréversible. L&apos;inscription de {studentName} sera définitivement supprimée.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Suppression..." : "Supprimer"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }
