@@ -7,7 +7,7 @@ import { Hourglass } from "lucide-react"
 import { PageHero } from "@/components/shared/PageHero"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { AgingFilters, AgingScope } from "@/lib/contracts/receivables"
+import { AGING_SCOPES, type AgingFilters, type AgingScope } from "@/lib/contracts/receivables"
 import { useAcademicYears } from "@/lib/hooks/useAcademicYears"
 import { useClasses } from "@/lib/hooks/useClasses"
 import { useFiltresUrl } from "@/lib/hooks/useFiltresUrl"
@@ -17,8 +17,9 @@ import { formatFcfa } from "@/lib/utils/money"
 import { AgingActions } from "./AgingActions"
 import { AgingRows } from "./AgingRows"
 import { AgingToolbar } from "./AgingToolbar"
+import { CollectionSheet } from "./CollectionSheet"
 
-const KEYS = ["annee", "classe", "q", "vue", "page"] as const
+const KEYS = ["annee", "classe", "q", "vue", "page", "dossier"] as const
 
 function Notice({ children, alert = false }: { children: React.ReactNode; alert?: boolean }) {
   return (
@@ -28,9 +29,17 @@ function Notice({ children, alert = false }: { children: React.ReactNode; alert?
   )
 }
 
+const EMPTY: Record<AgingScope, string> = {
+  overdue: "Aucune famille n'est en retard.",
+  todo: "Aucune famille à contacter aujourd'hui.",
+  waiting: "Aucune promesse ni aucun rappel en cours.",
+  disputed: "Aucune créance contestée.",
+  open: "Aucun frais obligatoire ne reste à payer.",
+}
+
 function emptyMessage(filters: AgingFilters): string {
   if (filters.search || filters.class_id) return "Aucune créance ne correspond à ces filtres."
-  return filters.scope === "overdue" ? "Aucune famille n'est en retard." : "Aucun frais obligatoire ne reste à payer."
+  return EMPTY[filters.scope]
 }
 
 /** Qui doit quoi, depuis quand : le retard le plus ancien en premier. */
@@ -43,7 +52,7 @@ export function AgingPageClient() {
 
   const years = yearsQuery.data?.items ?? []
   const yearId = Number(valeurs.annee) || (years.find((year) => year.is_current) ?? years[0])?.id
-  const scope: AgingScope = valeurs.vue === "open" ? "open" : "overdue"
+  const scope: AgingScope = AGING_SCOPES.find((entry) => entry.value === valeurs.vue)?.value ?? "overdue"
   const page = Math.max(1, Math.trunc(Number(valeurs.page)) || 1)
   const filters: AgingFilters | null = allowed && yearId
     ? {
@@ -55,6 +64,10 @@ export function AgingPageClient() {
     : null
   const aging = useAging(filters, page)
   const { data } = aging
+
+  const canFollow = allowed && has("collections:manage")
+  const fileId = canFollow ? Number(valeurs.dossier) : 0
+  const openFile = (studentId: number) => set({ dossier: studentId })
 
   const onSearch = useCallback((q: string) => set({ q, page: "" }, { historique: false }), [set])
 
@@ -95,7 +108,7 @@ export function AgingPageClient() {
         search={valeurs.q}
         onSearch={onSearch}
         scope={scope}
-        onScope={(vue) => set({ vue: vue === "open" ? vue : "", page: "" })}
+        onScope={(vue) => set({ vue: vue === "overdue" ? "" : vue, page: "" })}
         classId={valeurs.classe}
         classes={(classesData?.items ?? []).map((item) => ({ value: String(item.id), label: item.name }))}
         onClass={(classe) => set({ classe, page: "" })}
@@ -132,7 +145,7 @@ export function AgingPageClient() {
         </Notice>
       ) : (
         <div aria-busy={aging.isFetching} className={aging.isPlaceholderData ? "opacity-60" : undefined}>
-          <AgingRows rows={data.items} labels={data.bucket_labels} />
+          <AgingRows rows={data.items} labels={data.bucket_labels} onFollow={canFollow ? openFile : undefined} />
         </div>
       )}
 
@@ -151,6 +164,7 @@ export function AgingPageClient() {
           )}
         </div>
       )}
+      {fileId > 0 && <CollectionSheet studentId={fileId} onOpen={openFile} onClose={() => set({ dossier: "" })} />}
       <p className="text-xs text-muted-foreground">
         Frais obligatoires, toutes caisses confondues. Un versement solde d&apos;abord
         l&apos;échéance la plus ancienne. Une prise en charge validée compte comme réglée par la famille.

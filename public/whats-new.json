@@ -1,11 +1,19 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-08T01:34:37Z",
+  "generated_at": "2026-12-08T02:04:54Z",
   "version": "Unreleased",
   "released": false,
-  "total": 405,
+  "total": 406,
   "sections": {
     "Added": [
+      {
+        "text": "Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit (African-DC/klassci-college-backend#608)",
+        "audience": [
+          "comptable",
+          "direction"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
         "audience": [
@@ -35,14 +43,6 @@
       },
       {
         "text": "Paramètres : politique de validation des prises en charge et dérogation explicite d’auto-validation",
-        "audience": [
-          "direction",
-          "administration"
-        ],
-        "pull_request": null
-      },
-      {
-        "text": "Paramètres : création, modification et archivage des organismes financeurs et de leurs catégories personnalisables, selon les autorisations de chaque profil",
         "audience": [
           "direction",
           "administration"

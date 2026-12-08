@@ -11,12 +11,15 @@ const amounts = {
 
 export const AgingRowSchema = z.object({
   enrollment_id: z.number(),
+  student_id: z.number(),
   student_name: z.string(),
   matricule: z.string().nullish(),
   class_id: z.number(),
   class_name: z.string(),
   oldest_due_date: z.string().nullish(),
   days_overdue: z.number().int(),
+  follow_up: z.enum(["to_contact", "promise_broken", "promise_open", "contact_planned", "disputed"]).nullish(),
+  follow_up_on: z.string().nullish(),
   ...amounts,
 })
 
@@ -47,7 +50,32 @@ export const AgingResponseSchema = z.object({
 export type AgingRow = z.infer<typeof AgingRowSchema>
 export type AgingClassRow = z.infer<typeof AgingClassRowSchema>
 export type AgingResponse = z.infer<typeof AgingResponseSchema>
-export type AgingScope = "overdue" | "open"
+
+export const AGING_SCOPES = [
+  { value: "overdue", label: "En retard" },
+  { value: "todo", label: "À contacter" },
+  { value: "waiting", label: "Promesses, rappels" },
+  { value: "disputed", label: "Contestés" },
+  { value: "open", label: "Tout reste à payer" },
+] as const
+export type AgingScope = (typeof AGING_SCOPES)[number]["value"]
+
+const FOLLOW_UP_LABELS: Record<NonNullable<AgingRow["follow_up"]>, string> = {
+  to_contact: "À contacter",
+  promise_broken: "Promesse non tenue",
+  promise_open: "Promesse",
+  contact_planned: "Rappel",
+  disputed: "Contesté",
+}
+
+/** « Promesse le 15/01 » ; vide quand la famille n'est pas en retard. */
+export function followUpLabel(row: Pick<AgingRow, "follow_up" | "follow_up_on">): string {
+  if (!row.follow_up) return ""
+  const label = FOLLOW_UP_LABELS[row.follow_up]
+  if (!row.follow_up_on || row.follow_up === "promise_broken") return label
+  const [, month, day] = row.follow_up_on.split("-")
+  return `${label} le ${day}/${month}`
+}
 
 export interface AgingFilters {
   academic_year_id: number
