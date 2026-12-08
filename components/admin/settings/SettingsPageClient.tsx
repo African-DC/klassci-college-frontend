@@ -18,6 +18,7 @@ import {
 import { TimetableSettingsSection } from "./TimetableSettingsSection"
 import { ScheduleEventsManager } from "@/components/admin/timetable/ScheduleEventsManager"
 import { SchoolInfoSection } from "./SchoolInfoSection"
+import { TrashRetentionSection } from "./TrashRetentionSection"
 import { TrimesterSection } from "./TrimesterSection"
 import { EnrollmentHistorySection } from "@/components/admin/settings/EnrollmentHistorySection"
 import { HolidaySection } from "./HolidaySection"
@@ -84,6 +85,7 @@ export function SettingsPageClient() {
 
           <TabsContent value="school">
             <SchoolInfoSection settings={settings} />
+            <TrashRetentionSection />
           </TabsContent>
 
           <TabsContent value="identity">

@@ -1,13 +1,22 @@
 import { z } from "zod"
 import { apiFetch, safeValidate } from "./client"
 import { PaginatedResponseSchema, type PaginatedResponse } from "@/lib/contracts"
+import type { ArchivableEntity } from "@/lib/contracts/archive"
+import { archiveApi } from "./archive"
 
 export interface CrudApi<T, TCreate, TUpdate> {
   list: (params?: Record<string, unknown>) => Promise<PaginatedResponse<T>>
   getById: (id: number) => Promise<T>
   create: (data: TCreate) => Promise<T>
   update: (id: number, data: TUpdate) => Promise<T>
-  remove: (id: number) => Promise<void>
+  /** Supprime, ou met à la corbeille pour une fiche qui en a une. Le motif est facultatif. */
+  remove: (id: number, reason?: string) => Promise<void>
+  /** Présent pour une fiche qui passe par la corbeille : l'écran le lit pour son message. */
+  corbeille?: ArchivableEntity
+}
+
+export interface CrudApiOptions {
+  corbeille?: ArchivableEntity
 }
 
 // Extrait l'item de la réponse API, qu'elle soit { data: T } ou T directement
@@ -21,9 +30,11 @@ function unwrapResponse<T>(res: unknown): T {
 export function createCrudApi<T, TCreate, TUpdate>(
   basePath: string,
   schema: z.ZodType<T>,
+  options: CrudApiOptions = {},
 ): CrudApi<T, TCreate, TUpdate> {
   const PaginatedSchema = PaginatedResponseSchema(schema)
   const ArraySchema = z.array(schema)
+  const { corbeille } = options
 
   return {
     list: async (params: Record<string, unknown> = {}): Promise<PaginatedResponse<T>> => {
@@ -64,8 +75,16 @@ export function createCrudApi<T, TCreate, TUpdate>(
       return safeValidate(schema, unwrapResponse<T>(res), `PATCH ${basePath}/${id}`)
     },
 
-    remove: async (id: number): Promise<void> => {
+    // Une fiche qui a une corbeille n'a plus de suppression définitive ici : le
+    // DELETE exigerait un motif que ce geste ne demande pas.
+    remove: async (id: number, reason?: string): Promise<void> => {
+      if (corbeille) {
+        await archiveApi.archive(corbeille, id, reason)
+        return
+      }
       await apiFetch(`${basePath}/${id}`, { method: "DELETE" })
     },
+
+    corbeille,
   }
 }
