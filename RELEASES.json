@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T03:08:11Z",
+  "generated_at": "2026-12-08T03:43:26Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -2209,6 +2209,14 @@
           }
         ],
         "Fixed": [
+          {
+            "text": "Paramètres : l'onglet Validation des prises en charge s'affiche de nouveau après la mise à jour du serveur",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Les messages d'erreur de validation s'affichent en français au lieu de l'anglais du serveur, par exemple lors d'une suppression",
             "audience": [

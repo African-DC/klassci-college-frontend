@@ -17,4 +17,8 @@ describe("Politique de validation institutionnelle", () => {
       funding_allow_self_validation: false,
     }).success).toBe(true)
   })
+  it("ignore un réglage que cet écran ne connaît pas encore", () => {
+    const known = { funding_enabled: false, funding_validation_required: true, funding_allow_self_validation: false }
+    expect(FundingPolicySchema.parse({ ...known, funding_surplus_policy: "refuser" })).toEqual(known)
+  })
 })
