@@ -209,7 +209,7 @@ export function ClassDetailClient({ classId, initialTab = "overview" }: ClassDet
               variant="destructive"
               disabled={deleteMutation.isPending}
               onClick={() => {
-                deleteMutation.mutate(classId, {
+                deleteMutation.mutate({ id: classId }, {
                   onSuccess: () => router.push("/admin/classes"),
                 })
               }}

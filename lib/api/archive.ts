@@ -1,9 +1,13 @@
 import {
   ARCHIVABLE_ENTITIES,
   ArchiveListSchema,
+  TrashRetentionSchema,
+  TrashRetentionUpdateSchema,
   type ArchivableEntity,
   type ArchiveList,
   type ArchiveQuery,
+  type TrashRetention,
+  type TrashRetentionUpdate,
 } from "@/lib/contracts/archive"
 import { apiFetch, safeValidate } from "./client"
 
@@ -45,17 +49,36 @@ export const archiveApi = {
     return safeValidate(ArchiveListSchema, unwrap(json), "GET /admin/archive")
   },
 
-  /** Retire la fiche des écrans sans rien détruire. Le motif part au journal. */
-  archive: async (entity: ArchivableEntity, id: number, reason: string): Promise<void> => {
+  /**
+   * Met la fiche dans la corbeille, sans rien détruire. Le motif est facultatif :
+   * sans lui, le corps reste un objet vide, que le serveur accepte.
+   */
+  archive: async (entity: ArchivableEntity, id: number, reason?: string): Promise<void> => {
     await apiFetch<unknown>(`${basePath(entity, id)}/archive`, {
       method: "POST",
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify(reason ? { reason } : {}),
     })
   },
 
   /** Remet la fiche en circulation. Réparer ne demande pas de justification. */
   restore: async (entity: ArchivableEntity, id: number): Promise<void> => {
     await apiFetch<unknown>(`${basePath(entity, id)}/restore`, { method: "POST" })
+  },
+
+  /** Le délai de suppression automatique de la corbeille (`null` : jamais). */
+  readRetention: async (): Promise<TrashRetention> => {
+    const json = await apiFetch<unknown>("/admin/archive/retention")
+    return safeValidate(TrashRetentionSchema, unwrap(json), "GET /admin/archive/retention")
+  },
+
+  /** Change le délai. Réservé à la direction : seul réglage qui conduit à des suppressions. */
+  updateRetention: async (data: TrashRetentionUpdate): Promise<TrashRetention> => {
+    const parsed = TrashRetentionUpdateSchema.parse(data)
+    const json = await apiFetch<unknown>("/admin/archive/retention", {
+      method: "PUT",
+      body: JSON.stringify(parsed),
+    })
+    return safeValidate(TrashRetentionSchema, unwrap(json), "PUT /admin/archive/retention")
   },
 
   /**

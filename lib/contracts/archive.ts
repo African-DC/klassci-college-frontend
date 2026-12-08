@@ -16,8 +16,18 @@ export const ArchiveEntrySchema = z.object({
   archived_at: z.string().nullish(),
   archived_by: z.number().nullish(),
   archived_by_name: z.string().nullish(),
-  archive_reason: z.string().nullish(),
+  reason: z.string().nullish(),
+  /** Date de suppression automatique de la corbeille, si la politique en prévoit une. */
+  auto_delete_at: z.string().nullish(),
+  /** Pourquoi le serveur garde ce dossier (paiements, notes ou documents). */
+  kept_reason: z.string().nullish(),
 })
+
+/** Ce qu'un geste de suppression transporte jusqu'à l'API. Le motif reste facultatif. */
+export interface SuppressionVariables {
+  id: number
+  reason?: string
+}
 
 export const ArchiveListSchema = z.object({
   items: z.array(ArchiveEntrySchema),
@@ -100,3 +110,21 @@ export const ARCHIVE_REASON_MIN_LENGTH = 10
 
 /** Personnes physiques : sert au décompte « dont personnes » de la corbeille. */
 export const PERSON_ENTITIES: readonly string[] = ["parent", "teacher", "staff"]
+
+/**
+ * Le délai de suppression automatique de la corbeille. `null` : jamais. Le serveur
+ * n'accepte que 30, 90, 180 ou 365 jours. Lu sur `GET /admin/archive/retention`.
+ */
+export const TrashRetentionSchema = z.object({
+  trash_retention_days: z.number().nullish(),
+  trash_retention_since: z.string().nullish(),
+})
+
+export const TrashRetentionUpdateSchema = z.object({
+  trash_retention_days: z
+    .union([z.literal(30), z.literal(90), z.literal(180), z.literal(365)])
+    .nullable(),
+})
+
+export type TrashRetention = z.infer<typeof TrashRetentionSchema>
+export type TrashRetentionUpdate = z.infer<typeof TrashRetentionUpdateSchema>
