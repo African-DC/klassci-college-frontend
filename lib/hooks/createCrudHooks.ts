@@ -6,11 +6,19 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
+import type { Route } from "next"
 import { toast } from "sonner"
 import type { CrudApi } from "@/lib/api/createCrudApi"
 import type { PaginatedResponse } from "@/lib/contracts"
+import type { SuppressionVariables } from "@/lib/contracts/archive"
 import { dashboardKeys } from "./useDashboard"
 import { pageSuivante } from "./pagination"
+import { invalidateCorbeille, restaurerFiche } from "./useArchive"
+import { notifierMiseACorbeille } from "./corbeille-toast"
+
+/** La corbeille de la liste, pour l'écran qui vient de mettre une fiche dedans. */
+const ROUTE_CORBEILLE = "/admin/archive" as Route
 
 interface CrudLabels {
   created: string
@@ -195,11 +203,16 @@ export function createCrudHooks<
     })
   }
 
+  /**
+   * Supprime, ou met à la corbeille quand la ressource en a une. Dans ce cas,
+   * le toast propose d'annuler, et la corbeille est relue à la fin.
+   */
   function useDelete() {
     const queryClient = useQueryClient()
+    const router = useRouter()
     return useMutation({
-      mutationFn: (id: number) => api.remove(id),
-      onMutate: async (deletedId) => {
+      mutationFn: ({ id, reason }: SuppressionVariables) => api.remove(id, reason),
+      onMutate: async ({ id: deletedId }) => {
         await queryClient.cancelQueries({ queryKey: keys.all })
         const queries = queryClient.getQueriesData<PaginatedResponse<T>>({
           queryKey: keys.all,
@@ -223,11 +236,20 @@ export function createCrudHooks<
         }
         toast.error("Erreur", { description: err.message })
       },
-      onSuccess: () => {
-        toast.success(labels.deleted)
+      onSuccess: (_data, { id }) => {
+        const entity = api.corbeille
+        if (!entity) {
+          toast.success(labels.deleted)
+          return
+        }
+        notifierMiseACorbeille({
+          onAnnuler: () => void restaurerFiche(queryClient, entity, id),
+          onOuvrirCorbeille: () => router.push(ROUTE_CORBEILLE),
+        })
       },
       onSettled: () => {
         queryClient.invalidateQueries({ queryKey: keys.all })
+        if (api.corbeille) invalidateCorbeille(queryClient, api.corbeille)
         // Les compteurs en tête de page viennent du résumé, pas de la liste :
         // sans cela, l'écran affiche six lignes sous une carte qui annonce cinq.
         queryClient.invalidateQueries({ queryKey: dashboardKeys.summary })

@@ -1,24 +1,49 @@
 "use client"
 
 import { useListeInfinie } from "./useListeInfinie"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { archiveApi } from "@/lib/api/archive"
 import {
   ARCHIVABLE_ENTITIES,
   type ArchivableEntity,
   type ArchiveQuery,
+  type TrashRetentionUpdate,
 } from "@/lib/contracts/archive"
 
 export const archiveKeys = {
   all: ["archive"] as const,
   list: (query: ArchiveQuery) => ["archive", "list", query] as const,
+  retention: ["archive", "retention"] as const,
+}
+
+/** Le délai de la corbeille : lu une fois, il ne change que par le réglage. */
+export function useTrashRetention() {
+  return useQuery({
+    queryKey: archiveKeys.retention,
+    queryFn: () => archiveApi.readRetention(),
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
+export function useUpdateTrashRetention() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: TrashRetentionUpdate) => archiveApi.updateRetention(data),
+    onSuccess: (retention) => {
+      queryClient.setQueryData(archiveKeys.retention, retention)
+      toast.success("Délai de la corbeille enregistré")
+    },
+    onError: (error) => {
+      toast.error("Enregistrement impossible", { description: error.message })
+    },
+  })
 }
 
 /**
- * La corbeille. Volontairement peu de cache : après un archivage fait depuis
- * une autre fiche, l'écran doit montrer l'élément qui vient d'arriver, sinon
- * l'utilisateur croit que son geste n'a pas abouti et le refait.
+ * La corbeille. Volontairement peu de cache : après une mise à la corbeille
+ * faite depuis une autre fiche, l'écran doit montrer l'élément qui vient
+ * d'arriver, sinon l'utilisateur croit que son geste n'a pas abouti et le refait.
  */
 export function useArchiveList(query: ArchiveQuery) {
   return useQuery({
@@ -34,56 +59,47 @@ export function useInfiniteArchiveList(query: ArchiveQuery) {
 }
 
 /**
- * Après un archivage, une restauration ou une purge, la fiche concernée a
+ * Après une mise à la corbeille, une restauration ou une purge, la fiche a
  * changé d'état des deux côtés : la corbeille et la liste métier d'origine.
- * On invalide donc précisément ces deux racines, pas tout le cache, pour ne
- * pas relancer l'ensemble des écrans ouverts.
+ * On invalide donc précisément ces deux racines, pas tout le cache.
  */
-function useArchiveInvalidation() {
-  const queryClient = useQueryClient()
-  return (entity: ArchivableEntity) => {
-    queryClient.invalidateQueries({ queryKey: archiveKeys.all })
-    queryClient.invalidateQueries({ queryKey: [ARCHIVABLE_ENTITIES[entity].queryKey] })
+export function invalidateCorbeille(queryClient: QueryClient, entity: ArchivableEntity): void {
+  queryClient.invalidateQueries({ queryKey: archiveKeys.all })
+  queryClient.invalidateQueries({ queryKey: [ARCHIVABLE_ENTITIES[entity].queryKey] })
+}
+
+/**
+ * Sort une fiche de la corbeille, depuis le bouton « Annuler » d'une notification
+ * qui peut survivre à la page d'origine : on prend donc le client de requêtes en
+ * argument, pas le cycle de vie d'un hook démonté.
+ */
+export async function restaurerFiche(
+  queryClient: QueryClient,
+  entity: ArchivableEntity,
+  id: number,
+): Promise<void> {
+  try {
+    await archiveApi.restore(entity, id)
+  } catch (error) {
+    toast.error("Restauration impossible", {
+      description: error instanceof Error ? error.message : undefined,
+    })
+    return
   }
-}
-
-interface ArchiveVariables {
-  entity: ArchivableEntity
-  id: number
-  reason: string
-}
-
-export function useArchiveEntity() {
-  const invalidate = useArchiveInvalidation()
-
-  return useMutation({
-    mutationFn: ({ entity, id, reason }: ArchiveVariables) =>
-      archiveApi.archive(entity, id, reason),
-    onSuccess: (_data, variables) => {
-      invalidate(variables.entity)
-      // Le message nomme l'endroit exact où la fiche est retrouvable : sans
-      // cela, la personne qui vient de la voir disparaître croit l'avoir
-      // perdue et appelle le secrétariat.
-      toast.success("Fiche placée dans la corbeille", {
-        description: "Vous pouvez la restaurer depuis Système › Corbeille.",
-      })
-    },
-    onError: (error) => {
-      toast.error("Archivage impossible", { description: error.message })
-    },
-  })
+  invalidateCorbeille(queryClient, entity)
+  toast.success("Dossier restauré", { description: "Il réapparaît dans les listes." })
 }
 
 export function useRestoreEntity() {
-  const invalidate = useArchiveInvalidation()
+  const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: ({ entity, id }: { entity: ArchivableEntity; id: number }) =>
       archiveApi.restore(entity, id),
     onSuccess: (_data, variables) => {
-      invalidate(variables.entity)
-      toast.success("Fiche restaurée", {
-        description: "Elle réapparaît dans les listes.",
+      invalidateCorbeille(queryClient, variables.entity)
+      toast.success("Dossier restauré", {
+        description: "Il réapparaît dans les listes.",
       })
     },
     onError: (error) => {
@@ -92,14 +108,20 @@ export function useRestoreEntity() {
   })
 }
 
+interface PurgeVariables {
+  entity: ArchivableEntity
+  id: number
+  reason: string
+}
+
+/** Suppression définitive : le motif est obligatoire, à la différence de la corbeille. */
 export function usePurgeEntity() {
-  const invalidate = useArchiveInvalidation()
+  const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ entity, id, reason }: ArchiveVariables) =>
-      archiveApi.purge(entity, id, reason),
+    mutationFn: ({ entity, id, reason }: PurgeVariables) => archiveApi.purge(entity, id, reason),
     onSuccess: (_data, variables) => {
-      invalidate(variables.entity)
+      invalidateCorbeille(queryClient, variables.entity)
       toast.success("Suppression définitive effectuée", {
         description: "Le motif a été enregistré et transmis à la direction.",
       })
