@@ -106,6 +106,9 @@ const BALANCE_AGEE = {
   bucket_labels: ['0 à 30 j', '31 à 60 j', '61 à 90 j', '91 à 180 j', 'Plus de 180 j'],
   items: Array.from({ length: 20 }, (_, i) => ({
     enrollment_id: i + 1,
+    student_id: i + 1,
+    follow_up: 'promise_open',
+    follow_up_on: '2026-12-20',
     student_name: `Élève au nom plutôt long ${i + 1}`,
     matricule: `TEST-${i + 1}`,
     class_id: 1,
@@ -275,4 +278,36 @@ test.describe('Journal des paiements : comportements', () => {
     await expect(page).toHaveURL(/financeur=\d+/)
     await expect.poll(() => requetes.some((url) => /funding_organization_id=\d+/.test(url))).toBe(true)
   })
+})
+
+const DOSSIER = {
+  student_id: 1,
+  student_name: 'Élève au nom plutôt long 1',
+  total_remaining: 150000,
+  years: [
+    { enrollment_id: 1, academic_year: '2026-2027', remaining: 120000 },
+    { enrollment_id: 2, academic_year: '2025-2026', remaining: 30000 },
+  ],
+  siblings: [{ student_id: 2, name: 'Élève Cadet', remaining: 45000 }],
+  guardians: [{ name: 'Parent de test', relationship: 'mother', phone: '0700000000' }],
+  events: [
+    { id: 1, kind: 'promise', amount: 50000, due_on: '2026-12-20', created_at: '2026-12-08T10:00:00', promise_state: 'open' },
+  ],
+}
+
+test('Balance âgée : « Suivre » ouvre le dossier, sans débordement au téléphone', async ({ page }, info) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  await mockPaiements(page)
+  await page.route(api('/admin/receivables/students/1'), (route) => repondre(route, DOSSIER))
+  await page.goto('/admin/receivables')
+
+  await page.getByRole('button', { name: /^Suivre/ }).first().click()
+  const dossier = page.getByRole('dialog')
+  await expect(dossier.getByText('Parent de test')).toBeVisible()
+  await expect(page).toHaveURL(/dossier=1/)
+  await capturer(page, info, 'dossier de recouvrement, téléphone')
+  expect(await dossier.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
+  await dossier.getByRole('button', { name: 'Promesse', exact: true }).scrollIntoViewIfNeeded()
+  await capturer(page, info, 'dossier de recouvrement, saisie')
 })

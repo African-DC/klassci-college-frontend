@@ -1,4 +1,5 @@
 import { AgingResponseSchema, type AgingFilters, type AgingResponse } from "@/lib/contracts/receivables"
+import { CollectionFileSchema, type CollectionEventInput, type CollectionFile } from "@/lib/contracts/collection"
 import { apiFetch, apiFetchBlob, safeValidate } from "./client"
 
 function query(values: object): string {
@@ -18,4 +19,22 @@ export const receivablesApi = {
   /** Le serveur exporte tout le filtre, pas la page affichée. */
   exportAging: (filters: AgingFilters, format: "pdf" | "xlsx"): Promise<Blob> =>
     apiFetchBlob(`/admin/receivables/aging/export?${query({ ...filters, format })}`),
+
+  file: async (studentId: number): Promise<CollectionFile> => {
+    const json = await apiFetch<unknown>(`/admin/receivables/students/${studentId}`)
+    return safeValidate(CollectionFileSchema, json, "GET /admin/receivables/students/{id}")
+  },
+
+  addEvent: async (studentId: number, input: CollectionEventInput): Promise<CollectionFile> => {
+    const json = await apiFetch<unknown>(`/admin/receivables/students/${studentId}/events`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    })
+    return safeValidate(CollectionFileSchema, json, "POST /admin/receivables/students/{id}/events")
+  },
+
+  closeEvent: async (eventId: number): Promise<CollectionFile> => {
+    const json = await apiFetch<unknown>(`/admin/receivables/events/${eventId}/close`, { method: "POST" })
+    return safeValidate(CollectionFileSchema, json, "POST /admin/receivables/events/{id}/close")
+  },
 }
