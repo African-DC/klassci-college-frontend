@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T00:52:42Z",
+  "generated_at": "2026-12-08T01:24:15Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -1579,6 +1579,14 @@
               "éducateur"
             ],
             "pull_request": null
+          },
+          {
+            "text": "Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place",
+            "audience": [
+              "direction",
+              "administration"
+            ],
+            "pull_request": 592
           },
           {
             "text": "Le journal des versements et les soldes par catégorie se replient sous une entrée « Caisse » : deux lectures de la même caisse, au même endroit du menu",
