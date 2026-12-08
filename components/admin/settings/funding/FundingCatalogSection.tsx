@@ -34,7 +34,6 @@ function CatalogList({ kind }: { kind: FundingKind }) {
   const [editing, setEditing] = useState<FundingEntry | null>(null)
   const [details, setDetails] = useState<FundingEntry | null>(null)
   const [statusTarget, setStatusTarget] = useState<FundingEntry | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const q = useDebounce(search.trim())
   const active = status === "all" ? undefined : status === "active"
   const organizations = kind === "organizations"
@@ -51,19 +50,14 @@ function CatalogList({ kind }: { kind: FundingKind }) {
 
   function begin(entry: FundingEntry | null) {
     setEditing(entry)
-    setError(null)
     setFormOpen(true)
   }
 
+  // L'erreur remonte au formulaire, qui affiche un conflit de code à côté du champ.
   async function submit(save: () => Promise<unknown>) {
-    setError(null)
-    try {
-      await save()
-      toast.success("Catalogue mis à jour")
-      setFormOpen(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Enregistrement impossible")
-    }
+    await save()
+    toast.success("Catalogue mis à jour")
+    setFormOpen(false)
   }
 
   async function changeStatus() {
@@ -150,9 +144,10 @@ function CatalogList({ kind }: { kind: FundingKind }) {
             <DialogDescription>Les changements sont enregistrés dans le catalogue de cet établissement.</DialogDescription>
           </DialogHeader>
           {organizations ? <FundingOrganizationForm key={editing?.id ?? "new"} entry={editing && isOrganization(editing) ? editing : undefined}
-            pending={pending} error={error} onSubmit={(data) => void submit(() => actions.saveOrganization.mutateAsync({ data, id: editing?.id }))} />
-            : <FundingCategoryForm key={editing?.id ?? "new"} entry={editing ?? undefined} pending={pending} error={error}
-              onSubmit={(data) => void submit(() => actions.saveCategory.mutateAsync({ data, id: editing?.id }))} />}
+            pending={pending} canCreateCategory={has("funding:create")}
+            onSubmit={(data) => submit(() => actions.saveOrganization.mutateAsync({ data, id: editing?.id }))} />
+            : <FundingCategoryForm key={editing?.id ?? "new"} entry={editing ?? undefined} pending={pending}
+              onSubmit={(data) => submit(() => actions.saveCategory.mutateAsync({ data, id: editing?.id }))} />}
         </DialogContent>
       </Dialog>
       <Dialog open={details !== null} onOpenChange={(v) => { if (!v) setDetails(null) }}>

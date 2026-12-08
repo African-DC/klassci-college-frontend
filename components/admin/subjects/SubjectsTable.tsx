@@ -174,7 +174,7 @@ export function SubjectsTable() {
               disabled={deleteMutation.isPending}
               onClick={() => {
                 if (deleteTarget) {
-                  deleteMutation.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })
+                  deleteMutation.mutate({ id: deleteTarget.id }, { onSuccess: () => setDeleteTarget(null) })
                 }
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

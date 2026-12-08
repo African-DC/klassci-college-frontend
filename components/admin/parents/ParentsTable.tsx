@@ -12,6 +12,8 @@ import { CrudTable } from "@/components/shared/CrudTable"
 import { DirectoryFiltersBar } from "@/components/shared/list/DirectoryFiltersBar"
 import { FilterChips } from "@/components/shared/list/FilterChips"
 import { MobileEntityListItem } from "@/components/shared/MobileEntityListItem"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { useSuppressionFiche } from "@/components/shared/trash/useSuppressionFiche"
 import { useDebounce } from "@/lib/hooks/useDebounce"
 import { ParentEditModal } from "./ParentEditModal"
 
@@ -74,6 +76,8 @@ function ParentAvatar({ parent }: { parent: Parent }) {
   )
 }
 
+const nomParent = (p: Parent) => `${p.first_name} ${p.last_name}`
+
 export function ParentsTable() {
   const router = useRouter()
   const [search, setSearch] = useState("")
@@ -85,6 +89,7 @@ export function ParentsTable() {
 
   const { data, isLoading, isError, error, refetch, scrollInfini } = useInfiniteParents(params)
   const deleteMutation = useDeleteParent()
+  const suppression = useSuppressionFiche(deleteMutation, nomParent)
 
   // Filtre compte (avec/sans) appliqué côté client sur la page chargée.
   const [accountFilter, setAccountFilter] = useState<AccountFilter>("all")
@@ -190,10 +195,17 @@ export function ParentsTable() {
           getItemLabel={(p) => `${p.last_name} ${p.first_name}`}
           emptyMessage="Aucun parent trouvé"
           errorMessage="Impossible de charger les parents"
-          deleteDescription="Cette action est irréversible. Le parent sera définitivement supprimé et les liens avec les enfants retirés."
+          corbeille={{ nomDe: nomParent }}
           scrollInfini={scrollInfini}
         />
       </div>
+
+      <TrashConfirmDialog
+        nom={suppression.nom}
+        isPending={suppression.isPending}
+        onClose={suppression.fermer}
+        onConfirm={suppression.confirmer}
+      />
 
       <div className="space-y-2 md:hidden">
         {isLoading && (
@@ -212,6 +224,8 @@ export function ParentsTable() {
             <MobileEntityListItem
               key={p.id}
               href={`/admin/parents/${p.id}` as Route}
+            onSupprimer={() => suppression.ouvrir(p)}
+            libelleSuppression={`Supprimer ${nomParent(p)}`}
               avatar={<ParentAvatar parent={p} />}
               primary={
                 <>

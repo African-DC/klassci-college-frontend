@@ -10,6 +10,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Added
 - Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports *(comptable, direction)* (African-DC/klassci-college-backend#606)
+- Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes *(administration)*
 - Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé *(administration)* (#592)
 - Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus *(administration)* (#592)
 - Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.
@@ -77,12 +78,17 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Suppression d'un élève, d'un parent, d'un enseignant, d'un membre du personnel ou d'une inscription : un seul bouton « Supprimer », sans maintien ni motif obligatoire *(administration)*
+- Paramètres : choix de la durée avant suppression automatique des dossiers de la corbeille, de jamais à un an, les dossiers liés à des paiements, notes ou documents restant conservés *(direction)*
 - Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste *(administration)* (#592)
 - Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix *(administration)* (#592)
 - Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux *(administration)* (#592)
 - En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe *(secrétariat, éducateur)*
+- Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place *(direction, administration)* (#592)
 
 ### Fixed
+- Les messages d'erreur de validation s'affichent en français au lieu de l'anglais du serveur, par exemple lors d'une suppression *(tous)*
+- Après la suppression d'une fiche parent, l'écran revient à la liste des parents au lieu de celle des élèves *(administration)*
 - Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé » *(administration)* (#592)
 - Paiements : les filtres restent en place après un rechargement de page, un retour arrière ou un lien partagé *(administration)* (#592)
 - Les documents officiels d’un élève s’affichent selon chaque droit de délivrance ; Spotlight ouvre uniquement les documents autorisés *(administration)* (#588)
