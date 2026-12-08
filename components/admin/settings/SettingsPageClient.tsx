@@ -4,6 +4,9 @@ import Link from "next/link"
 import { ArrowRight, Settings, Shield } from "lucide-react"
 import { PageHero } from "@/components/shared/PageHero"
 import { Skeleton } from "@/components/ui/skeleton"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import type { Route } from "next"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DataError } from "@/components/shared/DataError"
 import { usePermissions } from "@/lib/hooks/usePermissions"
@@ -25,8 +28,23 @@ import { PaymentMethodSection } from "./PaymentMethodSection"
 import { FundingCatalogSection } from "./funding/FundingCatalogSection"
 import { FundingPolicySection } from "./funding/FundingPolicySection"
 
+// Onglets adressables par la palette Spotlight (?tab=…). Un onglet absent des droits reste sans contenu.
+const SETTINGS_TABS = ["school", "identity", "trimesters", "timetable", "payment-methods", "funding", "funding-policy", "arrears", "notifications", "mailpulse"] as const
+
 export function SettingsPageClient() {
   const { data: settings, isLoading, isError, refetch } = useSettings()
+  const requestedTab = useSearchParams().get("tab")
+  const defaultTab = SETTINGS_TABS.find(tab => tab === requestedTab) ?? "school"
+  // Onglet suivi : une adresse ?tab= reçue pendant que la page est déjà ouverte change aussi l'onglet.
+  const [tab, setTab] = useState<string>(defaultTab)
+  useEffect(() => { setTab(defaultTab) }, [defaultTab])
+  const router = useRouter()
+  const pathname = usePathname()
+  // Chaque clic d'onglet réécrit l'adresse : la même adresse rouverte depuis la palette rouvre le même onglet.
+  const changeTab = (value: string) => {
+    setTab(value)
+    router.replace(`${pathname}?tab=${value}` as Route, { scroll: false })
+  }
   // Le droit, jamais le rôle : une école qui confie les règles d'argent à son
   // économe lui ouvre cet onglet sans qu'on touche au code.
   const { has } = usePermissions()
@@ -48,7 +66,7 @@ export function SettingsPageClient() {
       ) : isError ? (
         <DataError message="Impossible de charger les paramètres." onRetry={() => refetch()} />
       ) : settings ? (
-        <Tabs defaultValue="school" className="space-y-6">
+        <Tabs value={tab} onValueChange={changeTab} className="space-y-6">
           <div className="-mx-2 overflow-x-auto px-2 pb-2">
           <TabsList className="w-max max-w-none">
             <TabsTrigger value="school">Établissement</TabsTrigger>
