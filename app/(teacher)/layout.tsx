@@ -12,6 +12,7 @@ export default function TeacherLayout({
 }) {
   return (
     <PortalShell
+      portail="teacher"
       label="Enseignant"
       nav={<TeacherNav />}
       sidebar={<TeacherSidebar />}

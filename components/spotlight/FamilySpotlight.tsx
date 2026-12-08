@@ -73,9 +73,10 @@ function FamilyPalette({ role, label, tenantId, userId, accessToken }: { role: F
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-11 w-full max-w-sm justify-start gap-2 px-3" aria-label={`Rechercher dans mon espace ${label}`}>
+        {/* Sous le bureau : une icône de 44 px. Au bureau : le champ d'origine. */}
+        <Button variant="outline" className="h-11 w-11 justify-center p-0 lg:w-full lg:max-w-sm lg:justify-start lg:gap-2 lg:px-3" aria-label={`Rechercher dans mon espace ${label}`}>
           <Search className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left">Rechercher dans mon espace…</span>
+          <span className="hidden min-w-0 flex-1 truncate text-left lg:block">Rechercher dans mon espace…</span>
           <kbd className="hidden shrink-0 rounded border px-1 text-xs text-muted-foreground xl:inline">Ctrl / ⌘ K</kbd>
         </Button>
       </DialogTrigger>

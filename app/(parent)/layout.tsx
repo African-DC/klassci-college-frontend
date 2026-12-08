@@ -11,7 +11,7 @@ export default function ParentLayout({
   children: React.ReactNode
 }) {
   return (
-    <PortalShell label="Parent" nav={<ParentNav />} search={<FamilySpotlight role="parent" label="parent" />}>
+    <PortalShell portail="parent" label="Parent" nav={<ParentNav />} search={<FamilySpotlight role="parent" label="parent" />}>
       {children}
     </PortalShell>
   )
