@@ -9,6 +9,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Spotlight : chaque écran se trouve avec les mots de la caisse et de la scolarité (encaisser, reçu, impayés, mairie, corbeille, EDT) *(administration)*
+- Spotlight : quand les élèves et les reçus ne se cherchent pas depuis la palette, un nom tapé ouvre la liste des élèves ou des versements avec ce nom *(administration)*
+- Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs *(administration)*
 - Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit *(comptable, direction)* (African-DC/klassci-college-backend#608)
 - Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports *(comptable, direction)* (African-DC/klassci-college-backend#606)
 - Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes *(administration)*
@@ -79,6 +82,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe *(administration)*
+- Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné *(administration)*
+- Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom *(administration)*
 - Suppression d'un élève, d'un parent, d'un enseignant, d'un membre du personnel ou d'une inscription : un seul bouton « Supprimer », sans maintien ni motif obligatoire *(administration)*
 - Paramètres : choix de la durée avant suppression automatique des dossiers de la corbeille, de jamais à un an, les dossiers liés à des paiements, notes ou documents restant conservés *(direction)*
 - Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste *(administration)* (#592)

@@ -1,6 +1,7 @@
 import { estUnGroupe, filterAdminNavigation } from "@/lib/navigation/adminNav"
-import { matchesSearch, normalizeText } from "@/lib/utils/list-search"
 import type { Route } from "next"
+import { pageKeywords } from "./keywords"
+import { rankSpotlightItems } from "./matcher"
 
 export interface SpotlightPage {
   label: string
@@ -10,6 +11,7 @@ export interface SpotlightPage {
   iconName: string
 }
 
+/** Toutes les pages du menu autorisées, dans l'ordre du menu ; avec une requête, classées par pertinence. */
 export function spotlightPages(permissions: Iterable<string> | null | undefined, query: string): SpotlightPage[] {
   const pages = filterAdminNavigation(permissions).flatMap(section =>
     section.items.flatMap(item =>
@@ -19,12 +21,12 @@ export function spotlightPages(permissions: Iterable<string> | null | undefined,
       })),
     ),
   )
-  const q = normalizeText(query)
-  if (!q) return pages
-  const score = (page: SpotlightPage) => {
-    const label = normalizeText(page.label)
-    return label === q ? 3 : label.startsWith(q) ? 2 : label.includes(q) ? 1 : 0
-  }
-  return pages.filter(page => matchesSearch([page.label, page.section, page.group], q))
-    .sort((a, b) => score(b) - score(a))
+  if (!query.trim()) return pages
+  const indexed = pages.map(page => ({
+    page,
+    label: page.label,
+    section: `${page.section} ${page.group}`,
+    keywords: pageKeywords(page.href),
+  }))
+  return rankSpotlightItems(indexed, query).map(entry => entry.page)
 }

@@ -1,11 +1,32 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-08T02:07:54Z",
+  "generated_at": "2026-12-08T02:49:05Z",
   "version": "Unreleased",
   "released": false,
-  "total": 412,
+  "total": 418,
   "sections": {
     "Added": [
+      {
+        "text": "Spotlight : chaque écran se trouve avec les mots de la caisse et de la scolarité (encaisser, reçu, impayés, mairie, corbeille, EDT)",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Spotlight : quand les élèves et les reçus ne se cherchent pas depuis la palette, un nom tapé ouvre la liste des élèves ou des versements avec ce nom",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit (African-DC/klassci-college-backend#608)",
         "audience": [
@@ -28,28 +49,30 @@
           "administration"
         ],
         "pull_request": null
-      },
-      {
-        "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 592
-      },
-      {
-        "text": "Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 592
-      },
-      {
-        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.",
-        "audience": [],
-        "pull_request": null
       }
     ],
     "Changed": [
+      {
+        "text": "Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
+      {
+        "text": "Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom",
+        "audience": [
+          "administration"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Suppression d'un élève, d'un parent, d'un enseignant, d'un membre du personnel ou d'une inscription : un seul bouton « Supprimer », sans maintien ni motif obligatoire",
         "audience": [
@@ -70,28 +93,6 @@
           "administration"
         ],
         "pull_request": 592
-      },
-      {
-        "text": "Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 592
-      },
-      {
-        "text": "Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 592
-      },
-      {
-        "text": "En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe",
-        "audience": [
-          "secrétariat",
-          "éducateur"
-        ],
-        "pull_request": null
       }
     ],
     "Fixed": [
