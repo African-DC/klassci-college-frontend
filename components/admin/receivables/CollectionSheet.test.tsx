@@ -6,6 +6,7 @@ import { CollectionSheet } from "./CollectionSheet"
 
 const api = vi.hoisted(() => ({ file: vi.fn(), addEvent: vi.fn(), closeEvent: vi.fn() }))
 vi.mock("@/lib/api/receivables", () => ({ receivablesApi: api }))
+vi.mock("@/lib/hooks/usePermissions", () => ({ usePermissions: () => ({ has: () => false }) }))
 
 const file = {
   student_id: 3,

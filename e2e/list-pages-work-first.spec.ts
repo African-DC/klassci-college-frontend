@@ -36,7 +36,7 @@ const VUES = [
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': '*',
-  'Access-Control-Allow-Methods': 'GET,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
 }
 
 function versement(i: number) {
@@ -310,4 +310,32 @@ test('Balance âgée : « Suivre » ouvre le dossier, sans débordement au tél�
   expect(await dossier.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
   await dossier.getByRole('button', { name: 'Promesse', exact: true }).scrollIntoViewIfNeeded()
   await capturer(page, info, 'dossier de recouvrement, saisie')
+})
+
+test('Balance âgée : « Relancer » montre qui sera relancé, sans rien envoyer', async ({ page }, info) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await loginAs(page, TEST_USERS.admin.email, TEST_USERS.admin.password)
+  await mockPaiements(page)
+  let envois = 0
+  await page.route(api('/admin/reminders/preview'), (route) => repondre(route, {
+    blocked: null,
+    students: 12,
+    emails: 9,
+    whatsapps: 7,
+    amount: 840000,
+    sample: 'Bonjour, sauf erreur de notre part, 70 000 FCFA restent à régler pour Awa.',
+    exclusions: [{ reason: 'promised', families: 4 }, { reason: 'payment_pending', families: 1 }],
+  }))
+  await page.route(api('/admin/reminders'), (route) => {
+    if (route.request().method() === 'POST') envois += 1
+    return repondre(route, { items: [], total: 0, page: 1, size: 20 })
+  })
+  await page.goto('/admin/receivables')
+
+  await page.getByRole('button', { name: 'Relancer' }).click()
+  const feuille = page.getByRole('dialog')
+  await expect(feuille.getByRole('button', { name: 'Envoyer 16 message(s)' })).toBeVisible()
+  await capturer(page, info, 'relances, téléphone')
+  expect(await feuille.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
+  expect(envois).toBe(0)
 })

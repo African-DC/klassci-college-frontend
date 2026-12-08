@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T02:07:54Z",
+  "generated_at": "2026-12-08T03:08:04Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,14 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Relances d'impayés : aperçu des familles concernées et de celles laissées de côté, envoi en un clic, historique, réglages et envoi automatique au choix (African-DC/klassci-college-backend#613)",
+            "audience": [
+              "comptable",
+              "direction"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit (African-DC/klassci-college-backend#608)",
             "audience": [

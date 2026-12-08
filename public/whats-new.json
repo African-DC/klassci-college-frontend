@@ -1,11 +1,19 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-08T02:07:54Z",
+  "generated_at": "2026-12-08T03:08:04Z",
   "version": "Unreleased",
   "released": false,
-  "total": 412,
+  "total": 413,
   "sections": {
     "Added": [
+      {
+        "text": "Relances d'impayés : aperçu des familles concernées et de celles laissées de côté, envoi en un clic, historique, réglages et envoi automatique au choix (African-DC/klassci-college-backend#613)",
+        "audience": [
+          "comptable",
+          "direction"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit (African-DC/klassci-college-backend#608)",
         "audience": [
@@ -42,11 +50,6 @@
           "administration"
         ],
         "pull_request": 592
-      },
-      {
-        "text": "Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.",
-        "audience": [],
-        "pull_request": null
       }
     ],
     "Changed": [

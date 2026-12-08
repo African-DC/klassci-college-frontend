@@ -24,6 +24,7 @@ import { useMailPulseConfig, useUpdateMailPulse } from "@/lib/hooks/useMailPulse
 import { MailPulseBrandCard } from "./mailpulse/MailPulseBrandCard"
 import { MailPulseRecipientList } from "./mailpulse/MailPulseRecipientList"
 import { MailPulseTestPanel } from "./mailpulse/MailPulseTestPanel"
+import { ReminderPolicyCard } from "./mailpulse/ReminderPolicyCard"
 
 /** Barre d'en-tête d'une sous-section (couche 4). */
 function SectionBar({ icon: Icon, title }: { icon: typeof Zap; title: string }) {
@@ -307,6 +308,8 @@ function MailPulseForm({
 
       {/* Panneau de test — hors du formulaire de config */}
       <MailPulseTestPanel />
+
+      <ReminderPolicyCard />
     </div>
   )
 }
