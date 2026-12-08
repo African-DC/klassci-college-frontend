@@ -12,6 +12,17 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useWhatsNew, type Nouveaute } from "@/lib/hooks/useWhatsNew"
+import { cn } from "@/lib/utils"
+
+interface WhatsNewModalProps {
+  /** Faux quand une autre commande (le menu du compte) ouvre la fenêtre. */
+  declencheur?: boolean
+  /** Classes du déclencheur : permet de le masquer hors bureau. */
+  triggerClassName?: string
+  /** Ouverture pilotée de l'extérieur. Absente : la fenêtre gère son état seule. */
+  ouvert?: boolean
+  onOuvertChange?: (ouvert: boolean) => void
+}
 
 /** Le mot de chaque section, du point de vue de qui lit. */
 const SECTION_LABEL: Record<string, string> = {
@@ -44,12 +55,25 @@ const SECTION_LABEL: Record<string, string> = {
  * l'inquiéterait sans l'informer. Une ligne que le changelog n'adresse à
  * personne est transverse, et va donc à tout le monde.
  */
-export function WhatsNewModal() {
+export function WhatsNewModal({
+  declencheur = true,
+  triggerClassName,
+  ouvert: ouvertPilote,
+  onOuvertChange,
+}: WhatsNewModalProps = {}) {
   const { lignes, tronquees, duNeuf, marquerVu } = useWhatsNew()
-  const [ouvert, setOuvert] = useState(false)
+  const [ouvertInterne, setOuvertInterne] = useState(false)
+  // Pilotée : le menu du compte ouvre la fenêtre sans déclencheur propre.
+  const pilotee = ouvertPilote !== undefined
+  const ouvert = pilotee ? ouvertPilote : ouvertInterne
+
+  function changer(suivant: boolean) {
+    if (pilotee) onOuvertChange?.(suivant)
+    else setOuvertInterne(suivant)
+  }
 
   function fermer() {
-    setOuvert(false)
+    changer(false)
     marquerVu()
   }
 
@@ -66,24 +90,29 @@ export function WhatsNewModal() {
 
 
   return (
-    <Dialog open={ouvert} onOpenChange={(v) => (v ? setOuvert(true) : fermer())}>
-      <button
-        type="button"
-        onClick={() => setOuvert(true)}
-        aria-label={duNeuf ? "Nouveautés, du neuf à lire" : "Nouveautés"}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <Sparkles aria-hidden className="h-5 w-5" />
-        {duNeuf && (
-          // Une pastille, pas un compteur : le nombre exact de nouveautés
-          // n'aide à rien, et l'annoncer donnerait envie de le faire tomber
-          // à zéro plutôt que de lire.
-          <span
-            aria-hidden
-            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-background"
-          />
-        )}
-      </button>
+    <Dialog open={ouvert} onOpenChange={(v) => (v ? changer(true) : fermer())}>
+      {declencheur && (
+        <button
+          type="button"
+          onClick={() => changer(true)}
+          aria-label={duNeuf ? "Nouveautés, du neuf à lire" : "Nouveautés"}
+          className={cn(
+            "relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            triggerClassName,
+          )}
+        >
+          <Sparkles aria-hidden className="h-5 w-5" />
+          {duNeuf && (
+            // Une pastille, pas un compteur : le nombre exact de nouveautés
+            // n'aide à rien, et l'annoncer donnerait envie de le faire tomber
+            // à zéro plutôt que de lire.
+            <span
+              aria-hidden
+              className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-background"
+            />
+          )}
+        </button>
+      )}
       <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

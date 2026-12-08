@@ -83,6 +83,9 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Le point sur une catégorie de frais : ce qui est entré en argent, ce qui a été déposé en nature, qui doit encore, sur la période choisie, avec export. La caissière y fait le point de sa propre caisse *(comptable, caissier)*
 
 ### Changed
+- Sur téléphone, la barre du haut tient sur une seule ligne : logo KLASSCI, recherche, notifications et compte, sans défilement *(tous)* (#592)
+- Sur téléphone, le thème, les nouveautés et l'année scolaire passent dans le menu du compte ; une pastille signale ce qui est à lire *(tous)* (#592)
+- Sur téléphone, une pastille rouge sur le compte signale qu'aucune année scolaire n'est définie *(administration)* (#592)
 - Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe *(administration)*
 - Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné *(administration)*
 - Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom *(administration)*
@@ -95,7 +98,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place *(direction, administration)* (#592)
 
 ### Fixed
-- Paramètres : l'onglet Validation des prises en charge s'affiche de nouveau après la mise à jour du serveur *(direction, administration)*
+- Réglages des prises en charge : l'écran reste affiché quand le serveur reçoit une nouvelle option *(direction)*
 - Les messages d'erreur de validation s'affichent en français au lieu de l'anglais du serveur, par exemple lors d'une suppression *(tous)*
 - Après la suppression d'une fiche parent, l'écran revient à la liste des parents au lieu de celle des élèves *(administration)*
 - Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé » *(administration)* (#592)

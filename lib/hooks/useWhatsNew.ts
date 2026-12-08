@@ -7,6 +7,7 @@ import { whatsNewApi, type Entree, type Tranche } from "@/lib/api/whats-new"
 import { concerne } from "@/lib/whats-new/audience"
 
 const VU = "klassci.nouveautes.vu"
+const EVENEMENT_VU = "klassci:nouveautes-vu"
 
 /** Une ligne à montrer, avec la moitié du produit dont elle vient. */
 export interface Nouveaute extends Entree {
@@ -47,13 +48,20 @@ export function useWhatsNew() {
 
   const [vu, setVu] = useState<string | null>(null)
   useEffect(() => {
-    try {
-      setVu(window.localStorage.getItem(VU))
-    } catch {
-      // Navigation privée : on considère que rien n'a été vu. Au pire la
-      // fenêtre s'ouvre une fois de plus, ce qui ne coûte rien.
-      setVu(null)
+    const relire = () => {
+      try {
+        setVu(window.localStorage.getItem(VU))
+      } catch {
+        // Navigation privée : on considère que rien n'a été vu. Au pire la
+        // fenêtre s'ouvre une fois de plus, ce qui ne coûte rien.
+        setVu(null)
+      }
     }
+    relire()
+    // Deux instances de l'hôte (le bureau et le menu du compte) partagent la
+    // même mémoire : ce que l'une marque comme lu, l'autre le voit aussitôt.
+    window.addEventListener(EVENEMENT_VU, relire)
+    return () => window.removeEventListener(EVENEMENT_VU, relire)
   }, [])
 
   const marquerVu = useCallback(() => {
@@ -63,6 +71,7 @@ export function useWhatsNew() {
     } catch {
       // Se souvenir est un confort, pas une garantie.
     }
+    window.dispatchEvent(new Event(EVENEMENT_VU))
   }, [marqueur])
 
   // Ce que la troncature laisse de cote, et rien d'autre. Comparer au nombre

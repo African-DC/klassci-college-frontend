@@ -140,9 +140,10 @@ function SpotlightNavigationContent() {
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-11 w-full max-w-72 justify-start gap-2 px-3" aria-label="Rechercher dans KLASSCI">
+        {/* Sous le bureau : une icône de 44 px. Au bureau : le champ d'origine. */}
+        <Button variant="outline" className="h-11 w-11 justify-center p-0 max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none lg:w-full lg:max-w-72 lg:justify-start lg:gap-2 lg:px-3" aria-label="Rechercher dans KLASSCI">
           <Search className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left">Rechercher dans KLASSCI…</span>
+          <span className="hidden min-w-0 flex-1 truncate text-left lg:block">Rechercher dans KLASSCI…</span>
           <kbd className="ml-auto hidden shrink-0 rounded border px-1 text-xs text-muted-foreground xl:inline">Ctrl / ⌘ K</kbd>
         </Button>
       </DialogTrigger>

@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T03:43:26Z",
+  "generated_at": "2026-12-08T04:17:23Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -1583,6 +1583,27 @@
         ],
         "Changed": [
           {
+            "text": "Sur téléphone, la barre du haut tient sur une seule ligne : logo KLASSCI, recherche, notifications et compte, sans défilement",
+            "audience": [
+              "tous"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Sur téléphone, le thème, les nouveautés et l'année scolaire passent dans le menu du compte ; une pastille signale ce qui est à lire",
+            "audience": [
+              "tous"
+            ],
+            "pull_request": 592
+          },
+          {
+            "text": "Sur téléphone, une pastille rouge sur le compte signale qu'aucune année scolaire n'est définie",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": 592
+          },
+          {
             "text": "Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe",
             "audience": [
               "administration"
@@ -2210,10 +2231,9 @@
         ],
         "Fixed": [
           {
-            "text": "Paramètres : l'onglet Validation des prises en charge s'affiche de nouveau après la mise à jour du serveur",
+            "text": "Réglages des prises en charge : l'écran reste affiché quand le serveur reçoit une nouvelle option",
             "audience": [
-              "direction",
-              "administration"
+              "direction"
             ],
             "pull_request": null
           },
