@@ -3,7 +3,7 @@ import { entityLabel } from "./audit-labels"
 
 /** Ce qu'on dit d'une fiche qui n'est plus dans les listes. */
 const ETATS: Record<string, string> = {
-  archived: "fiche archivée",
+  archived: "fiche dans la corbeille",
   deleted: "fiche supprimée",
 }
 

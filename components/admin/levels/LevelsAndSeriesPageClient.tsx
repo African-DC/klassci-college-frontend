@@ -135,8 +135,8 @@ export function LevelsAndSeriesPageClient() {
 
   const handleDelete = () => {
     if (!deleteTarget) return
-    if (deleteTarget.type === "level") deleteLevel(deleteTarget.id)
-    else deleteSeries(deleteTarget.id)
+    if (deleteTarget.type === "level") deleteLevel({ id: deleteTarget.id })
+    else deleteSeries({ id: deleteTarget.id })
     setDeleteTarget(null)
   }
 

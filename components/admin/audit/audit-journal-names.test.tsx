@@ -52,9 +52,9 @@ describe("AuditSubject", () => {
     expect(screen.getByText(/fiche supprimée/)).toBeTruthy()
   })
 
-  it("dit qu'une fiche est archivée, pour qu'on ne la cherche pas dans les listes", () => {
+  it("dit qu'une fiche est dans la corbeille, pour qu'on ne la cherche pas dans les listes", () => {
     render(<AuditSubject entry={ligne({ subject_label: "6e B", subject_state: "archived" })} />)
-    expect(screen.getByText("Classe · n° 12 · fiche archivée")).toBeTruthy()
+    expect(screen.getByText("Classe · n° 12 · fiche dans la corbeille")).toBeTruthy()
   })
 })
 

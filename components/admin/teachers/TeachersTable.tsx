@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { CrudTable } from "@/components/shared/CrudTable"
 import { DirectoryFiltersBar } from "@/components/shared/list/DirectoryFiltersBar"
 import { MobileEntityListItem } from "@/components/shared/MobileEntityListItem"
+import { TrashConfirmDialog } from "@/components/shared/trash/TrashConfirmDialog"
+import { useSuppressionFiche } from "@/components/shared/trash/useSuppressionFiche"
 import { useDebounce } from "@/lib/hooks/useDebounce"
 import { TeacherEditModal } from "./TeacherEditModal"
 import { getUploadUrl, cn } from "@/lib/utils"
@@ -86,6 +88,8 @@ function ContactActions({ teacher }: { teacher: Teacher }) {
   )
 }
 
+const nomEnseignant = (t: Teacher) => `${t.first_name} ${t.last_name}`
+
 export function TeachersTable() {
   const router = useRouter()
   const [search, setSearch] = useState("")
@@ -97,6 +101,7 @@ export function TeachersTable() {
 
   const { data, isLoading, isError, error, refetch, scrollInfini } = useInfiniteTeachers(params)
   const deleteMutation = useDeleteTeacher()
+  const suppression = useSuppressionFiche(deleteMutation, nomEnseignant)
 
   const columns: ColumnDef<Teacher>[] = useMemo(() => [
     {
@@ -174,10 +179,17 @@ export function TeachersTable() {
           getItemLabel={(t) => `${t.last_name} ${t.first_name}`}
           emptyMessage="Aucun enseignant trouvé"
           errorMessage="Impossible de charger les enseignants"
-          deleteDescription="Cette action est irréversible. L'enseignant sera définitivement supprimé."
+          corbeille={{ nomDe: nomEnseignant }}
           scrollInfini={scrollInfini}
         />
       </div>
+
+      <TrashConfirmDialog
+        nom={suppression.nom}
+        isPending={suppression.isPending}
+        onClose={suppression.fermer}
+        onConfirm={suppression.confirmer}
+      />
 
       <div className="space-y-2 md:hidden">
         {isLoading && (
@@ -194,6 +206,8 @@ export function TeachersTable() {
           <MobileEntityListItem
             key={t.id}
             href={`/admin/teachers/${t.id}` as Route}
+            onSupprimer={() => suppression.ouvrir(t)}
+            libelleSuppression={`Supprimer ${nomEnseignant(t)}`}
             avatar={<TeacherAvatar teacher={t} size="sm" />}
             primary={
               <>

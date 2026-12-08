@@ -66,7 +66,7 @@ export function ArchiveRowActions({ entry, canPurge, stacked = false }: ArchiveR
           aria-label={`Supprimer définitivement ${subject}`}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
-          <span>Supprimer</span>
+          <span>Supprimer définitivement</span>
         </Button>
       )}
 
