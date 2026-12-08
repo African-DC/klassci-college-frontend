@@ -22,6 +22,8 @@ import { visibleSearchResults, searchResultRoute, isReceiptQuery, isEventQuery }
 import { usePermissions } from "@/lib/hooks/usePermissions"
 import { contextualActions, spotlightActions } from "@/lib/spotlight/actions"
 import { spotlightPages } from "@/lib/spotlight/navigation"
+import { rankDestinations, recordSearchOffers, type Destination, type RecordSearchOffer } from "@/lib/spotlight/destinations"
+import { SpotlightRankedGroups, offerValue, rankedValue } from "./SpotlightRankedGroups"
 import { NAV_ICONS, type NavIconName } from "@/lib/navigation/icons"
 
 const SEARCH_GROUPS = [
@@ -52,6 +54,7 @@ function SpotlightNavigationContent() {
   const [query, setQuery] = useState("")
   const [customizing, setCustomizing] = useState(false)
   const [selection, setSelection] = useState<Pick<SearchResult, "type" | "id"> | null>(null)
+  const [activeValue, setActiveValue] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
   const ready = status === "authenticated" && !session?.error && !isLoading
   const accessReady = ready && !isFetching
@@ -67,6 +70,8 @@ function SpotlightNavigationContent() {
   const shown = new Set([...favorites, ...recent].map(item => item.id))
   const pages = spotlightPages(accessReady ? permissions : undefined, query).filter(page => !shown.has(`page:${page.href}`))
   const actions = spotlightActions(accessReady ? permissions : undefined, query).filter(action => !shown.has(`action:${action.id}`))
+  const ranked = accessReady && !home ? rankDestinations(permissions, query) : []
+  const offers: RecordSearchOffer[] = accessReady && !home && capability.recordSearch !== "on" ? recordSearchOffers(permissions, query, ranked.map(entry => entry.score)) : []
   const directIntent = parseIntent(query)
   const conversationalIntent = directIntent ? null : interpretSchoolQuestion(query)
   const intent = directIntent ?? conversationalIntent
@@ -86,6 +91,22 @@ function SpotlightNavigationContent() {
   const remoteEnabled = remote.enabled
   const pending = remote.waiting || (remoteEnabled && remote.isFetching)
   const failed = remoteEnabled && remote.isError
+  // La première réponse est toujours sélectionnée : Entrée ouvre le meilleur résultat, dans l'ordre affiché.
+  const firstValue = [
+    ...favorites.map(item => item.id),
+    ...recent.map(item => item.id),
+    ...suggestions.map(item => item.id),
+    ...(localIntentRoute ? ["intent-local"] : []),
+    ...intentClasses.map(item => `intent-class-${item.id}`),
+    ...SEARCH_GROUPS.flatMap(({ type }) => results.filter(item => item.type === type).map(item => `${type}-${item.id}`)),
+    ...ranked.map(entry => rankedValue(entry.destination)),
+    ...(home ? actions.map(action => `action-${action.id}`) : []),
+    ...(home ? pages.map(page => page.href as string) : []),
+    ...offers.map(offerValue),
+  ][0] ?? ""
+  // À chaque ouverture comme à chaque changement de liste, le premier résultat redevient la sélection.
+  useEffect(() => { setActiveValue(firstValue) }, [firstValue, open])
+  const openDestination = (destination: Destination) => openShortcut(destination.kind === "page" ? `page:${destination.page.href}` : `action:${destination.action.id}`)
   const changeOpen = (next: boolean) => {
     setOpen(next)
     if (!next) { setQuery(""); setSelection(null); setCustomizing(false) }
@@ -103,7 +124,7 @@ function SpotlightNavigationContent() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.repeat || event.isComposing || event.defaultPrevented) return
-      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable=true]")) return
+      // Ctrl+K ouvre la palette même depuis un champ de la page ; il la referme depuis la palette.
       event.preventDefault()
       setOpen(value => !value)
       setQuery("")
@@ -125,7 +146,7 @@ function SpotlightNavigationContent() {
       </DialogTrigger>
       <DialogContent className="flex max-w-xl flex-col gap-3 overflow-hidden p-4 motion-reduce:animate-none max-sm:!inset-0 max-sm:!left-0 max-sm:!top-0 max-sm:data-[state=open]:!animate-none max-sm:data-[state=closed]:!animate-none max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:max-w-none max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:rounded-none max-sm:border-0 sm:p-6 [&>button:last-child]:flex [&>button:last-child]:h-11 [&>button:last-child]:w-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:right-2 [&>button:last-child]:top-2">
         <DialogTitle className="pr-12">Spotlight</DialogTitle>
-        <DialogDescription className="pr-12">Retrouvez vos pages et dossiers scolaires selon vos autorisations.</DialogDescription>
+        <DialogDescription className="pr-12">{capability.recordSearch === "on" ? "Retrouvez vos pages et dossiers scolaires selon vos autorisations." :"Retrouvez les pages et actions autorisées. Les élèves et les reçus ne se cherchent pas ici."}</DialogDescription>
         {customizing && accessReady && writable ? (
           <SpotlightPreferences catalog={catalog} prefs={prefs}
             onToggle={id => update(current => changeFavorite(current, id, catalog))}
@@ -155,12 +176,12 @@ function SpotlightNavigationContent() {
             }}
           />
         ) : (
-        <Command shouldFilter={false} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
-          <CommandInput ref={inputRef} value={query} onValueChange={value => { setQuery(value); setSelection(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder="Nom, matricule, classe, question…" aria-label="Rechercher dans KLASSCI" />
+        <Command shouldFilter={false} value={activeValue} onValueChange={setActiveValue} className="min-h-0 flex-1 border sm:h-auto sm:flex-none">
+          <CommandInput ref={inputRef} value={query} onValueChange={value => { setQuery(value); setSelection(null) }} maxLength={100} className="h-12 text-base sm:text-sm" placeholder={capability.recordSearch === "on" ? "Nom, matricule, classe, question…" : "Page, action ou question…"} aria-label="Rechercher dans KLASSCI" />
           <CommandList className="min-h-0 flex-1 max-sm:max-h-none sm:max-h-[55dvh]">
             {isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Chargement des accès…</p> : (
               <>
-                {!pending && !failed && !intent && results.length === 0 && suggestions.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && <CommandEmpty>Aucun résultat. Essayez un autre mot.</CommandEmpty>}
+                {!pending && !failed && !intent && results.length === 0 && suggestions.length === 0 && favorites.length === 0 && recent.length === 0 && actions.length === 0 && pages.length === 0 && ranked.length === 0 && offers.length === 0 && <CommandEmpty>{capability.recordSearch === "on" ? "Aucun résultat. Essayez un autre mot." :"Aucune page ni action ne correspond. Essayez « impayés », « encaisser » ou « bulletin »."}</CommandEmpty>}
                 {([{ label: "Mes favoris", items: favorites, icon: Star }, { label: "Récents", items: recent, icon: History }]).map(({ label, items, icon: Icon }) =>
                   items.length > 0 && <CommandGroup key={label} heading={label}>
                     {items.map(item => (
@@ -242,7 +263,8 @@ function SpotlightNavigationContent() {
                     </CommandGroup>
                   )
                 })}
-                {actions.length > 0 && <CommandGroup heading="Actions rapides">
+                <SpotlightRankedGroups items={ranked} offers={offers} onSelect={openDestination} onOffer={offer => { changeOpen(false); router.push(offer.href) }} />
+                {home && actions.length > 0 && <CommandGroup heading="Actions rapides">
                   {actions.map(action => (
                     <CommandItem key={action.id} value={`action-${action.id}`} className="min-h-12 gap-3 px-3" onSelect={() => {
                       if (!accessReady || !spotlightActions(permissions, query).some(candidate => candidate.id === action.id)) return
@@ -257,7 +279,7 @@ function SpotlightNavigationContent() {
                     </CommandItem>
                   ))}
                 </CommandGroup>}
-                <CommandGroup heading="Pages">
+                {home && <CommandGroup heading="Pages">
                   {pages.map(page => {
                     const Icon = NAV_ICONS[page.iconName as NavIconName]
                     return (
@@ -273,7 +295,7 @@ function SpotlightNavigationContent() {
                       </CommandItem>
                     )
                   })}
-                </CommandGroup>
+                </CommandGroup>}
               </>
             )}
           </CommandList>
@@ -282,6 +304,7 @@ function SpotlightNavigationContent() {
         {!selected && !customizing && writable && <Button variant="ghost" className="min-h-11 shrink-0 self-start gap-2" onClick={() => setCustomizing(true)}><Settings2 /> Personnaliser Spotlight</Button>}
         {!selected && !customizing && pending && <p role="status" className="text-sm text-muted-foreground">Recherche des dossiers…</p>}
         {!selected && !customizing && failed && <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Recherche des dossiers indisponible. Les pages restent accessibles.</span><Button variant="outline" size="sm" onClick={() => void remote.refetch()}>Réessayer</Button></div>}
+        {!selected && !customizing && capability.recordSearch !== "on" && query.trim() && <p role="note" className="text-xs text-muted-foreground">Les élèves et les reçus ne sont pas recherchés ici : ouvrez leur liste pour les retrouver.</p>}
         {!selected && !customizing && <p className="hidden text-xs text-muted-foreground sm:block">↑ ↓ Naviguer · Entrée Sélectionner · Échap Fermer</p>}
       </DialogContent>
     </Dialog>
