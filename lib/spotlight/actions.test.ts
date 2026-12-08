@@ -4,7 +4,8 @@ import { contextualActions, spotlightActions } from "./actions"
 describe("Spotlight actions", () => {
   it("never shows actions before permission resolution", () => {
     expect(spotlightActions(undefined, "")).toEqual([])
-    expect(spotlightActions([], "")).toEqual([])
+    // Le profil (mot de passe) reste accessible à tout compte connecté.
+    expect(spotlightActions([], "").map(action => action.id)).toEqual(["account-password"])
   })
   it("requires both read and create before opening the enrollment wizard", () => {
     expect(spotlightActions(["enrollments:read"], "inscrire")).toEqual([])
