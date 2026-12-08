@@ -78,6 +78,7 @@ export const ADMIN_NAVIGATION: AdminNavSection[] = [
         children: [
           { label: "Journal des versements", href: "/admin/payments", iconName: "CreditCard", anyOf: ["payments:read"] },
           { label: "Point par catégorie", href: "/admin/payments/soldes" as Route, iconName: "ClipboardCheck", anyOf: ["payments:read"] },
+          { label: "Balance âgée", href: "/admin/receivables" as Route, iconName: "CalendarClock", anyOf: ["payments:read:all"] },
         ],
       },
       // `payments:read` suffit : une caissière y fait le point de sa propre
