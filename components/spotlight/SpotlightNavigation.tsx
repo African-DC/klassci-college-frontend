@@ -83,7 +83,7 @@ function SpotlightNavigationContent() {
   const results = intent ? [] : remoteResults
   const localIntentRoute = intentAllowed && intent ? intentRoute(intent, permissions) : null
   // L'action suggérée mène déjà là : la même page ne s'affiche pas deux fois.
-  const ranked = tousClasses.filter(entry => entry.destination.href !== localIntentRoute)
+  const ranked = tousClasses.filter(({ destination: d }) => (d.kind === "page" ? d.page.href : d.action.href) !== localIntentRoute)
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
   const preview = useSpotlightPreview({
     item: selected || null, open: open && capability.remoteEnabled, ready: ready && !isFetching,
