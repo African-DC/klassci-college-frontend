@@ -65,9 +65,9 @@ export function ArchiveTable({ items, canPurge }: ArchiveTableProps) {
                       en entier au survol plutôt que de le couper en silence. */}
                   <p
                     className="line-clamp-2 text-sm text-muted-foreground"
-                    title={entry.archive_reason ?? undefined}
+                    title={entry.reason ?? undefined}
                   >
-                    {entry.archive_reason ?? "Aucun motif enregistré"}
+                    {entry.reason ?? "Aucun motif enregistré"}
                   </p>
                 </TableCell>
                 <TableCell>

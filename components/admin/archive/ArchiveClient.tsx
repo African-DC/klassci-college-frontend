@@ -49,7 +49,7 @@ export function ArchiveClient() {
   const items = useMemo(() => {
     const loaded = data?.items ?? []
     return loaded.filter((entry) =>
-      matchesSearch([entry.label, entry.archived_by_name, entry.archive_reason], search),
+      matchesSearch([entry.label, entry.archived_by_name, entry.reason], search),
     )
   }, [data, search])
   const total = data?.total ?? 0

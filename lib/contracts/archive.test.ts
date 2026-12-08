@@ -13,7 +13,7 @@ describe("ArchiveListSchema", () => {
     archived_at: "2026-12-01T09:00:00",
     archived_by: 1,
     archived_by_name: "Sophie Yao",
-    archive_reason: null,
+    reason: null,
   }
 
   it("accepte une fiche sans date de suppression ni raison (serveur ancien)", () => {

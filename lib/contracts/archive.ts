@@ -16,7 +16,7 @@ export const ArchiveEntrySchema = z.object({
   archived_at: z.string().nullish(),
   archived_by: z.number().nullish(),
   archived_by_name: z.string().nullish(),
-  archive_reason: z.string().nullish(),
+  reason: z.string().nullish(),
   /** Date de suppression automatique de la corbeille, si la politique en prévoit une. */
   auto_delete_at: z.string().nullish(),
   /** Pourquoi le serveur garde ce dossier (paiements, notes ou documents). */

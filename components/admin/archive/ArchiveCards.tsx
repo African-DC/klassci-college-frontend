@@ -45,7 +45,7 @@ export function ArchiveCards({ items, canPurge }: ArchiveCardsProps) {
                 Motif
               </p>
               <p className="mt-0.5 text-sm">
-                {entry.archive_reason ?? "Aucun motif enregistré"}
+                {entry.reason ?? "Aucun motif enregistré"}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 Par {entry.archived_by_name ?? "auteur inconnu"}
