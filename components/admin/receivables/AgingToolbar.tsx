@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AGING_SCOPES } from "@/lib/contracts/receivables"
 
 interface Option { value: string; label: string }
 
 function Choice({ label, value, options, onChange }: {
   label: string
   value: string
-  options: Option[]
+  options: readonly Option[]
   onChange: (value: string) => void
 }) {
   return (
@@ -75,7 +76,7 @@ export function AgingToolbar(props: AgingToolbarProps) {
       <Choice
         label="Familles affichées"
         value={props.scope}
-        options={[{ value: "overdue", label: "En retard" }, { value: "open", label: "Tout reste à payer" }]}
+        options={AGING_SCOPES}
         onChange={props.onScope}
       />
       <Choice

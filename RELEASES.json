@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T02:07:32Z",
+  "generated_at": "2026-12-08T02:07:54Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,14 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit (African-DC/klassci-college-backend#608)",
+            "audience": [
+              "comptable",
+              "direction"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
             "audience": [

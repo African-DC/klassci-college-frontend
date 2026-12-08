@@ -9,6 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Balance âgée : familles à contacter, promesses en cours ou contestations d'un choix, et dossier de suivi pour appeler et noter ce qui s'est dit *(comptable, direction)* (African-DC/klassci-college-backend#608)
 - Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports *(comptable, direction)* (African-DC/klassci-college-backend#606)
 - Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes *(administration)*
 - Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé *(administration)* (#592)

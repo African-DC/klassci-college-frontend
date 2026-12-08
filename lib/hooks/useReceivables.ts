@@ -5,7 +5,8 @@ import { receivablesApi } from "@/lib/api/receivables"
 import type { AgingFilters } from "@/lib/contracts/receivables"
 
 export const receivableKeys = {
-  all: ["receivables"] as const,
+  lists: ["receivables", "aging"] as const,
+  file: (studentId: number) => ["receivables", "file", studentId] as const,
   aging: (filters: AgingFilters | null, page: number) => ["receivables", "aging", filters, page] as const,
 }
 

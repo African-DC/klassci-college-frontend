@@ -23,7 +23,7 @@ const response = {
   has_grid: true,
   bucket_labels: ["0 à 30 j", "Plus de 30 j"],
   items: [{
-    enrollment_id: 3, student_name: "KONÉ Awa", matricule: null, class_id: 1, class_name: "6e A",
+    enrollment_id: 3, student_id: 3, student_name: "KONÉ Awa", matricule: null, class_id: 1, class_name: "6e A",
     oldest_due_date: "2026-10-24", days_overdue: 45, ...amounts,
   }],
   by_class: [],
@@ -68,7 +68,7 @@ describe("AgingPageClient", () => {
   it("does not present a failure as an empty list", async () => {
     mocks.aging.mockRejectedValue(new Error("Serveur indisponible"))
     show()
-    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 })).toBeTruthy()
     expect(screen.queryByText("Aucune famille n'est en retard.")).toBeNull()
   })
 

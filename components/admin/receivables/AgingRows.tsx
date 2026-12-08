@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { delayLabel, type AgingRow } from "@/lib/contracts/receivables"
-import { formatFcfa } from "@/lib/utils/money"
+import { Button } from "@/components/ui/button"
+import { delayLabel, followUpLabel, type AgingRow } from "@/lib/contracts/receivables"
+import { formatAmount, formatFcfa } from "@/lib/utils/money"
 
 function Student({ row }: { row: AgingRow }) {
   return (
@@ -19,12 +20,32 @@ function Student({ row }: { row: AgingRow }) {
   )
 }
 
-function Delay({ row }: { row: AgingRow }) {
-  return <Badge variant={row.overdue > 0 ? "destructive" : "secondary"} className="shrink-0">{delayLabel(row)}</Badge>
+/** Le retard, puis où en est la famille. Avec le droit de recouvrement, un bouton ouvre le dossier. */
+function Status({ row, onFollow }: { row: AgingRow; onFollow?: (studentId: number) => void }) {
+  return (
+    <div className="flex shrink-0 flex-col items-end gap-1 lg:items-start">
+      <Badge variant={row.overdue > 0 ? "destructive" : "secondary"} className="whitespace-nowrap">{delayLabel(row)}</Badge>
+      {row.follow_up && <span className="whitespace-nowrap text-xs text-muted-foreground">{followUpLabel(row)}</span>}
+      {onFollow && (
+        <Button
+          variant="outline"
+          className="h-11 lg:h-8"
+          aria-label={`Suivre ${row.student_name}`}
+          onClick={() => onFollow(row.student_id)}
+        >
+          Suivre
+        </Button>
+      )}
+    </div>
+  )
 }
 
 /** Tableau au bureau ; au téléphone, une carte avec les seules tranches non vides. */
-export function AgingRows({ rows, labels }: { rows: AgingRow[]; labels: string[] }) {
+export function AgingRows({ rows, labels, onFollow }: {
+  rows: AgingRow[]
+  labels: string[]
+  onFollow?: (studentId: number) => void
+}) {
   const headers = [...labels, "Total échu", "Non échu", "Sans échéance", "Reste à payer"]
   const amounts = (row: AgingRow) => [...row.buckets, row.overdue, row.not_due, row.unscheduled, row.remaining]
 
@@ -34,10 +55,10 @@ export function AgingRows({ rows, labels }: { rows: AgingRow[]; labels: string[]
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2.5 text-left font-semibold">Élève</th>
+              <th scope="col" className="px-3 py-2.5 text-left font-semibold">Élève <span className="font-normal">(montants en FCFA)</span></th>
               <th scope="col" className="px-3 py-2.5 text-left font-semibold">Retard</th>
               {headers.map((label) => (
-                <th scope="col" key={label} className="px-3 py-2.5 text-right font-semibold">{label}</th>
+                <th scope="col" key={label} className="px-2 py-2.5 text-right font-semibold xl:whitespace-nowrap">{label}</th>
               ))}
             </tr>
           </thead>
@@ -45,15 +66,15 @@ export function AgingRows({ rows, labels }: { rows: AgingRow[]; labels: string[]
             {rows.map((row) => (
               <tr key={row.enrollment_id} data-testid="creance-ligne" className="hover:bg-muted/35">
                 <td className="max-w-56 px-3 py-2.5"><Student row={row} /></td>
-                <td className="px-3 py-2.5"><Delay row={row} /></td>
+                <td className="px-3 py-2.5"><Status row={row} onFollow={onFollow} /></td>
                 {amounts(row).map((value, i) => (
                   <td
                     key={headers[i]}
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${
+                    className={`whitespace-nowrap px-2 py-2.5 text-right tabular-nums ${
                       value === 0 ? "text-muted-foreground" : i === labels.length ? "font-semibold text-destructive" : ""
                     }`}
                   >
-                    {value === 0 ? "–" : formatFcfa(value)}
+                    {value === 0 ? "–" : formatAmount(value)}
                   </td>
                 ))}
               </tr>
@@ -67,7 +88,7 @@ export function AgingRows({ rows, labels }: { rows: AgingRow[]; labels: string[]
           <li key={row.enrollment_id} data-testid="creance-carte" className="space-y-2 p-3">
             <div className="flex items-start justify-between gap-3">
               <Student row={row} />
-              <Delay row={row} />
+              <Status row={row} onFollow={onFollow} />
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
               {amounts(row).map((value, i) =>
