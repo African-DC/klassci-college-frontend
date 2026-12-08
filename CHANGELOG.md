@@ -80,6 +80,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Paiements : la recherche, le statut et les filtres tiennent sur une ligne ; les autres réglages sont dans le panneau « Filtres », et chaque filtre actif a sa croix *(administration)* (#592)
 - Paiements : une année ou un périmètre autre que celui par défaut reste visible sur la page, pour ne pas lire des totaux faux *(administration)* (#592)
 - En corrigeant le niveau antérieur d'un élève sans toucher à sa qualité, l'écran annonce que la qualité sera recalculée : Redoublant si ce niveau est celui de la classe *(secrétariat, éducateur)*
+- Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place *(direction, administration)* (#592)
 
 ### Fixed
 - Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé » *(administration)* (#592)

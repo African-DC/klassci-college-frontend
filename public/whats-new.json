@@ -1,9 +1,9 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-07T21:37:07Z",
+  "generated_at": "2026-12-08T01:21:54Z",
   "version": "Unreleased",
   "released": false,
-  "total": 404,
+  "total": 405,
   "sections": {
     "Added": [
       {
@@ -80,6 +80,14 @@
         "pull_request": null
       },
       {
+        "text": "Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place",
+        "audience": [
+          "direction",
+          "administration"
+        ],
+        "pull_request": 592
+      },
+      {
         "text": "Le journal des versements et les soldes par catégorie se replient sous une entrée « Caisse » : deux lectures de la même caisse, au même endroit du menu",
         "audience": [
           "admin",
@@ -87,14 +95,6 @@
           "caissier"
         ],
         "pull_request": null
-      },
-      {
-        "text": "Marquer un frais déposé demande maintenant confirmation et nomme l'article : ce geste solde la ligne sans aucun versement",
-        "audience": [
-          "admin",
-          "secrétariat"
-        ],
-        "pull_request": 419
       }
     ],
     "Fixed": [
