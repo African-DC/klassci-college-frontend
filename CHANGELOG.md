@@ -9,6 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Relances d'impayés : aperçu des familles concernées et de celles laissées de côté, envoi en un clic, historique, réglages et envoi automatique au choix *(comptable, direction)* (African-DC/klassci-college-backend#613)
 - Spotlight : chaque écran se trouve avec les mots de la caisse et de la scolarité (encaisser, reçu, impayés, mairie, corbeille, EDT) *(administration)*
 - Spotlight : quand les élèves et les reçus ne se cherchent pas depuis la palette, un nom tapé ouvre la liste des élèves ou des versements avec ce nom *(administration)*
 - Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs *(administration)*

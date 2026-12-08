@@ -7,9 +7,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { relationshipLabel, type CollectionFile } from "@/lib/contracts/collection"
 import { useCollectionFile } from "@/lib/hooks/useCollection"
+import { usePermissions } from "@/lib/hooks/usePermissions"
 import { formatFcfa } from "@/lib/utils/money"
 import { CollectionForm } from "./CollectionForm"
 import { CollectionHistory } from "./CollectionHistory"
+import { ReminderHistory } from "./ReminderHistory"
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -30,6 +32,7 @@ function Line({ label, amount }: { label: React.ReactNode; amount: number }) {
 }
 
 function FileBody({ file, onOpen }: { file: CollectionFile; onOpen: (studentId: number) => void }) {
+  const canRemind = usePermissions().has("collections:remind")
   return (
     <>
       <Section title="Joindre la famille">
@@ -73,6 +76,7 @@ function FileBody({ file, onOpen }: { file: CollectionFile; onOpen: (studentId: 
 
       <Section title="Consigner un suivi"><CollectionForm studentId={file.student_id} /></Section>
       <Section title="Historique"><CollectionHistory events={file.events} /></Section>
+      {canRemind && <Section title="Relances"><ReminderHistory studentId={file.student_id} /></Section>}
     </>
   )
 }
@@ -89,7 +93,7 @@ export function CollectionSheet({ studentId, onOpen, onClose }: {
       <SheetContent className="w-full space-y-5 overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>{data?.student_name ?? "Dossier de recouvrement"}</SheetTitle>
-          <SheetDescription>Rien n&apos;est envoyé à la famille depuis cet écran.</SheetDescription>
+          <SheetDescription>Ce que vous notez ici n&apos;est pas envoyé à la famille.</SheetDescription>
         </SheetHeader>
         {isError && !data ? (
           <div role="alert" className="space-y-3 text-sm">

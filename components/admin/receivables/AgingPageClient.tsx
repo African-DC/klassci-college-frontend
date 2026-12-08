@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import Link from "next/link"
 import type { Route } from "next"
 import { Hourglass } from "lucide-react"
@@ -18,6 +18,7 @@ import { AgingActions } from "./AgingActions"
 import { AgingRows } from "./AgingRows"
 import { AgingToolbar } from "./AgingToolbar"
 import { CollectionSheet } from "./CollectionSheet"
+import { ReminderSheet } from "./ReminderSheet"
 
 const KEYS = ["annee", "classe", "q", "vue", "page", "dossier"] as const
 
@@ -65,6 +66,7 @@ export function AgingPageClient() {
   const aging = useAging(filters, page)
   const { data } = aging
 
+  const [reminding, setReminding] = useState(false)
   const canFollow = allowed && has("collections:manage")
   const fileId = canFollow ? Number(valeurs.dossier) : 0
   const openFile = (studentId: number) => set({ dossier: studentId })
@@ -96,6 +98,7 @@ export function AgingPageClient() {
             filters={filters}
             classes={failed ? [] : data?.by_class ?? []}
             onPickClass={(id) => set({ classe: id, page: "" })}
+            onRemind={has("collections:remind") ? () => setReminding(true) : undefined}
           />
         }
         kpis={data && !failed ? [
@@ -165,6 +168,17 @@ export function AgingPageClient() {
         </div>
       )}
       {fileId > 0 && <CollectionSheet studentId={fileId} onOpen={openFile} onClose={() => set({ dossier: "" })} />}
+      {reminding && filters && (
+        <ReminderSheet
+          filters={{ academic_year_id: filters.academic_year_id, class_id: filters.class_id, search: filters.search }}
+          scopeLabel={[
+            years.find((year) => year.id === yearId)?.name,
+            classesData?.items.find((item) => item.id === filters.class_id)?.name ?? (filters.class_id ? "Classe choisie" : "Toutes les classes"),
+            filters.search && `Recherche : ${filters.search}`,
+          ].filter(Boolean).join(" · ")}
+          onClose={() => setReminding(false)}
+        />
+      )}
       <p className="text-xs text-muted-foreground">
         Frais obligatoires, toutes caisses confondues. Un versement solde d&apos;abord
         l&apos;échéance la plus ancienne. Une prise en charge validée compte comme réglée par la famille.
