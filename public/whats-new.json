@@ -1,11 +1,19 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-07T21:37:07Z",
+  "generated_at": "2026-12-08T01:34:37Z",
   "version": "Unreleased",
   "released": false,
-  "total": 404,
+  "total": 405,
   "sections": {
     "Added": [
+      {
+        "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
+        "audience": [
+          "comptable",
+          "direction"
+        ],
+        "pull_request": null
+      },
       {
         "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
         "audience": [
@@ -40,13 +48,6 @@
           "administration"
         ],
         "pull_request": null
-      },
-      {
-        "text": "SuperAdmin : gérer le pilote Spotlight par établissement avec confirmation, motif obligatoire et journal d’audit",
-        "audience": [
-          "super-admin"
-        ],
-        "pull_request": 588
       }
     ],
     "Changed": [

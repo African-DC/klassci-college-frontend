@@ -9,6 +9,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 ## [Unreleased]
 
 ### Added
+- Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports *(comptable, direction)* (African-DC/klassci-college-backend#606)
 - Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé *(administration)* (#592)
 - Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus *(administration)* (#592)
 - Paiements : prise en charge institutionnelle avec sélection du financeur, justificatif, décision motivée, historique et reçu après validation ; un renvoi de saisie annulée ou non aboutie ne confirme jamais un encaissement ; filtre exact par financeur dans le journal, les totaux et les exports ; portails parents et élèves : détail du financeur, statut et solde fondé uniquement sur les paiements validés ; export CSV détaillé des imputations par financeur, classe, élève et catégorie.
