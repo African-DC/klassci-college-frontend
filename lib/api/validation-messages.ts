@@ -65,15 +65,16 @@ function ressembleAAnglais(texte: string): boolean {
 export function traduireMessageValidation(msg: unknown, type?: unknown): string {
   const texte = typeof msg === "string" ? msg.trim() : ""
   if (texte) {
-    const connu = MESSAGES_CONNUS[texte]
-    if (connu) return connu
+    // `Object.hasOwn` : un texte comme « constructor » ne doit pas trouver une
+    // méthode héritée de l'objet littéral.
+    if (Object.hasOwn(MESSAGES_CONNUS, texte)) return MESSAGES_CONNUS[texte]
     for (const [patron, traduire] of PATRONS) {
       const trouve = texte.match(patron)
       if (trouve) return traduire(trouve)
     }
     if (!ressembleAAnglais(texte)) return texte
   }
-  if (typeof type === "string" && PAR_TYPE[type]) return PAR_TYPE[type]
+  if (typeof type === "string" && Object.hasOwn(PAR_TYPE, type)) return PAR_TYPE[type]
   return MESSAGE_VALIDATION_GENERIQUE
 }
 

@@ -234,7 +234,9 @@ export function createCrudHooks<
             queryClient.setQueryData(key, data)
           }
         }
-        toast.error("Erreur", { description: err.message })
+        toast.error(api.corbeille ? "Mise à la corbeille impossible" : "Erreur", {
+          description: err.message,
+        })
       },
       onSuccess: (_data, { id }) => {
         const entity = api.corbeille

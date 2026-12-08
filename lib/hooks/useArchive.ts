@@ -4,6 +4,7 @@ import { useListeInfinie } from "./useListeInfinie"
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { archiveApi } from "@/lib/api/archive"
+import { dashboardKeys } from "./useDashboard"
 import {
   ARCHIVABLE_ENTITIES,
   type ArchivableEntity,
@@ -66,6 +67,8 @@ export function useInfiniteArchiveList(query: ArchiveQuery) {
 export function invalidateCorbeille(queryClient: QueryClient, entity: ArchivableEntity): void {
   queryClient.invalidateQueries({ queryKey: archiveKeys.all })
   queryClient.invalidateQueries({ queryKey: [ARCHIVABLE_ENTITIES[entity].queryKey] })
+  // Les compteurs d'en-tête viennent du résumé : une restauration les fait remonter.
+  queryClient.invalidateQueries({ queryKey: dashboardKeys.summary })
 }
 
 /**

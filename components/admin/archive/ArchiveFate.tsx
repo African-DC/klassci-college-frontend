@@ -13,7 +13,8 @@ interface ArchiveFateProps {
  * Sans l'un ni l'autre (serveur ancien), rien ne s'affiche.
  */
 export function ArchiveFate({ entry, className }: ArchiveFateProps) {
-  const texte = entry.kept_reason ?? formaterSuppressionAuto(entry.auto_delete_at)
+  // `||` et non `??` : une raison vide ne doit pas masquer la date de suppression.
+  const texte = entry.kept_reason || formaterSuppressionAuto(entry.auto_delete_at)
   if (!texte) return null
   return <p className={cn("text-xs text-muted-foreground", className)}>{texte}</p>
 }

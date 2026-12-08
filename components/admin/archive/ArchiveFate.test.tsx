@@ -31,6 +31,12 @@ describe("ArchiveFate", () => {
     expect(screen.queryByText(/Suppression automatique/)).toBeNull()
   })
 
+  it("une raison vide ne masque pas la date de suppression", () => {
+    render(<ArchiveFate entry={{ ...fiche, auto_delete_at: "2027-03-12", kept_reason: "" }} />)
+
+    expect(screen.getByText("Suppression automatique le 12 mars 2027")).toBeInTheDocument()
+  })
+
   it("ne rend rien sans information du serveur", () => {
     const { container } = render(<ArchiveFate entry={fiche} />)
 

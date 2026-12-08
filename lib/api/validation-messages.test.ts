@@ -50,6 +50,11 @@ describe("traduireMessageValidation", () => {
     )
   })
 
+  it("ignore les noms hérités de l'objet quand le texte ou le type est « constructor »", () => {
+    expect(traduireMessageValidation("constructor")).toBe("constructor")
+    expect(traduireMessageValidation("Something is not valid", "constructor")).toBe(MESSAGE_VALIDATION_GENERIQUE)
+  })
+
   it("ne renvoie jamais d'anglais : formule générique en dernier recours", () => {
     const rendu = traduireMessageValidation("Something odd is not valid", "value_error")
     expect(rendu).toBe(MESSAGE_VALIDATION_GENERIQUE)
