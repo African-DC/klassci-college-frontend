@@ -1,0 +1,1347 @@
+{
+  "description": "Corpus de pertinence Spotlight : requêtes de l'audit de recette, jeu synthétique et non des journaux de production. null = aucune destination permise à ce profil. Mesure le top 3.",
+  "roles": {
+    "admin": [
+      "admin:academic-years:create",
+      "admin:academic-years:delete",
+      "admin:academic-years:read",
+      "admin:academic-years:update",
+      "admin:accounts:manage",
+      "admin:classes:create",
+      "admin:classes:delete",
+      "admin:classes:read",
+      "admin:classes:update",
+      "admin:fee-categories:create",
+      "admin:fee-categories:delete",
+      "admin:fee-categories:read",
+      "admin:fee-categories:update",
+      "admin:fee-installments:read",
+      "admin:fee-installments:write",
+      "admin:fee-options:create",
+      "admin:fee-options:delete",
+      "admin:fee-options:read",
+      "admin:fee-options:update",
+      "admin:fee-variants:create",
+      "admin:fee-variants:delete",
+      "admin:fee-variants:read",
+      "admin:fee-variants:update",
+      "admin:levels:create",
+      "admin:levels:delete",
+      "admin:levels:read",
+      "admin:levels:update",
+      "admin:parents:create",
+      "admin:parents:delete",
+      "admin:parents:read",
+      "admin:parents:update",
+      "admin:roles:read",
+      "admin:roles:write",
+      "admin:rooms:create",
+      "admin:rooms:delete",
+      "admin:rooms:read",
+      "admin:rooms:update",
+      "admin:series:read",
+      "admin:series:write",
+      "admin:staff:create",
+      "admin:staff:delete",
+      "admin:staff:read",
+      "admin:staff:update",
+      "admin:students:create",
+      "admin:students:delete",
+      "admin:students:read",
+      "admin:students:update",
+      "admin:subjects:create",
+      "admin:subjects:delete",
+      "admin:subjects:read",
+      "admin:subjects:update",
+      "admin:teachers:attendance",
+      "admin:teachers:attendance:read",
+      "admin:teachers:create",
+      "admin:teachers:delete",
+      "admin:teachers:read",
+      "admin:teachers:update",
+      "archive:purge",
+      "archive:read",
+      "attendance:create",
+      "attendance:read",
+      "attendance:update",
+      "audit:read",
+      "audit:read:financial",
+      "bulletins:generate",
+      "cash-session:manage",
+      "cash-session:read:all",
+      "discounts:manage",
+      "discounts:read",
+      "documents:attendance",
+      "documents:certificate",
+      "documents:entry-slip",
+      "documents:parent-summons",
+      "documents:release:override",
+      "documents:revoke",
+      "documents:school-file-request",
+      "documents:zero-cancellation",
+      "enrollments:arrears:override",
+      "enrollments:create",
+      "enrollments:delete",
+      "enrollments:promote",
+      "enrollments:read",
+      "enrollments:schedule:write",
+      "enrollments:update",
+      "enrollments:validate",
+      "funding:archive",
+      "funding:create",
+      "funding:policy:read",
+      "funding:policy:update",
+      "funding:read",
+      "funding:update",
+      "funding:validate",
+      "grades:edit",
+      "grades:read",
+      "grades:write",
+      "leave:approve",
+      "leave:request",
+      "mailpulse:manage",
+      "mailpulse:test",
+      "payments:cancel:any",
+      "payments:create",
+      "payments:method:bank_transfer",
+      "payments:method:cash",
+      "payments:method:cheque",
+      "payments:method:moov_money",
+      "payments:method:mtn_momo",
+      "payments:method:orange_money",
+      "payments:method:wave",
+      "payments:read",
+      "payments:read:all",
+      "payments:status:read",
+      "performance:read",
+      "reports:generate",
+      "reports:override",
+      "reports:read",
+      "scholarships:manage",
+      "support:read",
+      "teacher:attendance:self_declare",
+      "timetable:availability:self_declare",
+      "timetable:generate",
+      "timetable:read",
+      "timetable:write"
+    ],
+    "accountant": [
+      "admin:academic-years:read",
+      "admin:classes:read",
+      "admin:fee-categories:create",
+      "admin:fee-categories:delete",
+      "admin:fee-categories:read",
+      "admin:fee-categories:update",
+      "admin:fee-installments:read",
+      "admin:fee-installments:write",
+      "admin:fee-options:create",
+      "admin:fee-options:delete",
+      "admin:fee-options:read",
+      "admin:fee-options:update",
+      "admin:fee-variants:create",
+      "admin:fee-variants:delete",
+      "admin:fee-variants:read",
+      "admin:fee-variants:update",
+      "admin:levels:create",
+      "admin:levels:delete",
+      "admin:levels:read",
+      "admin:levels:update",
+      "admin:series:read",
+      "admin:series:write",
+      "admin:students:read",
+      "audit:read:financial",
+      "cash-session:read:all",
+      "discounts:read",
+      "enrollments:read",
+      "enrollments:schedule:write",
+      "leave:request",
+      "payments:cancel:any",
+      "payments:create",
+      "payments:method:bank_transfer",
+      "payments:method:cash",
+      "payments:method:cheque",
+      "payments:method:moov_money",
+      "payments:method:mtn_momo",
+      "payments:method:orange_money",
+      "payments:method:wave",
+      "payments:read",
+      "payments:read:all",
+      "reports:generate",
+      "reports:read"
+    ],
+    "cashier": [
+      "admin:academic-years:read",
+      "admin:classes:read",
+      "admin:fee-installments:read",
+      "admin:levels:read",
+      "admin:series:read",
+      "admin:students:read",
+      "cash-session:manage",
+      "enrollments:read",
+      "leave:request",
+      "payments:create",
+      "payments:method:bank_transfer",
+      "payments:method:cash",
+      "payments:method:cheque",
+      "payments:method:moov_money",
+      "payments:method:mtn_momo",
+      "payments:method:orange_money",
+      "payments:method:wave",
+      "payments:read"
+    ]
+  },
+  "cases": [
+    {
+      "query": "el",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "no",
+      "admin": [
+        "Notes"
+      ],
+      "accountant": [
+        "Notifications"
+      ],
+      "cashier": [
+        "Notifications"
+      ]
+    },
+    {
+      "query": "fr",
+      "admin": [
+        "Frais"
+      ],
+      "accountant": [
+        "Frais"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "frais",
+      "admin": [
+        "Frais"
+      ],
+      "accountant": [
+        "Frais"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "encaisser",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "encaissement",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "encaiser",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "encaisser un versement",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "versement",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Consulter le journal des versements",
+        "Journal des versements"
+      ]
+    },
+    {
+      "query": "versements",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "versment",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "versements en attente",
+      "admin": [
+        "Journal : versements en attente"
+      ],
+      "accountant": [
+        "Journal : versements en attente"
+      ],
+      "cashier": [
+        "Journal : versements en attente"
+      ]
+    },
+    {
+      "query": "reçu",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "reçus",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "recu",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "paie",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "impayés",
+      "admin": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "accountant": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "cashier": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ]
+    },
+    {
+      "query": "impayes",
+      "admin": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "accountant": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "cashier": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ]
+    },
+    {
+      "query": "qui n'a pas payé",
+      "admin": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "accountant": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "cashier": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ]
+    },
+    {
+      "query": "soldes",
+      "admin": [
+        "Point par catégorie"
+      ],
+      "accountant": [
+        "Point par catégorie"
+      ],
+      "cashier": [
+        "Point par catégorie"
+      ]
+    },
+    {
+      "query": "reste à payer",
+      "admin": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "accountant": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "cashier": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ]
+    },
+    {
+      "query": "relance",
+      "admin": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "accountant": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ],
+      "cashier": [
+        "Point par catégorie",
+        "Qui n’a pas payé ?"
+      ]
+    },
+    {
+      "query": "tranches impayées",
+      "admin": [
+        "Tranches"
+      ],
+      "accountant": [
+        "Tranches"
+      ],
+      "cashier": [
+        "Tranches"
+      ]
+    },
+    {
+      "query": "tranche",
+      "admin": [
+        "Tranches"
+      ],
+      "accountant": [
+        "Tranches"
+      ],
+      "cashier": [
+        "Tranches"
+      ]
+    },
+    {
+      "query": "prise en charge",
+      "admin": [
+        "Validation des prises en charge",
+        "Organismes financeurs"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "mairie",
+      "admin": [
+        "Organismes financeurs",
+        "Validation des prises en charge"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "financeur",
+      "admin": [
+        "Organismes financeurs",
+        "Validation des prises en charge"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "point de caisse",
+      "admin": [
+        "Point journalier"
+      ],
+      "accountant": [
+        "Point journalier"
+      ],
+      "cashier": [
+        "Ma caisse"
+      ]
+    },
+    {
+      "query": "clôture",
+      "admin": [
+        "Point journalier"
+      ],
+      "accountant": [
+        "Point journalier"
+      ],
+      "cashier": [
+        "Ma caisse"
+      ]
+    },
+    {
+      "query": "ouvrir la caisse",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": null,
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "caisse ma",
+      "admin": [
+        "Ma caisse"
+      ],
+      "accountant": null,
+      "cashier": [
+        "Ma caisse"
+      ]
+    },
+    {
+      "query": "journal",
+      "admin": [
+        "Journal des versements",
+        "Journal d'audit"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Journal d'audit"
+      ],
+      "cashier": [
+        "Journal des versements"
+      ]
+    },
+    {
+      "query": "journal des versements",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "versement journal",
+      "admin": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal des versements",
+        "Consulter le journal des versements"
+      ]
+    },
+    {
+      "query": "corbeille",
+      "admin": [
+        "Corbeille"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "supprimer élève",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "ajouter élève",
+      "admin": [
+        "Nouvelle inscription",
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "emploi du temps",
+      "admin": [
+        "Emploi du temps"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "EDT",
+      "admin": [
+        "Emploi du temps"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "moyenne",
+      "admin": [
+        "Notes",
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "bulletin",
+      "admin": [
+        "Consulter les bulletins",
+        "Bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "bulletins",
+      "admin": [
+        "Consulter les bulletins",
+        "Bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "bullettin",
+      "admin": [
+        "Consulter les bulletins",
+        "Bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "bulletins de fin de trimestre",
+      "admin": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "relevé",
+      "admin": [
+        "Consulter les bulletins",
+        "Bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "convocation",
+      "admin": [
+        "Convocations"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "convocations",
+      "admin": [
+        "Convocations"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "réinscription",
+      "admin": [
+        "Nouvelle inscription",
+        "Inscriptions"
+      ],
+      "accountant": [
+        "Inscriptions"
+      ],
+      "cashier": [
+        "Inscriptions"
+      ]
+    },
+    {
+      "query": "réinscrire",
+      "admin": [
+        "Nouvelle inscription"
+      ],
+      "accountant": [
+        "Inscriptions"
+      ],
+      "cashier": [
+        "Inscriptions"
+      ]
+    },
+    {
+      "query": "inscription",
+      "admin": [
+        "Nouvelle inscription",
+        "Inscriptions"
+      ],
+      "accountant": [
+        "Inscriptions"
+      ],
+      "cashier": [
+        "Inscriptions"
+      ]
+    },
+    {
+      "query": "inscrire élève",
+      "admin": [
+        "Nouvelle inscription"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "mot de passe",
+      "admin": [
+        "Changer mon mot de passe"
+      ],
+      "accountant": [
+        "Changer mon mot de passe"
+      ],
+      "cashier": [
+        "Changer mon mot de passe"
+      ]
+    },
+    {
+      "query": "paramètres",
+      "admin": [
+        "Paramètres"
+      ],
+      "accountant": [
+        "Paramètres"
+      ],
+      "cashier": [
+        "Paramètres"
+      ]
+    },
+    {
+      "query": "parametres",
+      "admin": [
+        "Paramètres"
+      ],
+      "accountant": [
+        "Paramètres"
+      ],
+      "cashier": [
+        "Paramètres"
+      ]
+    },
+    {
+      "query": "absence",
+      "admin": [
+        "Présences",
+        "Absences d’aujourd’hui",
+        "Accéder au pointage"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "absences",
+      "admin": [
+        "Présences",
+        "Absences d’aujourd’hui",
+        "Accéder au pointage"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "notes à saisir",
+      "admin": [
+        "Notes à saisir"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "dictée",
+      "admin": [
+        "Accéder aux évaluations et saisies"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "saisir notes",
+      "admin": [
+        "Accéder aux évaluations et saisies"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "notes",
+      "admin": [
+        "Notes",
+        "Accéder aux évaluations et saisies"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "perf",
+      "admin": [
+        "Performance"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "bilan",
+      "admin": [
+        "Performance"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "audit",
+      "admin": [
+        "Journal d'audit"
+      ],
+      "accountant": [
+        "Journal d'audit"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "roles",
+      "admin": [
+        "Rôles & Permissions"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "permissions",
+      "admin": [
+        "Rôles & Permissions"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "notifications",
+      "admin": [
+        "Notifications"
+      ],
+      "accountant": [
+        "Notifications"
+      ],
+      "cashier": [
+        "Notifications"
+      ]
+    },
+    {
+      "query": "dashboard",
+      "admin": [
+        "Dashboard"
+      ],
+      "accountant": [
+        "Dashboard"
+      ],
+      "cashier": [
+        "Dashboard"
+      ]
+    },
+    {
+      "query": "accueil",
+      "admin": [
+        "Dashboard"
+      ],
+      "accountant": [
+        "Dashboard"
+      ],
+      "cashier": [
+        "Dashboard"
+      ]
+    },
+    {
+      "query": "promotion",
+      "admin": [
+        "Promotions"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "congé",
+      "admin": [
+        "Congés"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "matière",
+      "admin": [
+        "Matières"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "salle",
+      "admin": [
+        "Salles"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "année scolaire",
+      "admin": [
+        "Années scolaires"
+      ],
+      "accountant": [
+        "Années scolaires"
+      ],
+      "cashier": [
+        "Années scolaires"
+      ]
+    },
+    {
+      "query": "niveau",
+      "admin": [
+        "Niveaux & Séries"
+      ],
+      "accountant": [
+        "Niveaux & Séries"
+      ],
+      "cashier": [
+        "Niveaux & Séries"
+      ]
+    },
+    {
+      "query": "assistance",
+      "admin": [
+        "Assistance"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "classes",
+      "admin": [
+        "Classes"
+      ],
+      "accountant": [
+        "Classes"
+      ],
+      "cashier": [
+        "Classes"
+      ]
+    },
+    {
+      "query": "classe",
+      "admin": [
+        "Classes",
+        "Saisie par classe"
+      ],
+      "accountant": [
+        "Classes"
+      ],
+      "cashier": [
+        "Classes"
+      ]
+    },
+    {
+      "query": "élèves",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "eleves",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "élève",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "eleev",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "elves",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "emploi du temps de la classe",
+      "admin": [
+        "Emploi du temps"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "Corbeille élève",
+      "admin": [
+        "Corbeille"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "Ouvrir ma caisse",
+      "admin": [
+        "Ouvrir ma caisse"
+      ],
+      "accountant": null,
+      "cashier": [
+        "Ouvrir ma caisse"
+      ]
+    },
+    {
+      "query": "no tes",
+      "admin": [
+        "Notes"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "notes saisie",
+      "admin": [
+        "Accéder aux évaluations et saisies",
+        "Notes"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "mot de passe compte",
+      "admin": [
+        "Changer mon mot de passe"
+      ],
+      "accountant": [
+        "Changer mon mot de passe"
+      ],
+      "cashier": [
+        "Changer mon mot de passe"
+      ]
+    },
+    {
+      "query": "rembourser",
+      "admin": [
+        "Journal : remboursements"
+      ],
+      "accountant": [
+        "Journal : remboursements"
+      ],
+      "cashier": [
+        "Journal : remboursements"
+      ]
+    },
+    {
+      "query": "convoquer les parents",
+      "admin": [
+        "Convocations"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "tableau de bord",
+      "admin": [
+        "Dashboard"
+      ],
+      "accountant": [
+        "Dashboard"
+      ],
+      "cashier": [
+        "Dashboard"
+      ]
+    },
+    {
+      "query": "clôture de caisse",
+      "admin": [
+        "Point journalier"
+      ],
+      "accountant": [
+        "Point journalier"
+      ],
+      "cashier": [
+        "Ma caisse"
+      ]
+    },
+    {
+      "query": "point journalier",
+      "admin": [
+        "Point journalier"
+      ],
+      "accountant": [
+        "Point journalier"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "bulletin moyenne",
+      "admin": [
+        "Consulter les bulletins",
+        "Bulletins"
+      ],
+      "accountant": [
+        "Bulletins",
+        "Consulter les bulletins"
+      ],
+      "cashier": null
+    },
+    {
+      "query": "absents",
+      "admin": [
+        "Absences d’aujourd’hui",
+        "Présences"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "pointage",
+      "admin": [
+        "Accéder au pointage",
+        "Présences"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "supprimer",
+      "admin": [
+        "Corbeille",
+        "Élèves"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "restaurer",
+      "admin": [
+        "Corbeille"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "parent",
+      "admin": [
+        "Parents"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "enseignants",
+      "admin": [
+        "Enseignants"
+      ],
+      "accountant": null,
+      "cashier": null
+    },
+    {
+      "query": "matricule",
+      "admin": [
+        "Élèves"
+      ],
+      "accountant": [
+        "Élèves"
+      ],
+      "cashier": [
+        "Élèves"
+      ]
+    },
+    {
+      "query": "ma caisse",
+      "admin": [
+        "Ma caisse"
+      ],
+      "accountant": null,
+      "cashier": [
+        "Ma caisse"
+      ]
+    },
+    {
+      "query": "versements du jour",
+      "admin": [
+        "Journal : versements d’aujourd’hui",
+        "Consulter le journal des versements"
+      ],
+      "accountant": [
+        "Journal : versements d’aujourd’hui",
+        "Consulter le journal des versements"
+      ],
+      "cashier": [
+        "Journal : versements d’aujourd’hui",
+        "Consulter le journal des versements"
+      ]
+    }
+  ]
+}
