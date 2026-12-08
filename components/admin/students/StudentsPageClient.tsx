@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Plus, Users, UserCheck, UserPlus, School } from "lucide-react"
 import { PageHero, heroAccentBtn, type HeroKpi } from "@/components/shared/PageHero"
 import { StudentsTable } from "./StudentsTable"
@@ -21,6 +21,8 @@ import { useState } from "react"
  */
 export function StudentsPageClient() {
   const router = useRouter()
+  // La palette Spotlight ouvre cette liste avec le nom cherché (?q=).
+  const initialSearch = useSearchParams().get("q") ?? ""
   const { data: filters } = useStudentFilters()
   const [unenrolledChip, setUnenrolledChip] = useState(false)
 
@@ -69,7 +71,8 @@ export function StudentsPageClient() {
         }
         kpis={kpis}
       />
-      <StudentsTable initialUnenrolledOnly={unenrolledChip} onChipsConsumed={() => setUnenrolledChip(false)} />
+      {/* La clé remonte la table quand la palette ouvre la liste avec un autre nom, même sur la même page. */}
+      <StudentsTable key={initialSearch} initialUnenrolledOnly={unenrolledChip} onChipsConsumed={() => setUnenrolledChip(false)} initialSearch={initialSearch} />
     </div>
   )
 }
