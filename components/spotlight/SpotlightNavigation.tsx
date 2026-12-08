@@ -70,8 +70,8 @@ function SpotlightNavigationContent() {
   const shown = new Set([...favorites, ...recent].map(item => item.id))
   const pages = spotlightPages(accessReady ? permissions : undefined, query).filter(page => !shown.has(`page:${page.href}`))
   const actions = spotlightActions(accessReady ? permissions : undefined, query).filter(action => !shown.has(`action:${action.id}`))
-  const ranked = accessReady && !home ? rankDestinations(permissions, query) : []
-  const offers: RecordSearchOffer[] = accessReady && !home && capability.recordSearch !== "on" ? recordSearchOffers(permissions, query, ranked.map(entry => entry.score)) : []
+  const tousClasses = accessReady && !home ? rankDestinations(permissions, query) : []
+  const offers: RecordSearchOffer[] = accessReady && !home && capability.recordSearch !== "on" ? recordSearchOffers(permissions, query, tousClasses.map(entry => entry.score)) : []
   const directIntent = parseIntent(query)
   const conversationalIntent = directIntent ? null : interpretSchoolQuestion(query)
   const intent = directIntent ?? conversationalIntent
@@ -82,6 +82,8 @@ function SpotlightNavigationContent() {
   const intentClasses = classIntent ? remoteResults.filter(item => item.type === "class") : []
   const results = intent ? [] : remoteResults
   const localIntentRoute = intentAllowed && intent ? intentRoute(intent, permissions) : null
+  // L'action suggérée mène déjà là : la même page ne s'affiche pas deux fois.
+  const ranked = tousClasses.filter(entry => entry.destination.href !== localIntentRoute)
   const selected = selection && results.find(item => item.type === selection.type && item.id === selection.id)
   const preview = useSpotlightPreview({
     item: selected || null, open: open && capability.remoteEnabled, ready: ready && !isFetching,
