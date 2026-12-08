@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-07T21:37:07Z",
+  "generated_at": "2026-12-08T00:52:42Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,13 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
             "audience": [
@@ -1531,6 +1538,20 @@
         ],
         "Changed": [
           {
+            "text": "Suppression d'un élève, d'un parent, d'un enseignant, d'un membre du personnel ou d'une inscription : un seul bouton « Supprimer », sans maintien ni motif obligatoire",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Paramètres : choix de la durée avant suppression automatique des dossiers de la corbeille, de jamais à un an, les dossiers liés à des paiements, notes ou documents restant conservés",
+            "audience": [
+              "direction"
+            ],
+            "pull_request": null
+          },
+          {
             "text": "Paiements : la liste des versements passe en premier ; les prises en charge par organisme s'ouvrent dans un panneau qui filtre la liste",
             "audience": [
               "administration"
@@ -2114,6 +2135,20 @@
           }
         ],
         "Fixed": [
+          {
+            "text": "Les messages d'erreur de validation s'affichent en français au lieu de l'anglais du serveur, par exemple lors d'une suppression",
+            "audience": [
+              "tous"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Après la suppression d'une fiche parent, l'écran revient à la liste des parents au lieu de celle des élèves",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé »",
             "audience": [
