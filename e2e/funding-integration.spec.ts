@@ -24,6 +24,7 @@ test("institutional funding catalogue and default-off policy on real backend", a
     funding_enabled: false,
     funding_validation_required: true,
     funding_allow_self_validation: false,
+    funding_surplus_policy: "refuser",
   })
 
   const code = `funding-ci-${Date.now()}`
