@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T01:24:15Z",
+  "generated_at": "2026-12-08T02:09:39Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -10,6 +10,27 @@
       "released": false,
       "sections": {
         "Added": [
+          {
+            "text": "Spotlight : chaque écran se trouve avec les mots de la caisse et de la scolarité (encaisser, reçu, impayés, mairie, corbeille, EDT)",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Spotlight : quand les élèves et les reçus ne se cherchent pas depuis la palette, un nom tapé ouvre la liste des élèves ou des versements avec ce nom",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes",
             "audience": [
@@ -1537,6 +1558,27 @@
           }
         ],
         "Changed": [
+          {
+            "text": "Spotlight : les réponses les plus pertinentes arrivent en premier, malgré les accents, les pluriels, les mots vides et une petite faute de frappe",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Spotlight : Ctrl+K ouvre la recherche même pendant la saisie dans un champ, et le meilleur résultat est toujours sélectionné",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Spotlight : le texte indique quand les élèves et les reçus ne se cherchent pas depuis la palette, au lieu de promettre une recherche par nom",
+            "audience": [
+              "administration"
+            ],
+            "pull_request": null
+          },
           {
             "text": "Suppression d'un élève, d'un parent, d'un enseignant, d'un membre du personnel ou d'une inscription : un seul bouton « Supprimer », sans maintien ni motif obligatoire",
             "audience": [
