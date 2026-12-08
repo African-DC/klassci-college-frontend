@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table"
 import { entityLabel, formatStamp } from "@/components/admin/audit/audit-labels"
 import type { ArchiveEntry } from "@/lib/contracts/archive"
+import { ArchiveFate } from "./ArchiveFate"
 import { ArchiveRowActions } from "./ArchiveRowActions"
 
 interface ArchiveTableProps {
@@ -27,7 +28,7 @@ export function ArchiveTable({ items, canPurge }: ArchiveTableProps) {
           <TableRow>
             <TableHead>Fiche</TableHead>
             <TableHead>Type</TableHead>
-            <TableHead>Archivée par</TableHead>
+            <TableHead>Mise à la corbeille par</TableHead>
             <TableHead>Quand</TableHead>
             <TableHead>Motif</TableHead>
             <TableHead className="text-right">Actions</TableHead>
@@ -43,6 +44,7 @@ export function ArchiveTable({ items, canPurge }: ArchiveTableProps) {
                   <p className="text-xs font-normal text-muted-foreground">
                     nº {entry.entity_id}
                   </p>
+                  <ArchiveFate entry={entry} className="mt-1 font-normal" />
                 </TableCell>
                 <TableCell>
                   <Badge variant="secondary">{entityLabel(entry.entity_type)}</Badge>

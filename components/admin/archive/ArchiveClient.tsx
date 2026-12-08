@@ -22,8 +22,8 @@ const PAGE_SIZE = 25
 /**
  * La corbeille de l'établissement.
  *
- * Archiver retire une fiche des écrans sans rien détruire : cet écran est la
- * porte de sortie de ce geste. Il doit donc rester lisible même quand le
+ * Mettre une fiche à la corbeille la retire des écrans sans rien détruire : cet
+ * écran est la porte de sortie de ce geste. Il doit donc rester lisible même quand le
  * backend renvoie des lignes incomplètes, parce que c'est précisément quand
  * quelque chose s'est mal passé qu'on vient ici.
  */
@@ -65,7 +65,7 @@ export function ArchiveClient() {
       .sort()
       .at(0)
     return [
-      { label: "Éléments archivés", value: total, icon: Archive },
+      { label: "Dans la corbeille", value: total, icon: Archive },
       { label: "Dont élèves", value: students, icon: GraduationCap, hint: "sur cette page" },
       { label: "Dont personnes", value: people, icon: Users, hint: "sur cette page" },
       {
@@ -97,7 +97,7 @@ export function ArchiveClient() {
           <DirectoryFiltersBar
             search={search}
             onSearchChange={setSearch}
-            placeholder="Rechercher une fiche archivée..."
+            placeholder="Rechercher une fiche dans la corbeille..."
           />
           <ArchiveFilterChips value={entityType} onChange={changeFilter} />
 
@@ -114,7 +114,7 @@ export function ArchiveClient() {
                 {error instanceof Error ? error.message : "La corbeille n'a pas pu être chargée."}
               </p>
               <p className="mt-1 text-xs text-rose-800/80 dark:text-rose-200/80">
-                Rien n&apos;est perdu : les fiches archivées restent conservées.
+                Rien n&apos;est perdu : les fiches restent dans la corbeille jusqu&apos;à leur restauration ou leur suppression définitive.
               </p>
               <Button
                 variant="outline"
@@ -129,12 +129,12 @@ export function ArchiveClient() {
             <div className="rounded-lg border border-dashed p-10 text-center">
               <Trash2 aria-hidden="true" className="mx-auto h-8 w-8 text-muted-foreground" />
               <p className="mt-3 text-sm font-medium">
-                {entityType ? "Rien d'archivé pour ce type de fiche" : "La corbeille est vide"}
+                {entityType ? "Rien dans la corbeille pour ce type de fiche" : "La corbeille est vide"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {entityType
                   ? "Choisissez « Tout » pour voir le reste de la corbeille."
-                  : "Une fiche archivée depuis son écran apparaîtra ici, prête à être restaurée."}
+                  : "Une fiche mise à la corbeille depuis son écran apparaîtra ici, prête à être restaurée."}
               </p>
             </div>
           ) : (

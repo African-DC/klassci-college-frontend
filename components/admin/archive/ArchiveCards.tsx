@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { entityLabel, formatStamp } from "@/components/admin/audit/audit-labels"
 import type { ArchiveEntry } from "@/lib/contracts/archive"
+import { ArchiveFate } from "./ArchiveFate"
 import { ArchiveRowActions } from "./ArchiveRowActions"
 
 interface ArchiveCardsProps {
@@ -51,6 +52,8 @@ export function ArchiveCards({ items, canPurge }: ArchiveCardsProps) {
                 {stamp ? ` le ${stamp.date} à ${stamp.time}` : ""}
               </p>
             </div>
+
+            <ArchiveFate entry={entry} className="mt-2" />
 
             <div className="mt-3">
               <ArchiveRowActions entry={entry} canPurge={canPurge} stacked />
