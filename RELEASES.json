@@ -1,7 +1,7 @@
 {
   "product": "klassci-college-frontend",
   "source": "CHANGELOG.md",
-  "generated_at": "2026-12-08T02:09:39Z",
+  "generated_at": "2026-12-08T02:38:31Z",
   "current_version": "0.1.0-alpha",
   "versions": [
     {
@@ -28,6 +28,14 @@
             "text": "Spotlight : raccourcis vers les versements en attente, les versements du jour, les remboursements, les impayés et les organismes financeurs",
             "audience": [
               "administration"
+            ],
+            "pull_request": null
+          },
+          {
+            "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
+            "audience": [
+              "comptable",
+              "direction"
             ],
             "pull_request": null
           },

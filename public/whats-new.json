@@ -1,9 +1,9 @@
 {
   "product": "klassci-college-frontend",
-  "generated_at": "2026-12-08T02:09:39Z",
+  "generated_at": "2026-12-08T02:38:31Z",
   "version": "Unreleased",
   "released": false,
-  "total": 416,
+  "total": 417,
   "sections": {
     "Added": [
       {
@@ -28,6 +28,14 @@
         "pull_request": null
       },
       {
+        "text": "Paiements : la balance âgée montre qui doit quoi et depuis quand, le plus ancien retard en premier, avec filtres, point par classe et exports (African-DC/klassci-college-backend#606)",
+        "audience": [
+          "comptable",
+          "direction"
+        ],
+        "pull_request": null
+      },
+      {
         "text": "Corbeille : « Supprimer » place un élève, un parent, un enseignant, un membre du personnel ou une inscription dans la corbeille, avec un bouton « Annuler » pendant quelques secondes",
         "audience": [
           "administration"
@@ -36,13 +44,6 @@
       },
       {
         "text": "Paiements : tableau des prises en charge par organisme financeur au-dessus du journal, suivant ses filtres ; seul le montant validé est définitivement encaissé",
-        "audience": [
-          "administration"
-        ],
-        "pull_request": 592
-      },
-      {
-        "text": "Paiements : avec un filtre de catégorie actif, l'export CSV indique qu'il garde toutes les imputations des versements retenus",
         "audience": [
           "administration"
         ],
