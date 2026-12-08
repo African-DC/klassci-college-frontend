@@ -1,6 +1,7 @@
 import { getSession, signOut } from "next-auth/react"
 import type { Session } from "next-auth"
 import type { z } from "zod"
+import { messageDeValidation } from "./validation-messages"
 
 function getBaseUrl(): string {
   // Server-side (route handlers / RSC): call the backend directly so auth and
@@ -152,7 +153,9 @@ function apiErrorFrom(status: number, detail: unknown, fallback: string): ApiErr
   if (typeof detail === "string") return new ApiError(detail, status, detail)
   // 422 de FastAPI : une liste d'erreurs de validation, chacune avec son `msg`.
   if (Array.isArray(detail) && detail.length > 0) {
-    const message = detail.map((d: { msg?: string }) => d?.msg ?? JSON.stringify(d)).join(", ")
+    // Les `msg` de FastAPI sont en anglais : on les rend en français avant
+    // l'écran. Une phrase déjà française du serveur passe telle quelle.
+    const message = detail.map((d: unknown) => messageDeValidation(d)).join(", ")
     return new ApiError(message, status, detail)
   }
   if (detail !== null && typeof detail === "object") {
