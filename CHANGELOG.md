@@ -97,6 +97,7 @@ le projet adhère à [Semantic Versioning](https://semver.org/lang/fr/).
 - Paramètres : un organisme financeur se crée avec son nom seul, le code se remplit tout seul et une catégorie peut être ajoutée sur place *(direction, administration)* (#592)
 
 ### Fixed
+- Réglages des prises en charge : l'écran reste affiché quand le serveur reçoit une nouvelle option *(direction)*
 - Les messages d'erreur de validation s'affichent en français au lieu de l'anglais du serveur, par exemple lors d'une suppression *(tous)*
 - Après la suppression d'une fiche parent, l'écran revient à la liste des parents au lieu de celle des élèves *(administration)*
 - Paiements : une panne de chargement affiche « Réessayer » au lieu de « Aucun paiement trouvé » *(administration)* (#592)
