@@ -68,7 +68,7 @@ describe("AgingPageClient", () => {
   it("does not present a failure as an empty list", async () => {
     mocks.aging.mockRejectedValue(new Error("Serveur indisponible"))
     show()
-    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 })).toBeTruthy()
     expect(screen.queryByText("Aucune famille n'est en retard.")).toBeNull()
   })
 

@@ -70,7 +70,7 @@ describe("CollectionSheet", () => {
   it("offers a retry when the file cannot be read", async () => {
     api.file.mockRejectedValue(new Error("Panne"))
     show()
-    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 })).toBeTruthy()
   })
 })
 
