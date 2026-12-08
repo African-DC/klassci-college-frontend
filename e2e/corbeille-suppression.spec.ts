@@ -93,14 +93,14 @@ test.describe('Élève : supprimer, puis annuler depuis la corbeille', () => {
         await dialogue.getByRole('button', { name: 'Supprimer', exact: true }).click()
 
         await expect(page.getByText('Dossier mis à la corbeille')).toBeVisible()
-        await expect(page.getByText('Aminata Traoré')).toHaveCount(0)
+        await expect(bouton).toHaveCount(0)
         expect(appels).toEqual(['POST archive'])
 
         await expect(dialogue).toBeHidden()
         await page.locator('[data-sonner-toast]').getByRole('button', { name: 'Annuler', exact: true }).click()
 
         await expect(page.getByText('Dossier restauré')).toBeVisible()
-        await expect(page.getByText('Aminata Traoré').first()).toBeVisible()
+        await expect(bouton).toBeVisible()
         expect(appels).toEqual(['POST archive', 'POST restore'])
       })
 
