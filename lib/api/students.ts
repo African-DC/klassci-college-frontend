@@ -38,6 +38,7 @@ export const studentsApi = {
   ...createCrudApi<Student, StudentCreate, StudentUpdate>(
     "/admin/students",
     StudentSchema,
+    { corbeille: "student" },
   ),
 
   uploadPhoto: async (studentId: number, file: File): Promise<{ photo_url: string }> => {

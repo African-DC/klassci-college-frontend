@@ -10,6 +10,7 @@ export const teachersApi = {
   ...createCrudApi<Teacher, TeacherCreate, TeacherUpdate>(
     "/admin/teachers",
     TeacherSchema,
+    { corbeille: "teacher" },
   ),
 
   getFull: async (id: number): Promise<Record<string, unknown>> => {
